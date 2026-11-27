@@ -15,7 +15,7 @@ import { errorHandler, notFound } from './middleware/errors.js';
 import { authenticate, type AuthDependencies } from './middleware/authorize.js';
 import { metricsMiddleware } from './middleware/metrics.js';
 import { parseJson } from './middleware/parse-json.js';
-import { originGuard, securityHeaders } from './middleware/security.js';
+import { noStore, originGuard, securityHeaders } from './middleware/security.js';
 
 export class RouteRegistrationError extends Error {
   override readonly name = 'RouteRegistrationError';
@@ -179,6 +179,7 @@ export function createApp({
   );
 
   app.use(securityHeaders());
+  app.use(noStore());
   app.use(originGuard(appOrigin));
 
   // ADR-0004 precedence: 401, CSRF, NO_ROLE_ASSIGNED and the access level's FORBIDDEN,

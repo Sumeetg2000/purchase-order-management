@@ -180,6 +180,13 @@ One registry module holds every code. Every endpoint documents its codes in the 
 - Every code has a user-facing message in the web app's message map
   (`frontend/src/errors/messages.ts`), typed `Record<ErrorCode, …>`, so a code added
   without a message fails the typecheck.
+- **No caching, no 304** (amended 2026-11-26, from a Firefox failure on `main`): every API
+  response carries `Cache-Control: no-store`, and the API ignores `If-None-Match` and
+  `If-Modified-Since`, so it never answers `304`. An `ETag` is a resource's version, the
+  `If-Match` token for writes (ADR-0006), not a cache validator: a receipt changes an
+  order without changing its version (ADR-0016), so honouring `If-None-Match` answered a
+  revalidating browser with `304` and left it showing the order as it was before the
+  receipt. Authenticated data has no place in a shared or disk cache either.
 
 ## Alternatives
 Cursor-only pagination (more scalable, but no page numbers); the `{error:{…}}` format
