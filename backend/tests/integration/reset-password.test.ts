@@ -190,11 +190,16 @@ describe('[FR-ACC-03] using a link locks in the order issuing one does', () => {
   // deadlock. Holding the user's row elsewhere proves it: a use waiting there holds no lock
   // on the token yet.
   it.each([
-    ['reset-password', 'RESET', (token: string) => ({ token, newPassword: NEW_PASSWORD })],
-    ['verify-email', 'VERIFY_EMAIL', (token: string) => ({ token, password: PASSWORD })],
+    ['reset-password', 'RESET', (token: string) => ({ token, newPassword: NEW_PASSWORD }), 204],
+    [
+      'verify-email',
+      'VERIFY_EMAIL',
+      (token: string) => ({ token, newPassword: NEW_PASSWORD }),
+      200,
+    ],
   ] as const)(
     '[FR-ACC-03] %s waits for the user before it locks the token',
-    async (path, purpose, body) => {
+    async (path, purpose, body, done) => {
       const h = await accountsHarness();
       const user = await h.seedUser({ status: purpose === 'RESET' ? 'ACTIVE' : 'UNVERIFIED' });
       const token = await h.issue(user.id, purpose);
@@ -228,7 +233,7 @@ describe('[FR-ACC-03] using a link locks in the order issuing one does', () => {
         );
       await holder.query('COMMIT');
       expect(free).toBe(true);
-      expect((await using).status).toBe(204);
+      expect((await using).status).toBe(done);
     },
   );
 });

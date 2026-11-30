@@ -10,7 +10,7 @@ const VERIFY_HOURS = String(VERIFY_EMAIL_TOKEN_LIFETIME_MINUTES / 60);
 
 /** For the mailbox owner when someone else signed up with their address (ADR-0017). */
 const UNASKED_SIGNUP =
-  "If you didn't sign up, ignore this email. To use this address yourself, reset your password from the login page.";
+  "If you didn't sign up, ignore this email: nothing happens until the link is used.";
 
 export const verifyEmailTemplate = defineTemplate<{ name: string; link: string }>({
   name: 'verify_email',
@@ -19,7 +19,7 @@ export const verifyEmailTemplate = defineTemplate<{ name: string; link: string }
     [
       `Hello ${name},`,
       '',
-      'Confirm your email address to finish signing up for Purchase Orders:',
+      'Confirm your email address and choose your password to finish signing up for Purchase Orders:',
       '',
       link,
       '',
@@ -29,7 +29,7 @@ export const verifyEmailTemplate = defineTemplate<{ name: string; link: string }
     ].join('\n'),
   html: ({ name, link }) =>
     `<p>Hello ${name},</p>` +
-    '<p>Confirm your email address to finish signing up for Purchase Orders:</p>' +
+    '<p>Confirm your email address and choose your password to finish signing up for Purchase Orders:</p>' +
     `<p><a href="${link}">Confirm my email address</a></p>` +
     `<p>The link works once and expires in ${VERIFY_HOURS} hours.</p>` +
     `<p>${UNASKED_SIGNUP}</p>`,

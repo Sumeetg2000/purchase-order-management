@@ -6,13 +6,12 @@ import { adminPage, askForAccess, chooseRadio, logInAs, signUpAndVerify } from '
 // Buyer from the request; the employee is sent to login and lands on the Buyer home.
 
 test.describe('[FR-ACC-01] signup to Buyer', () => {
-  test('[FR-ACC-01] sign up, verify, ask for access, get Buyer from the request, log in again', async ({
+  test('[FR-ACC-01] sign up, choose the password from the link, ask for access, get Buyer from the request, log in again', async ({
     page,
     browser,
   }) => {
     const user = await signUpAndVerify(page, `New Employee ${String(Date.now())}`);
-    await expect(page).toHaveURL(/\/verify-email$/);
-    await logInAs(page, user.email, 'Access pending');
+    // Choosing the password from the link logs the new user in, with no role yet.
     await expect(page).toHaveURL(/\/access-pending$/);
     await askForAccess(page, 'Please add me as a buyer.');
 

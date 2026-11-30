@@ -20,6 +20,7 @@ import {
   resetPasswordBody,
   signupBody,
   verifyEmailBody,
+  verifiedEmail,
 } from './schemas/auth.js';
 import { healthSchema, readinessSchema } from './schemas/health.js';
 import { idParams, receiptParams } from './schemas/ids.js';
@@ -265,17 +266,17 @@ export const OPERATIONS = {
     path: '/auth/verify-email',
     operationId: 'verifyEmail',
     summary:
-      "Activate an account from its verification link and the signup password; doesn't log in.",
+      'Choose the password from a verification link, which activates the account; answers its email.',
     access: 'public',
     request: { body: verifyEmailBody },
-    responses: { 204: z.void() },
+    responses: { 200: verifiedEmail },
     errors: [
       'TOKEN_EXPIRED',
       'TOKEN_USED',
       'TOKEN_SUPERSEDED',
       'INVALID_TOKEN',
       'ACCOUNT_DEACTIVATED',
-      'ACCOUNT_LOCKED',
+      'ACCOUNT_ALREADY_VERIFIED',
     ],
   },
   resendVerification: {

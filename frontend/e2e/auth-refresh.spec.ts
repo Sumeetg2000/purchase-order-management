@@ -26,6 +26,7 @@ test.describe('[FR-ADM-04] set-password link', () => {
     await page.goto('/login');
     await page.goto(admin.setPasswordPath);
     await page.getByLabel('New password').fill('another e2e passphrase');
+    await page.getByLabel('Confirm password').fill('another e2e passphrase');
     await page.getByRole('button', { name: 'Set password' }).click();
     await expect(page.getByRole('alert')).toContainText('This link has already been used.');
   });

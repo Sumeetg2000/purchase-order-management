@@ -2,18 +2,25 @@ import { screen } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
-import { fakeApi, problem } from './support/fake-api';
+import { fakeApi, json, ME, problem } from './support/fake-api';
 import { renderApp } from './support/render-app';
 
-// The verify-email page (ADR-0017 links, ADR-0018; spec US2 scenarios 5–6).
+// The verification link's page: the mailbox owner chooses the password (ADR-0017
+// "Squatting", amended 2026-11-30; ADR-0018).
 
 const TOKEN = 'B'.repeat(43);
-const PASSWORD = 'the signup passphrase';
+const PASSWORD = 'the chosen passphrase';
+const EMAIL = 'ravi@example.local';
 
-async function confirmWith(user: UserEvent, password: string) {
+const NO_ROLE = { ...ME, roles: [], email: EMAIL };
+
+async function choose(user: UserEvent, password: string, confirm = password) {
   await user.type(await screen.findByLabelText('Password'), password);
-  await user.click(screen.getByRole('button', { name: 'Confirm email' }));
+  await user.type(screen.getByLabelText('Confirm password'), confirm);
+  await user.click(screen.getByRole('button', { name: 'Set password' }));
 }
+
+const verified = () => json(200, { email: EMAIL });
 
 beforeEach(() => {
   window.history.replaceState(null, '', `/verify-email#token=${TOKEN}`);
@@ -23,54 +30,94 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('[NFR-FE-08] verify-email page', () => {
-  it('[FR-ACC-02] asks for the signup password, clears the token from the address bar, and posts nothing until sent', async () => {
+describe('[NFR-FE-08] choose-your-password page', () => {
+  it('[FR-ACC-02] asks for a password twice with the rule, clears the token from the address bar, and posts nothing until sent', async () => {
     const seen = fakeApi({});
     renderApp(`/verify-email#token=${TOKEN}`);
     expect(
-      await screen.findByText('Enter the password you chose to confirm your email'),
+      await screen.findByRole('heading', { level: 1, name: 'Choose your password' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute('type', 'password');
+    expect(
+      screen.getByText('Use 12 to 128 characters. Common passwords are refused.'),
+    ).toBeInTheDocument();
     expect(window.location.hash).toBe('');
     expect(seen).toHaveLength(0);
   });
 
-  it('[FR-ACC-02] posts the token and the password once, and offers login', async () => {
-    const seen = fakeApi({ 'POST /auth/verify-email': () => new Response(null, { status: 204 }) });
+  it('[FR-ACC-02] different passwords are refused on the page, sending nothing', async () => {
+    const seen = fakeApi({});
     const { user } = renderApp(`/verify-email#token=${TOKEN}`);
-    await confirmWith(user, PASSWORD);
-    expect(await screen.findByText(/Your email is confirmed\./)).toHaveAttribute('role', 'status');
-    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
-    expect(seen).toHaveLength(1);
-    expect(await seen[0]?.json()).toEqual({ token: TOKEN, password: PASSWORD });
+    await choose(user, PASSWORD, 'another passphrase');
+    expect(await screen.findByText("The passwords don't match.")).toBeInTheDocument();
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute('aria-invalid', 'true');
+    expect(seen).toHaveLength(0);
   });
 
-  it('[FR-ACC-02] a wrong password is shown on the field, and the user can try again', async () => {
-    let calls = 0;
+  it('[FR-ACC-02] show and hide reveal both fields, and hide them again', async () => {
+    fakeApi({});
+    const { user } = renderApp(`/verify-email#token=${TOKEN}`);
+    await user.click(await screen.findByRole('button', { name: 'Show passwords' }));
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text');
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute('type', 'text');
+    await user.click(screen.getByRole('button', { name: 'Hide passwords' }));
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute('type', 'password');
+  });
+
+  it('[FR-ACC-02] posts the token and the password, then logs in and goes on as after login', async () => {
     const seen = fakeApi({
-      'POST /auth/verify-email': () =>
-        ++calls === 1
-          ? problem(400, 'VALIDATION_FAILED', {
-              details: [{ path: 'body.password', code: 'INCORRECT_PASSWORD' }],
-            })
-          : new Response(null, { status: 204 }),
+      'POST /auth/verify-email': verified,
+      'POST /auth/login': () => json(200, NO_ROLE),
+      'GET /me': () => json(200, NO_ROLE),
+      'GET /me/access-request': () => problem(404, 'NOT_FOUND'),
     });
     const { user } = renderApp(`/verify-email#token=${TOKEN}`);
-    await confirmWith(user, 'a wrong guess here');
-    expect(await screen.findByText('Incorrect password.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true');
-    await user.clear(screen.getByLabelText('Password'));
-    await confirmWith(user, PASSWORD);
-    expect(await screen.findByText(/Your email is confirmed\./)).toBeInTheDocument();
-    expect(await seen[1]?.json()).toEqual({ token: TOKEN, password: PASSWORD });
+    await choose(user, PASSWORD);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Access pending' }),
+    ).toBeInTheDocument();
+    const posts = seen.filter((request) => request.method === 'POST');
+    expect(await posts[0]?.json()).toEqual({ token: TOKEN, newPassword: PASSWORD });
+    expect(await posts[1]?.json()).toEqual({ email: EMAIL, password: PASSWORD });
   });
 
-  it('[NFR-SEC-07] a locked account says to try again later', async () => {
-    fakeApi({ 'POST /auth/verify-email': () => problem(423, 'ACCOUNT_LOCKED') });
+  it('[FR-ACC-02] if the login after it fails, says the password is set and offers login', async () => {
+    fakeApi({
+      'POST /auth/verify-email': verified,
+      'POST /auth/login': () => problem(429, 'RATE_LIMITED', { headers: { 'Retry-After': '60' } }),
+    });
     const { user } = renderApp(`/verify-email#token=${TOKEN}`);
-    await confirmWith(user, PASSWORD);
+    await choose(user, PASSWORD);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Your email is confirmed and your password is set.',
+    );
+    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+  });
+
+  it('[FR-ACC-04] a refused password is shown on the field, and the user can try again', async () => {
+    fakeApi({
+      'POST /auth/verify-email': () =>
+        problem(400, 'VALIDATION_FAILED', {
+          details: [{ path: 'body.newPassword', code: 'PASSWORD_TOO_COMMON' }],
+        }),
+    });
+    const { user } = renderApp(`/verify-email#token=${TOKEN}`);
+    await choose(user, 'password1234');
+    expect(
+      await screen.findByText('This password is too common. Choose another.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: 'Set password' })).toBeEnabled();
+  });
+
+  it('[FR-ACC-02] a link for an account already verified says so, and offers login', async () => {
+    fakeApi({ 'POST /auth/verify-email': () => problem(409, 'ACCOUNT_ALREADY_VERIFIED') });
+    const { user } = renderApp(`/verify-email#token=${TOKEN}`);
+    await choose(user, PASSWORD);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This account is locked after too many failed login attempts.',
+      /This account is already verified\./,
     );
   });
 
@@ -81,7 +128,7 @@ describe('[NFR-FE-08] verify-email page', () => {
   ])('[FR-ACC-03] %s shows its own message', async (code, message) => {
     fakeApi({ 'POST /auth/verify-email': () => problem(400, code) });
     const { user } = renderApp(`/verify-email#token=${TOKEN}`);
-    await confirmWith(user, PASSWORD);
+    await choose(user, PASSWORD);
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
 
@@ -94,8 +141,8 @@ describe('[NFR-FE-08] verify-email page', () => {
         }),
     });
     const { user } = renderApp(`/verify-email#token=${TOKEN}`);
-    await confirmWith(user, PASSWORD);
-    await user.type(await screen.findByLabelText('Work email'), 'ravi@example.local');
+    await choose(user, PASSWORD);
+    await user.type(await screen.findByLabelText('Work email'), EMAIL);
     await user.click(screen.getByRole('button', { name: 'Send a new link' }));
     expect(
       await screen.findByText(
@@ -110,28 +157,15 @@ describe('[NFR-FE-08] verify-email page', () => {
       'POST /auth/resend-verification': () => new Response(null, { status: 202 }),
     });
     const { user } = renderApp(`/verify-email#token=${TOKEN}`);
-    await confirmWith(user, PASSWORD);
+    await choose(user, PASSWORD);
     // The form below is the next step, so the message leaves out its own.
     expect(await screen.findByRole('alert')).toHaveTextContent(/^This link has expired\.$/);
-    await user.type(screen.getByLabelText('Work email'), 'ravi@example.local');
+    await user.type(screen.getByLabelText('Work email'), EMAIL);
     await user.click(screen.getByRole('button', { name: 'Send a new link' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
       'We sent a new verification link to ravi@example.local.',
     );
-    expect(await seen[1]?.json()).toEqual({ email: 'ravi@example.local' });
-  });
-
-  it('[FR-ACC-02] a resend for an account already verified says so', async () => {
-    fakeApi({
-      'POST /auth/verify-email': () => problem(400, 'TOKEN_EXPIRED'),
-      'POST /auth/resend-verification': () => problem(409, 'ACCOUNT_ALREADY_VERIFIED'),
-    });
-    const { user } = renderApp(`/verify-email#token=${TOKEN}`);
-    await confirmWith(user, PASSWORD);
-    await screen.findByRole('alert');
-    await user.type(screen.getByLabelText('Work email'), 'ravi@example.local');
-    await user.click(screen.getByRole('button', { name: 'Send a new link' }));
-    expect(await screen.findByText(/This account is already verified\./)).toBeInTheDocument();
+    expect(await seen[1]?.json()).toEqual({ email: EMAIL });
   });
 
   it('[NFR-FE-08] without a token in the link, says the link is invalid', async () => {
@@ -145,7 +179,12 @@ describe('[NFR-FE-08] verify-email page', () => {
     fakeApi({ 'POST /auth/verify-email': () => problem(400, 'TOKEN_EXPIRED') });
     const { user } = renderApp(`/verify-email#token=${TOKEN}`);
     expect(await axeViolations(document.body)).toEqual([]);
-    await confirmWith(user, PASSWORD);
+    await choose(user, PASSWORD, 'not the same passphrase');
+    await screen.findByText("The passwords don't match.");
+    expect(await axeViolations(document.body)).toEqual([]);
+    await user.clear(screen.getByLabelText('Confirm password'));
+    await user.type(screen.getByLabelText('Confirm password'), PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Set password' }));
     await screen.findByRole('alert');
     expect(await axeViolations(document.body)).toEqual([]);
   });

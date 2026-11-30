@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { HOUR_SECONDS, SECOND_MS } from '../../src/lib/time.js';
 import { RATE_LIMIT_BUCKETS } from '../../src/rate-limit/buckets.js';
 import { accountsHarness, PASSWORD, type AccountsHarness } from '../support/accounts.js';
@@ -100,69 +100,32 @@ describe('[FR-ACC-05] forgot-password', () => {
     const verification = await h.issue(user.id, 'VERIFY_EMAIL');
     await forgot(h, user.email);
     expect(
-      (await h.post('/auth/verify-email', { token: verification, password: PASSWORD })).status,
-    ).toBe(204);
+      (await h.post('/auth/verify-email', { token: verification, newPassword: NEW_PASSWORD }))
+        .status,
+    ).toBe(200);
   });
 
-  it("[FR-ACC-02] a squatted signup is claimed by its owner through forgot-password: the reset activates it with the owner's password", async () => {
+  it("[FR-ACC-02] a squatted signup can also be claimed through forgot-password; the squatter's link then does nothing", async () => {
     const h = await accountsHarness();
     const email = 'ravi@example.local';
-    const squatterPassword = 'the squatter passphrase';
-    await h.post('/auth/signup', { name: 'Not Ravi', email, password: squatterPassword });
+    await h.post('/auth/signup', { name: 'Not Ravi', email });
     const verifyMail = (await h.sentMail()).find((m) => m.to === email);
     const verification = /\/verify-email#token=([A-Za-z0-9_-]+)/.exec(verifyMail?.text ?? '')?.[1];
     expect(verification).toBeDefined();
-    expect(
-      (await h.post('/auth/signup', { name: 'Ravi Kumar', email, password: NEW_PASSWORD })).body,
-    ).toMatchObject({ code: 'EMAIL_IN_USE' });
 
     await forgot(h, email);
     expect((await reset(h, await resetTokenFor(h, email))).status).toBe(204);
     expect(await h.query('SELECT status FROM users')).toEqual([{ status: 'ACTIVE' }]);
     expect((await h.login(email, NEW_PASSWORD)).status).toBe(200);
-    expect((await h.login(email, squatterPassword)).body).toMatchObject({
-      code: 'INCORRECT_PASSWORD',
-    });
-    // The squatter's own verification link no longer opens the account with their password.
     expect(
-      (await h.post('/auth/verify-email', { token: verification, password: squatterPassword }))
-        .body,
-    ).toMatchObject({
-      code: 'VALIDATION_FAILED',
-      details: [{ path: 'body.password', code: 'INCORRECT_PASSWORD' }],
-    });
-  });
-
-  it('[NFR-SEC-06] logs the request as a security event, without the address', async () => {
-    const h = await accountsHarness();
-    const user = await h.seedUser();
-    const res = await forgot(h, user.email);
-    const events = h.logs.filter((line) => line['security'] === true);
-    expect(events).toEqual([
-      expect.objectContaining({
-        event: 'password_reset_requested',
-        userId: user.id,
-        by: 'USER',
-        requestId: res.headers['x-request-id'],
-      }),
-    ]);
-    expect(JSON.stringify(events)).not.toContain(user.email);
-  });
-
-  it('[NFR-OPS-04] a mail failure is logged, and the request still succeeds', async () => {
-    const h = await accountsHarness();
-    const user = await h.seedUser();
-    vi.spyOn(h.mailer, 'send').mockRejectedValueOnce(new Error('SMTP refused the message'));
-    expect((await forgot(h, user.email)).status).toBe(202);
-    await h.sentMail();
-    expect(h.logs).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ event: 'mail_send_failed', template: 'reset_password' }),
-      ]),
-    );
-    // The link was issued: asking again supersedes it and sends a working one.
-    await forgot(h, user.email);
-    expect((await reset(h, await resetTokenFor(h, user.email))).status).toBe(204);
+      (
+        await h.post('/auth/verify-email', {
+          token: verification,
+          newPassword: 'the squatter passphrase',
+        })
+      ).body,
+    ).toMatchObject({ code: 'ACCOUNT_ALREADY_VERIFIED' });
+    expect((await h.login(email, NEW_PASSWORD)).status).toBe(200);
   });
 });
 

@@ -21,8 +21,7 @@ export function accountsRoutes(accounts: AccountsService): RouteDefinition[] {
     defineRoute({
       ...OPERATIONS.verifyEmail,
       handler: async (req, res) => {
-        await accounts.verifyEmail(req.body as VerifyEmailBody, requestContext(req, res));
-        res.status(204).end();
+        res.json(await accounts.verifyEmail(req.body as VerifyEmailBody, requestContext(req, res)));
       },
     }),
     defineRoute({

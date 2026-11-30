@@ -254,17 +254,16 @@ export async function activateUser(tx: AuditedTransaction, id: string): Promise<
   });
 }
 
-/** A self-signup: UNVERIFIED, with no role (ADR-0017). */
+/** A self-signup: UNVERIFIED, with no role and no password until its link is used (ADR-0017). */
 export async function createSignupUser(
   tx: AuditedTransaction,
-  user: { name: string; email: string; passwordHash: string },
+  user: { name: string; email: string },
 ): Promise<ProfileUser> {
   const created = await tx.user.create({
     data: {
       id: uuidv7(),
       name: user.name,
       email: user.email,
-      passwordHash: user.passwordHash,
       roles: [],
       status: USER_STATUS.UNVERIFIED,
     },

@@ -10,37 +10,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function fill(
-  user: ReturnType<typeof renderApp>['user'],
-  password = 'a fresh signup passphrase',
-) {
+async function fill(user: ReturnType<typeof renderApp>['user']) {
   await user.type(await screen.findByLabelText('Name'), 'Ravi Kumar');
   await user.type(screen.getByLabelText('Work email'), 'ravi@example.local');
-  await user.type(screen.getByLabelText('Password'), password);
   await user.click(screen.getByRole('button', { name: 'Sign up' }));
 }
 
 describe('[NFR-FE-08] signup page', () => {
-  it('[NFR-FE-08] states the password rule', async () => {
+  it('[FR-ACC-01] asks only for a name and a work email: the password is chosen from the emailed link', async () => {
     fakeApi({});
     renderApp('/signup');
-    expect(
-      await screen.findByText('Use 12 to 128 characters. Common passwords are refused.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByLabelText('Name')).toBeInTheDocument();
+    expect(screen.getByLabelText('Work email')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
   });
 
-  it('[NFR-FE-08] posts name, email and password, then says to check the inbox', async () => {
+  it('[NFR-FE-08] posts name and email, then says to check the inbox and choose a password there', async () => {
     const seen = fakeApi({ 'POST /auth/signup': () => new Response(null, { status: 202 }) });
     const { user } = renderApp('/signup');
     await fill(user);
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Check your email. We sent a verification link to ravi@example.local.',
+      'Check your email. We sent a verification link to ravi@example.local. Open it to choose your password.',
     );
-    expect(await seen[0]?.json()).toEqual({
-      name: 'Ravi Kumar',
-      email: 'ravi@example.local',
-      password: 'a fresh signup passphrase',
-    });
+    expect(await seen[0]?.json()).toEqual({ name: 'Ravi Kumar', email: 'ravi@example.local' });
   });
 
   it.each([
@@ -65,20 +57,6 @@ describe('[NFR-FE-08] signup page', () => {
       await screen.findByRole('heading', { level: 1, name: 'Reset your password' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toHaveValue('ravi@example.local');
-  });
-
-  it('[FR-ACC-04] a refused password shows the field message from its code', async () => {
-    fakeApi({
-      'POST /auth/signup': () =>
-        problem(400, 'VALIDATION_FAILED', {
-          details: [{ path: 'body.password', code: 'PASSWORD_TOO_COMMON' }],
-        }),
-    });
-    const { user } = renderApp('/signup');
-    await fill(user, 'password1234');
-    expect(
-      await screen.findByText('This password is too common. Choose another.'),
-    ).toBeInTheDocument();
   });
 
   it('[NFR-FE-08] too many signups says how long to wait', async () => {

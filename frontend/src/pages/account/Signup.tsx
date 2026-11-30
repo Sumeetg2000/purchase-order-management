@@ -1,35 +1,33 @@
 import { useState, type SyntheticEvent } from 'react';
-import { FieldError, Input, Label, Text, TextField } from 'react-aria-components';
 import { Link } from 'react-router';
 import { api } from '../../api/app-client';
 import { failureMessage } from '../../api/submit';
-import { messageForProblem, PASSWORD_RULE } from '../../errors/messages';
+import { messageForProblem } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
+import { AccountLayout } from '../../components/AccountLayout';
+import { FormField } from '../../components/FormField';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
-import css from './account.module.css';
+import css from '../../components/FormField.module.css';
 import { FORGOT_PASSWORD_PATH, type ForgotPasswordState } from './forgot-password-link';
 
-const styles = classes(css, 'page', 'form', 'field', 'hint', 'fieldError', 'notice', 'alert');
+const styles = classes(css, 'form', 'notice', 'alert');
 const controls = classes(controlsCss, 'primary');
 
 /** Field paths the API may name, and each one's label here. */
-const FIELDS = { name: 'body.name', email: 'body.email', password: 'body.password' } as const;
+const FIELDS = { name: 'body.name', email: 'body.email' } as const;
 
 /** Signup with a work email (ADR-0017): a new account has no role and must be verified. */
 export function Signup() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [sentTo, setSentTo] = useState<string>();
   const form = useApiForm();
   const { failure, fieldError } = form;
 
   async function signUp(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    const outcome = await form.send(() =>
-      api.POST('/auth/signup', { body: { name, email, password } }),
-    );
+    const outcome = await form.send(() => api.POST('/auth/signup', { body: { name, email } }));
     if (outcome?.ok) setSentTo(email);
   }
 
@@ -39,56 +37,35 @@ export function Signup() {
       : undefined;
 
   return (
-    <div className={styles.page}>
+    <AccountLayout>
       <title>Sign up · Purchase Orders</title>
       <h1>Sign up</h1>
       {sentTo ? (
         <p role="status" className={styles.notice}>
-          Check your email. We sent a verification link to {sentTo}.
+          Check your email. We sent a verification link to {sentTo}. Open it to choose your
+          password.
         </p>
       ) : (
         <form className={styles.form} onSubmit={(event) => void signUp(event)}>
-          <TextField
-            className={styles.field}
+          <FormField
+            label="Name"
+            error={fieldError(FIELDS.name)}
             autoComplete="name"
             value={name}
             onChange={setName}
             isInvalid={fieldError(FIELDS.name) !== undefined}
             isRequired
-          >
-            <Label>Name</Label>
-            <Input />
-            <FieldError className={styles.fieldError}>{fieldError(FIELDS.name)}</FieldError>
-          </TextField>
-          <TextField
-            className={styles.field}
+          />
+          <FormField
+            label="Work email"
+            error={fieldError(FIELDS.email)}
             type="email"
             autoComplete="email"
             value={email}
             onChange={setEmail}
             isInvalid={fieldError(FIELDS.email) !== undefined}
             isRequired
-          >
-            <Label>Work email</Label>
-            <Input />
-            <FieldError className={styles.fieldError}>{fieldError(FIELDS.email)}</FieldError>
-          </TextField>
-          <TextField
-            className={styles.field}
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={setPassword}
-            isInvalid={fieldError(FIELDS.password) !== undefined}
-            isRequired
-          >
-            <Label>Password</Label>
-            <Input />
-            <Text slot="description" className={styles.hint}>
-              {PASSWORD_RULE}
-            </Text>
-            <FieldError className={styles.fieldError}>{fieldError(FIELDS.password)}</FieldError>
-          </TextField>
+          />
           {formError && (
             <p role="alert" className={styles.alert}>
               {failure?.problem.code === 'EMAIL_IN_USE' ? (
@@ -112,6 +89,6 @@ export function Signup() {
       <p>
         Already have an account? <Link to="/login">Log in</Link>
       </p>
-    </div>
+    </AccountLayout>
   );
 }

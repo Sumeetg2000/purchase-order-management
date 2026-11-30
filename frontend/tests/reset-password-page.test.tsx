@@ -32,8 +32,13 @@ function renderPage() {
   return { user: userEvent.setup(), router };
 }
 
-async function choose(user: ReturnType<typeof userEvent.setup>, password: string) {
+async function choose(
+  user: ReturnType<typeof userEvent.setup>,
+  password: string,
+  confirm = password,
+) {
   await user.type(await screen.findByLabelText('New password'), password);
+  await user.type(screen.getByLabelText('Confirm password'), confirm);
   await user.click(screen.getByRole('button', { name: 'Set password' }));
 }
 
@@ -54,6 +59,25 @@ describe('[NFR-FE-08] reset-password page', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Your password is set.');
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
     expect(await seen[0]?.json()).toEqual({ token: TOKEN, newPassword: 'a brand new passphrase' });
+  });
+
+  it("[FR-ACC-05] a confirmation that doesn't match is refused on the page, sending nothing", async () => {
+    const seen = fakeApi({});
+    const { user } = renderPage();
+    await choose(user, 'a brand new passphrase', 'another passphrase');
+    expect(await screen.findByText("The passwords don't match.")).toBeInTheDocument();
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute('aria-invalid', 'true');
+    expect(seen).toHaveLength(0);
+  });
+
+  it('[FR-ACC-05] show and hide reveal both fields', async () => {
+    fakeApi({});
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Show passwords' }));
+    expect(screen.getByLabelText('New password')).toHaveAttribute('type', 'text');
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute('type', 'text');
+    await user.click(screen.getByRole('button', { name: 'Hide passwords' }));
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute('type', 'password');
   });
 
   it('[NFR-FE-08] states the password rule', async () => {

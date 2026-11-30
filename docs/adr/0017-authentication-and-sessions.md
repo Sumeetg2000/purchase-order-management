@@ -22,7 +22,10 @@
   a squatter's password never opens an account its mailbox owner verified) · amended
   2026-11-06 (**owner decision**: Linux WebKit doesn't treat `http://localhost` as secure,
   so the end-to-end stack runs over HTTPS) · amended 2026-11-12 (audit: a valid token whose
-  session row is gone → `SESSION_EXPIRED` on every path)
+  session row is gone → `SESSION_EXPIRED` on every path) · amended 2026-11-30 (**owner
+  decision**: email-first signup; the verification link's owner chooses the password,
+  replacing the 2026-11-05 password-on-verify fix; every set-password form confirms the
+  password)
 - **Brief:** §6 ("every action tied to a real, authenticated user; no anonymous path")
 - **Principles:** III, IX, XIII
 
@@ -82,42 +85,48 @@ answer to an in-app access request (ADR-0016).
   it does on `ACCOUNT_DEACTIVATED`, and shows its message (ADR-0018).
 
 ### Signup and verification
-- `POST /api/auth/signup { name, email, password }`, with a strict schema. A body with
-  `roles`, `status` or any other field → `400`.
+- `POST /api/auth/signup { name, email }`, with a strict schema: no password (amended
+  2026-11-30). A body with `password`, `roles`, `status` or any other field → `400`.
   - The email's domain must be in `SIGNUP_ALLOWED_DOMAINS` (validated config,
     comma-separated, case-insensitive, at least one entry). Otherwise →
     `400 SIGNUP_DOMAIN_NOT_ALLOWED`.
-  - The password must meet the policy below.
-  - A new email → `202`: an `UNVERIFIED` user with role set `{}` (no role) and a
-    verification email.
-  - An email that already has an account, in any status → `409 EMAIL_IN_USE`, and nothing
+  - A new email → `202`: an `UNVERIFIED` user with role set `{}` (no role), **no
+    password**, and a verification email.
+  - An email whose account is still `UNVERIFIED` → `202`, and a new verification email;
+    the earlier link becomes `TOKEN_SUPERSEDED`. Nothing else changes (the name stays).
+  - An email whose account is `ACTIVE` or `DEACTIVATED` → `409 EMAIL_IN_USE`, and nothing
     is created or sent. The message points to login and forgot-password.
   - **Self-signup never grants any role.** BUYER and APPROVER come from an Admin
     (ADR-0016). ADMIN comes from the bootstrap script or the operator CLI.
 - After verification and login, a no-role user sees the "Access pending" screen
   (ADR-0018). Every endpoint except `/me`, password, sessions, logout and their access
   request → `403 NO_ROLE_ASSIGNED`.
-- `POST /api/auth/verify-email { token, password }` → the user becomes `ACTIVE` only if
-  `password` matches the one chosen at signup. It doesn't log the user in. Checks, in
-  order: the token (its four codes) → `ACCOUNT_DEACTIVATED` → `ACCOUNT_LOCKED` → the
-  password. A wrong password → `400 VALIDATION_FAILED` with `INCORRECT_PASSWORD` on
-  `body.password`; it counts toward the lockout like login's, and the token stays unused
-  so the owner can retry. *Amended 2026-11-05 (owner decision).*
+- `POST /api/auth/verify-email { token, newPassword }` → `200 { email }`: sets the
+  password the link's owner chooses and makes the user `ACTIVE`, in one transaction.
+  *Amended 2026-11-30 (owner decision).*
+  - Checks, in order: the token (its four codes) → `ACCOUNT_DEACTIVATED` → an account
+    already `ACTIVE` → `409 ACCOUNT_ALREADY_VERIFIED` (a link may not replace a password a
+    reset set) → the password policy below, on `body.newPassword`. Each refusal rolls
+    back, so the link stays unused for a retry.
+  - It sets no cookie. The answer's email lets the page log in through
+    `POST /api/auth/login` with the password just chosen, so a login has one path, with its
+    rate limits and lockout. The user then lands where login sends them: Access pending
+    for a new account.
 - `POST /api/auth/resend-verification { email }`:
   - an `UNVERIFIED` user → `202`, and a new verification email is sent
   - no account → `404 ACCOUNT_NOT_FOUND`
   - an `ACTIVE` account → `409 ACCOUNT_ALREADY_VERIFIED`
   - a `DEACTIVATED` account → `401 ACCOUNT_DEACTIVATED`
 - **Squatting**: someone may sign up first with a colleague's address. That account stays
-  `UNVERIFIED` and can't log in. When the real owner signs up, they get
-  `409 EMAIL_IN_USE`, whose message points to forgot-password. Completing the reset sets
-  their own password and verifies the account.
-  - *Amended 2026-11-05 (owner decision):* the verification email reaches the real owner,
-    and opening it used to activate the account with the squatter's password, which the
-    squatter could then log in with. Verify-email now requires the password chosen at
-    signup, which the owner doesn't know, so the squatted account stays `UNVERIFIED`
-    until the owner resets it. The email says: "If you didn't sign up, ignore this email.
-    To use this address yourself, reset your password from the login page."
+  `UNVERIFIED`, has **no password**, and can't log in. Only the mailbox owner receives the
+  link, so only they can choose its password. Signing up again with that address sends
+  them a new link; forgot-password also works and activates it.
+  - *Amended 2026-11-30 (owner decision):* signup is email-first. The 2026-11-05 fix
+    (verify-email required the password chosen at signup, so a squatter's password never
+    opened an account its owner verified) is replaced: with no password at signup there is
+    nothing for a squatter to know. The email says: "If you didn't sign up, ignore this
+    email: nothing happens until the link is used." The `email_verification_failed`
+    security event goes with it; a verification can no longer fail on a password.
 
 
 ### Passwords
@@ -125,6 +134,10 @@ answer to an in-app access request (ADR-0016).
   offline, no network call). Field codes: `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`,
   `PASSWORD_TOO_COMMON`.
 - Hashed with argon2id. Admins never set or see passwords.
+- Every form that sets a password (choose from a verification link, reset or set from a
+  link, change password) asks for it twice and checks on the page that the two match
+  ("The passwords don't match."), sending nothing otherwise. The API takes the password
+  once. One toggle shows or hides the password fields (ADR-0018). *Amended 2026-11-30.*
 - `POST /api/auth/change-password { currentPassword, newPassword }`:
   - A wrong current password → `400 VALIDATION_FAILED` with field code
     `INCORRECT_PASSWORD`. It is rate-limited like login and counts toward the lockout.
@@ -200,8 +213,7 @@ answer to an in-app access request (ADR-0016).
   - The status is checked after the password.
   - The web app computes N from `Retry-After`, rounded up to whole minutes.
 - **Per-account lockout**: 5 consecutive failed logins → locked for 15 minutes. A wrong
-  password at change-password or verify-email counts the same way, through one shared
-  helper.
+  password at change-password counts the same way, through one shared helper.
   - Only check 4 (a wrong password) counts as a failure. The attempt that reaches 5
     returns `423 ACCOUNT_LOCKED` instead of `INCORRECT_PASSWORD`.
   - The counter and `lockedUntil` live on the user row (PostgreSQL), so they hold across
@@ -406,10 +418,15 @@ links printed by bootstrap and by `admin:create` (ADR-0016).
 - Signup and verification:
   - a disallowed domain → 400 `SIGNUP_DOMAIN_NOT_ALLOWED`; domain matching is
     case-insensitive
-  - a duplicate signup → 409 `EMAIL_IN_USE`, for each status; no user is created and
-    nothing is sent
+  - a signup for an `ACTIVE` or `DEACTIVATED` account → 409 `EMAIL_IN_USE`; no user is
+    created and nothing is sent; for an `UNVERIFIED` one → 202 and a new link, the earlier
+    superseded
+  - a signup body with a password → 400; the new account has no password
+    (`PASSWORD_NOT_SET` at login) until its link is used
   - an unverified user with the right password → 401 `ACCOUNT_NOT_VERIFIED`
-  - verify → `ACTIVE`
+  - verify sets the chosen password → `ACTIVE`, `200 { email }`, no cookie; a refused
+    password (policy) or a deactivated account rolls back and leaves the link unused; an
+    account already active → 409 `ACCOUNT_ALREADY_VERIFIED`, its password unchanged
   - resend-verification: an unknown email → 404 `ACCOUNT_NOT_FOUND`; an active account →
     409 `ACCOUNT_ALREADY_VERIFIED`; a deactivated one → 401 `ACCOUNT_DEACTIVATED`; nothing
     is sent in any of them

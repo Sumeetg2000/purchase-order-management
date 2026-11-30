@@ -1,0 +1,31 @@
+/* Tables: a bordered, rounded frame that scrolls sideways on its own on narrow screens. */
+.frame {
+  overflow-x: auto;
+  margin-bottom: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.frame table {
+  min-width: 40rem;
+}
+
+.frame caption {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-small);
+  color: var(--color-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Numbers and money: right-aligned, digits lined up. */
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--color-muted);
+}

@@ -412,3 +412,6 @@ export function sentenceFor(problem: ProblemLike, retryAfterSeconds?: number): s
 export function sentenceOf({ message, action }: ErrorMessage): string {
   return action ? `${message} ${action}` : message;
 }
+
+/** A set-password form's confirmation differs from the password: checked on the page. */
+export const PASSWORDS_DONT_MATCH = "The passwords don't match.";

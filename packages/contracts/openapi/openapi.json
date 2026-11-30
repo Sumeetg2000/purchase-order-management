@@ -1302,17 +1302,11 @@
                     "maxLength": 254,
                     "format": "email",
                     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                  },
-                  "password": {
-                    "type": "string",
-                    "minLength": 12,
-                    "maxLength": 128
                   }
                 },
                 "required": [
                   "name",
-                  "email",
-                  "password"
+                  "email"
                 ],
                 "additionalProperties": false
               }
@@ -1474,7 +1468,7 @@
     "/auth/verify-email": {
       "post": {
         "operationId": "verifyEmail",
-        "summary": "Activate an account from its verification link and the signup password; doesn't log in.",
+        "summary": "Choose the password from a verification link, which activates the account; answers its email.",
         "x-access": "public",
         "x-body-limit-bytes": 1048576,
         "requestBody": {
@@ -1488,15 +1482,15 @@
                     "minLength": 1,
                     "maxLength": 128
                   },
-                  "password": {
+                  "newPassword": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 12,
                     "maxLength": 128
                   }
                 },
                 "required": [
                   "token",
-                  "password"
+                  "newPassword"
                 ],
                 "additionalProperties": false
               }
@@ -1504,11 +1498,18 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "No content",
+          "200": {
+            "description": "OK",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifiedEmail"
+                }
               }
             }
           },
@@ -1570,10 +1571,10 @@
               }
             }
           },
-          "413": {
-            "description": "Problem document with code PAYLOAD_TOO_LARGE.",
+          "409": {
+            "description": "Problem document with code ACCOUNT_ALREADY_VERIFIED.",
             "x-error-codes": [
-              "PAYLOAD_TOO_LARGE"
+              "ACCOUNT_ALREADY_VERIFIED"
             ],
             "headers": {
               "X-Request-Id": {
@@ -1588,23 +1589,14 @@
               }
             }
           },
-          "423": {
-            "description": "Problem document with code ACCOUNT_LOCKED.",
+          "413": {
+            "description": "Problem document with code PAYLOAD_TOO_LARGE.",
             "x-error-codes": [
-              "ACCOUNT_LOCKED"
+              "PAYLOAD_TOO_LARGE"
             ],
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
-              },
-              "Retry-After": {
-                "required": true,
-                "description": "Seconds to wait.",
-                "schema": {
-                  "type": "string",
-                  "pattern": "^[0-9]+$",
-                  "description": "Seconds to wait."
-                }
               }
             },
             "content": {
@@ -9737,6 +9729,21 @@
           "email",
           "roles",
           "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "VerifiedEmail": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          }
+        },
+        "required": [
+          "email"
         ],
         "additionalProperties": false
       },

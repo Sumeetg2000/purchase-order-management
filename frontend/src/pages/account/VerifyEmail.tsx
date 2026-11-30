@@ -1,76 +1,83 @@
 import { useState, type SyntheticEvent } from 'react';
-import { FieldError, Input, Label, TextField } from 'react-aria-components';
 import { Link } from 'react-router';
 import { api } from '../../api/app-client';
 import { failureMessage } from '../../api/submit';
 import { useFragmentToken } from '../../auth/fragment-token';
 import { messageForProblem, sentenceFor } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
+import { AccountLayout } from '../../components/AccountLayout';
+import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordFields';
+import { useFinishLogin } from '../../auth/finish-login';
+import { FormField } from '../../components/FormField';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
-import css from './account.module.css';
+import css from '../../components/FormField.module.css';
 
-const styles = classes(css, 'page', 'form', 'field', 'fieldError', 'notice', 'alert');
+const styles = classes(css, 'form', 'notice', 'alert');
 const controls = classes(controlsCss, 'primary');
 
-const PASSWORD_PATH = 'body.password';
+const PASSWORD_PATH = 'body.newPassword';
 
 /**
- * Confirms an email address from its link with the password chosen at signup (ADR-0017
- * "Squatting"). The token is read once and removed from the address bar; a wrong password
- * leaves the link usable. An expired link offers a new one.
+ * The verification link's page: its mailbox owner chooses the password, which confirms the
+ * email (ADR-0017 "Squatting"), then is logged in. The token is read once and removed from
+ * the address bar; a refused password leaves the link usable. An expired link offers a new
+ * one.
  */
 export function VerifyEmail() {
   const token = useFragmentToken();
-  const [password, setPassword] = useState('');
+  const newPassword = useNewPassword();
   const [done, setDone] = useState(false);
   const form = useApiForm();
+  const finishLogin = useFinishLogin();
   const fieldError = form.fieldError(PASSWORD_PATH);
   // A field's own error shows on the field; anything else on the form.
   const failure = fieldError === undefined ? form.failure : undefined;
 
-  async function confirm(event: SyntheticEvent<HTMLFormElement>) {
+  async function choose(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token) return;
+    if (!token || !newPassword.matches()) return;
+    const password = newPassword.password;
     const outcome = await form.send(() =>
-      api.POST('/auth/verify-email', { body: { token, password } }),
+      api.POST('/auth/verify-email', { body: { token, newPassword: password } }),
     );
-    if (outcome?.ok) setDone(true);
+    if (!outcome?.ok) return;
+    // Logged in as after the login page; a no-role account goes on to Access pending.
+    const login = await api
+      .POST('/auth/login', { body: { email: outcome.data.email, password } })
+      .catch(() => undefined);
+    if (login?.data) {
+      await finishLogin(login.data, '/');
+      return;
+    }
+    setDone(true);
   }
 
   return (
-    <div className={styles.page}>
-      <title>Confirm your email · Purchase Orders</title>
-      <h1>Confirm your email</h1>
+    <AccountLayout>
+      <title>Choose your password · Purchase Orders</title>
+      <h1>Choose your password</h1>
       {!token ? (
         <p role="alert" className={styles.alert}>
           {sentenceFor({ code: 'INVALID_TOKEN' })}
         </p>
       ) : done ? (
         <p role="status" className={styles.notice}>
-          Your email is confirmed. <Link to="/login">Log in</Link>
+          Your email is confirmed and your password is set. <Link to="/login">Log in</Link>
         </p>
       ) : (
         <>
-          <form className={styles.form} onSubmit={(event) => void confirm(event)}>
-            <p>Enter the password you chose to confirm your email</p>
-            <TextField
-              className={styles.field}
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(value) => {
-                setPassword(value);
+          <form className={styles.form} onSubmit={(event) => void choose(event)}>
+            <p>Choose a password to confirm your email and finish signing up.</p>
+            <NewPasswordFields
+              state={newPassword}
+              label="Password"
+              error={fieldError}
+              onPasswordChange={() => {
                 // The field's error no longer applies; a form-level one stays.
                 if (fieldError !== undefined) form.clearFailure();
               }}
-              isInvalid={fieldError !== undefined}
-              isRequired
-            >
-              <Label>Password</Label>
-              <Input />
-              <FieldError className={styles.fieldError}>{fieldError}</FieldError>
-            </TextField>
+            />
             {failure && (
               <p role="alert" className={styles.alert}>
                 {failure.problem.code === 'TOKEN_EXPIRED'
@@ -80,13 +87,13 @@ export function VerifyEmail() {
               </p>
             )}
             <button type="submit" className={controls.primary} disabled={form.pending}>
-              Confirm email
+              Set password
             </button>
           </form>
           {failure?.problem.code === 'TOKEN_EXPIRED' && <ResendForm />}
         </>
       )}
-    </div>
+    </AccountLayout>
   );
 }
 
@@ -115,17 +122,14 @@ function ResendForm() {
   }
   return (
     <form className={styles.form} onSubmit={(event) => void resend(event)}>
-      <TextField
-        className={styles.field}
+      <FormField
+        label="Work email"
         type="email"
         autoComplete="email"
         value={email}
         onChange={setEmail}
         isRequired
-      >
-        <Label>Work email</Label>
-        <Input />
-      </TextField>
+      />
       {failure && (
         <p role="alert" className={styles.alert}>
           {failure}

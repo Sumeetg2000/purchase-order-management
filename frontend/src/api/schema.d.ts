@@ -167,7 +167,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Activate an account from its verification link and the signup password; doesn't log in. */
+        /** Choose the password from a verification link, which activates the account; answers its email. */
         post: operations["verifyEmail"];
         delete?: never;
         options?: never;
@@ -812,6 +812,10 @@ export interface components {
             roles: ("BUYER" | "APPROVER" | "ADMIN")[];
             /** Format: date-time */
             createdAt: string;
+        };
+        VerifiedEmail: {
+            /** Format: email */
+            email: string;
         };
         OwnAccessRequest: {
             /** @enum {string} */
@@ -1975,7 +1979,6 @@ export interface operations {
                     name: string;
                     /** Format: email */
                     email: string;
-                    password: string;
                 };
             };
         };
@@ -2074,18 +2077,20 @@ export interface operations {
             content: {
                 "application/json": {
                     token: string;
-                    password: string;
+                    newPassword: string;
                 };
             };
         };
         responses: {
-            /** @description No content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     "X-Request-Id": components["headers"]["XRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VerifiedEmail"];
+                };
             };
             /** @description Problem document with code VALIDATION_FAILED or TOKEN_EXPIRED or TOKEN_USED or TOKEN_SUPERSEDED or INVALID_TOKEN. */
             400: {
@@ -2117,8 +2122,8 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem document with code PAYLOAD_TOO_LARGE. */
-            413: {
+            /** @description Problem document with code ACCOUNT_ALREADY_VERIFIED. */
+            409: {
                 headers: {
                     "X-Request-Id": components["headers"]["XRequestId"];
                     [name: string]: unknown;
@@ -2127,12 +2132,10 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem document with code ACCOUNT_LOCKED. */
-            423: {
+            /** @description Problem document with code PAYLOAD_TOO_LARGE. */
+            413: {
                 headers: {
                     "X-Request-Id": components["headers"]["XRequestId"];
-                    /** @description Seconds to wait. */
-                    "Retry-After": string;
                     [name: string]: unknown;
                 };
                 content: {

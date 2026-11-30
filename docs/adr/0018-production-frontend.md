@@ -158,6 +158,13 @@ Everyone:
 
 ### Screens
 - **Account pages** (public): signup, verify-email, forgot-password and reset-password.
+  - Signup asks for name and work email only. The verification link opens "Choose your
+    password"; setting it confirms the email and logs the user in, landing where login
+    does (Access pending for a new account). *Amended 2026-11-30 (owner decision,
+    ADR-0017).*
+  - Every set-password form (choose, reset or set from a link, change password) has
+    Confirm password, checked on the page ("The passwords don't match."), and one
+    Show passwords / Hide passwords toggle for its new-password fields.
   - Each shows the specific outcome: a confirmation when the email is sent, otherwise the
     message for the API's code (`EMAIL_IN_USE`, `ACCOUNT_NOT_FOUND`,
     `ACCOUNT_ALREADY_VERIFIED`, `ACCOUNT_DEACTIVATED`, `TOKEN_EXPIRED`, `TOKEN_USED`,
@@ -217,7 +224,7 @@ Everyone:
   - 404/403 visibility between buyers and roles
   - `VERSION_CONFLICT` reload prompt inside a dialog
   - logout and logout-all
-  - signup → verification email (via Mailpit) → verify → login → Access pending → send an
+  - signup → verification email (via Mailpit) → choose the password → Access pending → send an
     access request → admin assigns a role from the request → user logs in to the Buyer home
   - an admin dismisses a request with a note, and the user sees it
   - forgot-password → reset email → reset → old sessions logged out

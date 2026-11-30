@@ -9,8 +9,29 @@ import { classes } from '../styles/classes';
 import controlsCss from '../styles/controls.module.css';
 import css from './Shell.module.css';
 
-const styles = classes(css, 'skip', 'header', 'brand', 'nav', 'badge', 'account', 'main');
-const controls = classes(controlsCss, 'button');
+const styles = classes(
+  css,
+  'skip',
+  'header',
+  'bar',
+  'brand',
+  'mark',
+  'nav',
+  'badge',
+  'account',
+  'avatar',
+  'userName',
+  'main',
+);
+const controls = classes(controlsCss, 'button', 'small');
+
+/** Up to two initials for the avatar: "Asha Rao" → "AR". */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const first = parts[0]?.[0] ?? '';
+  const last = parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : '';
+  return (first + last).toUpperCase();
+}
 
 /** The layout every page renders in: skip link, header with navigation, and main. */
 export function Shell() {
@@ -34,26 +55,38 @@ export function Shell() {
         Skip to main content
       </a>
       <header className={styles.header}>
-        <span className={styles.brand}>Purchase Orders</span>
-        <nav aria-label="Main" className={styles.nav}>
-          <NavLink to="/" end>
-            Home
-          </NavLink>
-          {canListVendors && <NavLink to="/vendors">Vendors</NavLink>}
-          {canListOrders && <NavLink to="/orders">Orders</NavLink>}
-          {canListOutstanding && <NavLink to="/reports/outstanding">Outstanding</NavLink>}
-          {canApprove && <ApprovalsLink />}
-          {canListUsers && <UsersLink />}
-          <NavLink to="/profile">Profile</NavLink>
-        </nav>
-        {user && (
-          <div className={styles.account}>
-            <span>{user.name}</span>
-            <button type="button" className={controls.button} onClick={() => void logOut()}>
-              Log out
-            </button>
-          </div>
-        )}
+        <div className={styles.bar}>
+          <span className={styles.brand}>
+            <span className={styles.mark} aria-hidden="true" />
+            Purchase Orders
+          </span>
+          <nav aria-label="Main" className={styles.nav}>
+            <NavLink to="/" end>
+              Home
+            </NavLink>
+            {canListVendors && <NavLink to="/vendors">Vendors</NavLink>}
+            {canListOrders && <NavLink to="/orders">Orders</NavLink>}
+            {canListOutstanding && <NavLink to="/reports/outstanding">Outstanding</NavLink>}
+            {canApprove && <ApprovalsLink />}
+            {canListUsers && <UsersLink />}
+            <NavLink to="/profile">Profile</NavLink>
+          </nav>
+          {user && (
+            <div className={styles.account}>
+              <span className={styles.avatar} aria-hidden="true">
+                {initials(user.name)}
+              </span>
+              <span className={styles.userName}>{user.name}</span>
+              <button
+                type="button"
+                className={`${controls.button} ${controls.small}`}
+                onClick={() => void logOut()}
+              >
+                Log out
+              </button>
+            </div>
+          )}
+        </div>
       </header>
       <main id="main" tabIndex={-1} className={styles.main}>
         <Outlet />

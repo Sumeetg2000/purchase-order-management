@@ -27,6 +27,7 @@ test.describe('[FR-ACC-05] forgot and reset a password', () => {
     await visitor.goto(await linkEmailedTo(admin.email, '/reset-password'));
     await expect(visitor).toHaveURL(/\/reset-password$/);
     await visitor.getByLabel('New password').fill(NEW_PASSWORD);
+    await visitor.getByLabel('Confirm password').fill(NEW_PASSWORD);
     await visitor.getByRole('button', { name: 'Set password' }).click();
     await expect(visitor.getByRole('status')).toContainText('Your password is set.');
     await logIn(visitor, admin.email, NEW_PASSWORD);

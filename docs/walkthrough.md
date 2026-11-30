@@ -156,8 +156,14 @@ routing is recomputed from the new total with a fresh chain
 No. Signup requires an email domain in `SIGNUP_ALLOWED_DOMAINS` and a verified mailbox,
 and the new account has **no role**. It can manage its own profile, password and sessions,
 and send an in-app access request. Everything else returns `403 NO_ROLE_ASSIGNED` until an
-Admin assigns Buyer and/or Approver. Responses don't reveal whether an account exists.
+Admin assigns Buyer and/or Approver.
 (`docs/adr/0017-authentication-and-sessions.md`)
+
+### What if someone signs up with a colleague's email first?
+They gain nothing. Signup asks only for a name and an email, and the account has no
+password until the emailed link is used: the link opens "Choose your password", and only
+the mailbox owner receives it. Signing up again with that address sends the owner a new
+link. (`backend/tests/integration/accounts.test.ts`)
 
 ### Can a buyer split a large order into small ones to avoid approval?
 Yes, and that's a deliberate decision. Buyers legitimately split orders to get better vendor

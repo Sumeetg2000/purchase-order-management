@@ -118,6 +118,7 @@ describe('[NFR-FE-09] change password', () => {
     const { user } = renderApp('/profile');
     await user.type(await screen.findByLabelText('Current password'), current);
     await user.type(screen.getByLabelText('New password'), 'a brand new passphrase');
+    await user.type(screen.getByLabelText('Confirm password'), 'a brand new passphrase');
     await user.click(screen.getByRole('button', { name: 'Change password' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Change your password?' });
     expect(within(dialog).getByText('Your other sessions will be logged out.')).toBeInTheDocument();
@@ -137,6 +138,30 @@ describe('[NFR-FE-09] change password', () => {
       newPassword: 'a brand new passphrase',
     });
     expect(screen.getByLabelText('Current password')).toHaveValue('');
+    expect(screen.getByLabelText('Confirm password')).toHaveValue('');
+  });
+
+  it("[FR-ACC-04] a confirmation that doesn't match is refused on the page, with no dialog", async () => {
+    const seen = profileApi({});
+    const { user } = renderApp('/profile');
+    await user.type(await screen.findByLabelText('Current password'), 'old passphrase 1');
+    await user.type(screen.getByLabelText('New password'), 'a brand new passphrase');
+    await user.type(screen.getByLabelText('Confirm password'), 'a different passphrase');
+    await user.click(screen.getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByText("The passwords don't match.")).toBeInTheDocument();
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(seen.filter((r) => r.url.endsWith('/change-password'))).toHaveLength(0);
+  });
+
+  it('[FR-ACC-04] show and hide reveal the new password and its confirmation', async () => {
+    profileApi({});
+    const { user } = renderApp('/profile');
+    await user.click(await screen.findByRole('button', { name: 'Show passwords' }));
+    expect(screen.getByLabelText('New password')).toHaveAttribute('type', 'text');
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute('type', 'text');
+    await user.click(screen.getByRole('button', { name: 'Hide passwords' }));
+    expect(screen.getByLabelText('New password')).toHaveAttribute('type', 'password');
   });
 
   it('[FR-ACC-04] a wrong current password is shown on that field', async () => {
@@ -195,6 +220,7 @@ describe('[NFR-FE-09] change password', () => {
     const { user } = renderApp('/profile');
     await user.type(await screen.findByLabelText('Current password'), 'wrong one');
     await user.type(screen.getByLabelText('New password'), 'a brand new passphrase');
+    await user.type(screen.getByLabelText('Confirm password'), 'a brand new passphrase');
     await user.click(screen.getByRole('button', { name: 'Change password' }));
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {

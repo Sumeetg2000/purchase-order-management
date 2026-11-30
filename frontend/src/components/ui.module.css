@@ -1,0 +1,88 @@
+/* Shared page pieces: PageHeader, Card, StatusBadge. */
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.pageHeader h1 {
+  margin: 0;
+}
+
+.description {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.card {
+  padding: var(--space-5);
+  margin-bottom: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.125rem var(--space-2);
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  border-radius: var(--radius-full);
+}
+
+/* A dot before the text: colour supports the word, never replaces it. */
+.badge::before {
+  content: '';
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.neutral {
+  composes: badge;
+  color: var(--color-muted);
+  background: var(--color-subtle);
+}
+
+.info {
+  composes: badge;
+  color: var(--color-accent-strong);
+  background: var(--color-accent-soft);
+}
+
+.success {
+  composes: badge;
+  color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.warning {
+  composes: badge;
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.danger {
+  composes: badge;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
