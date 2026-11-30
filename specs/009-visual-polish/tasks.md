@@ -19,6 +19,7 @@ Spec: [spec.md](spec.md). Visual only; existing tests are the safety net.
 - [X] T015 Contract and service: `signupBody {name,email}`, `verifyEmailBody {token,newPassword}` → `200 {email}`; drop `email_verification_failed` — `packages/contracts`, `backend/src/accounts`, `backend/src/observability/security-log.ts`, `backend/src/mail/templates.ts`
 - [X] T016 Web tests first, then pages: signup without password; "Choose your password" logs in; Confirm password and show/hide on choose, reset and change password — `frontend/tests/*`, `frontend/src/components/NewPasswordFields.tsx`, `frontend/src/pages/account/*`, `frontend/src/pages/profile/PasswordSection.tsx`
 - [X] T017 e2e helpers and specs, ADR-0017/0018, walkthrough — `frontend/e2e`, `docs/`
+- [X] T019 Owner review (2026-11-30): Choose your password shows the name pre-filled and editable (lookup endpoint, tests first); the two forgot-password tests restored; the skip link's shadow hidden — `backend`, `packages/contracts`, `frontend`, `docs/adr/{0004,0017,0018}`
 - [ ] T018 PR labelled `breaking` with a "Breaking change:" line; `/security-review` (auth change)
 
 ## Phase 2: Pages (after owner review)

@@ -104,7 +104,7 @@ describe('[FR-ACC-04] password policy schema', () => {
 
   it('[FR-ACC-04] choosing from a verification link, reset and change-password all apply it', () => {
     const short = 'a'.repeat(PASSWORD_MIN_LENGTH - 1);
-    expect(codes(verifyEmailBody, { token: 't', newPassword: short })).toEqual([
+    expect(codes(verifyEmailBody, { token: 't', name: 'A', newPassword: short })).toEqual([
       'PASSWORD_TOO_SHORT',
     ]);
     expect(codes(resetPasswordBody, { token: 't', newPassword: short })).toEqual([
@@ -141,7 +141,7 @@ describe('[NFR-VAL-01] slice 1 bodies are strict', () => {
     ['signup with roles', signupBody, { name: 'A', email, password, roles: ['ADMIN'] }],
     ['signup with status', signupBody, { name: 'A', email, password, status: 'ACTIVE' }],
     ['token', tokenBody, { token: 't', email }],
-    ['verify email', verifyEmailBody, { token: 't', password, email }],
+    ['verify email', verifyEmailBody, { token: 't', name: 'A', newPassword: password, email }],
     ['email', emailBody, { email, name: 'A' }],
     ['profile with a phone', updateMeBody, { name: 'A', phone: '+919876543210' }],
     ['profile with an email', updateMeBody, { name: 'A', email }],
@@ -218,16 +218,22 @@ describe('[FR-ADM-01] list queries', () => {
 });
 
 describe('[FR-ACC-02] verify-email body', () => {
-  it('[FR-ACC-02] takes the link token and the chosen password, both required, under the policy', () => {
-    expect(verifyEmailBody.parse({ token: 't', newPassword: password })).toEqual({
-      token: 't',
-      newPassword: password,
-    });
-    expect(verifyEmailBody.safeParse({ token: 't' }).success).toBe(false);
-    expect(verifyEmailBody.safeParse({ token: 't', password }).success).toBe(false);
+  it('[FR-ACC-02] takes the link token, the name and the chosen password, all required, under the policy', () => {
     expect(
-      verifyEmailBody.safeParse({ token: 't', newPassword: 'a'.repeat(PASSWORD_MAX_LENGTH + 1) })
-        .success,
+      verifyEmailBody.parse({ token: 't', name: '  Ravi Kumar ', newPassword: password }),
+    ).toEqual({ token: 't', name: 'Ravi Kumar', newPassword: password });
+    expect(verifyEmailBody.safeParse({ token: 't', name: 'A' }).success).toBe(false);
+    expect(verifyEmailBody.safeParse({ token: 't', newPassword: password }).success).toBe(false);
+    expect(
+      verifyEmailBody.safeParse({ token: 't', name: ' ', newPassword: password }).success,
+    ).toBe(false);
+    expect(verifyEmailBody.safeParse({ token: 't', name: 'A', password }).success).toBe(false);
+    expect(
+      verifyEmailBody.safeParse({
+        token: 't',
+        name: 'A',
+        newPassword: 'a'.repeat(PASSWORD_MAX_LENGTH + 1),
+      }).success,
     ).toBe(false);
   });
 });

@@ -19,14 +19,18 @@ export async function signUpAndVerify(page: Page, name: string): Promise<SignedU
   await page.getByRole('button', { name: 'Sign up' }).click();
   await expect(page.getByRole('status')).toContainText(`We sent a verification link to ${email}`);
   await page.goto(await linkEmailedTo(email, '/verify-email'));
-  await choosePassword(page);
+  await choosePassword(page, name);
   await expect(page.getByRole('heading', { level: 1, name: 'Access pending' })).toBeVisible();
   return { name, email };
 }
 
-/** On the verification link's page: the password, its confirmation, then Set password. */
-export async function choosePassword(page: Page) {
+/**
+ * On the verification link's page: the name signed up with is pre-filled; then the
+ * password, its confirmation, and Set password.
+ */
+export async function choosePassword(page: Page, name?: string) {
   await expect(page.getByRole('heading', { level: 1, name: 'Choose your password' })).toBeVisible();
+  if (name !== undefined) await expect(page.getByLabel('Name')).toHaveValue(name);
   await page.getByLabel('Password', { exact: true }).fill(E2E_PASSWORD);
   await page.getByLabel('Confirm password').fill(E2E_PASSWORD);
   await page.getByRole('button', { name: 'Set password' }).click();

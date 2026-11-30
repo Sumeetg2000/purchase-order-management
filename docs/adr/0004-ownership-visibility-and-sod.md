@@ -176,8 +176,9 @@ cell changes a permission, so it needs sign-off (Principle X).
     `FOR SHARE` after the order and refuses if they have meanwhile been deactivated
     (`401 ACCOUNT_DEACTIVATED`) or lost APPROVER (`403 FORBIDDEN`), as approve and reject
     do. The owner isn't checked: cancel is how an order whose owner can't act is closed.
-- **Public endpoints** (no session): login, signup, verify-email, resend-verification,
-  forgot-password and reset-password. Refresh, logout and logout-all are authenticated by
+- **Public endpoints** (no session): login, signup, verify-email, its lookup
+  (`POST /auth/verify-email/lookup`, added 2026-11-30, owner decision: ADR-0017),
+  resend-verification, forgot-password and reset-password. Refresh, logout and logout-all are authenticated by
   the refresh cookie.
 - The operator CLI (ADR-0016) is not an HTTP surface and isn't in the matrix.
 

@@ -101,9 +101,16 @@ answer to an in-app access request (ADR-0016).
 - After verification and login, a no-role user sees the "Access pending" screen
   (ADR-0018). Every endpoint except `/me`, password, sessions, logout and their access
   request → `403 NO_ROLE_ASSIGNED`.
-- `POST /api/auth/verify-email { token, newPassword }` → `200 { email }`: sets the
-  password the link's owner chooses and makes the user `ACTIVE`, in one transaction.
-  *Amended 2026-11-30 (owner decision).*
+- `POST /api/auth/verify-email/lookup { token }` → `200 { name, email }`: who the link is
+  for, so "Choose your password" can show the name pre-filled. It neither uses nor locks
+  the token, changes nothing, and refuses exactly what verify-email would, in the same
+  order (the token's four codes → `ACCOUNT_DEACTIVATED` → `ACCOUNT_ALREADY_VERIFIED`), so
+  a refused link is said on arrival. Only the link's holder learns the name and email.
+  *Added 2026-11-30 (owner decision).*
+- `POST /api/auth/verify-email { token, name, newPassword }` → `200 { email }`: sets the
+  name and the password the link's owner chooses and makes the user `ACTIVE`, in one
+  transaction. A changed name is audited as `USER_PROFILE_UPDATED { before, after }`, as
+  `PATCH /me` does. *Amended 2026-11-30 (owner decision).*
   - Checks, in order: the token (its four codes) → `ACCOUNT_DEACTIVATED` → an account
     already `ACTIVE` → `409 ACCOUNT_ALREADY_VERIFIED` (a link may not replace a password a
     reset set) → the password policy below, on `body.newPassword`. Each refusal rolls
@@ -119,7 +126,8 @@ answer to an in-app access request (ADR-0016).
   - a `DEACTIVATED` account → `401 ACCOUNT_DEACTIVATED`
 - **Squatting**: someone may sign up first with a colleague's address. That account stays
   `UNVERIFIED`, has **no password**, and can't log in. Only the mailbox owner receives the
-  link, so only they can choose its password. Signing up again with that address sends
+  link, so only they can choose its password, and they confirm or correct the name on the
+  same page, so a squatter's name never sticks. Signing up again with that address sends
   them a new link; forgot-password also works and activates it.
   - *Amended 2026-11-30 (owner decision):* signup is email-first. The 2026-11-05 fix
     (verify-email required the password chosen at signup, so a squatter's password never
@@ -300,7 +308,7 @@ Three layers on every state-changing request:
 - the `X-CSRF-Token` header must match the session-bound HMAC
 
 Failure → `403 CSRF_REJECTED`. The public endpoints have no session yet (login, signup,
-verify-email, resend-verification, forgot-password, reset-password). They rely on the
+verify-email and its lookup, resend-verification, forgot-password, reset-password). They rely on the
 `Origin` check and `SameSite`.
 
 ### Mail

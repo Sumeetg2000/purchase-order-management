@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HOUR_SECONDS, SECOND_MS } from '../../src/lib/time.js';
 import { RATE_LIMIT_BUCKETS } from '../../src/rate-limit/buckets.js';
 import { accountsHarness, PASSWORD, type AccountsHarness } from '../support/accounts.js';
@@ -100,8 +100,13 @@ describe('[FR-ACC-05] forgot-password', () => {
     const verification = await h.issue(user.id, 'VERIFY_EMAIL');
     await forgot(h, user.email);
     expect(
-      (await h.post('/auth/verify-email', { token: verification, newPassword: NEW_PASSWORD }))
-        .status,
+      (
+        await h.post('/auth/verify-email', {
+          token: verification,
+          name: 'Ravi Kumar',
+          newPassword: NEW_PASSWORD,
+        })
+      ).status,
     ).toBe(200);
   });
 
@@ -121,11 +126,44 @@ describe('[FR-ACC-05] forgot-password', () => {
       (
         await h.post('/auth/verify-email', {
           token: verification,
+          name: 'Not Ravi',
           newPassword: 'the squatter passphrase',
         })
       ).body,
     ).toMatchObject({ code: 'ACCOUNT_ALREADY_VERIFIED' });
     expect((await h.login(email, NEW_PASSWORD)).status).toBe(200);
+  });
+
+  it('[NFR-SEC-06] logs the request as a security event, without the address', async () => {
+    const h = await accountsHarness();
+    const user = await h.seedUser();
+    const res = await forgot(h, user.email);
+    const events = h.logs.filter((line) => line['security'] === true);
+    expect(events).toEqual([
+      expect.objectContaining({
+        event: 'password_reset_requested',
+        userId: user.id,
+        by: 'USER',
+        requestId: res.headers['x-request-id'],
+      }),
+    ]);
+    expect(JSON.stringify(events)).not.toContain(user.email);
+  });
+
+  it('[NFR-OPS-04] a mail failure is logged, and the request still succeeds', async () => {
+    const h = await accountsHarness();
+    const user = await h.seedUser();
+    vi.spyOn(h.mailer, 'send').mockRejectedValueOnce(new Error('SMTP refused the message'));
+    expect((await forgot(h, user.email)).status).toBe(202);
+    await h.sentMail();
+    expect(h.logs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ event: 'mail_send_failed', template: 'reset_password' }),
+      ]),
+    );
+    // The link was issued: asking again supersedes it and sends a working one.
+    await forgot(h, user.email);
+    expect((await reset(h, await resetTokenFor(h, user.email))).status).toBe(204);
   });
 });
 

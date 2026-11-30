@@ -1,16 +1,18 @@
+/* Off screen, shadow included, until focused: the shadow alone used to peek in at top left. */
 .skip {
   position: absolute;
   left: var(--space-4);
-  top: -3rem;
+  top: var(--space-4);
   padding: var(--space-2) var(--space-4);
   background: var(--color-surface);
   border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-200%);
   z-index: 200;
 }
 
 .skip:focus {
-  top: var(--space-4);
+  transform: none;
+  box-shadow: var(--shadow-md);
 }
 
 .header {

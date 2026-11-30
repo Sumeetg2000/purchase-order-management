@@ -159,7 +159,8 @@ Everyone:
 ### Screens
 - **Account pages** (public): signup, verify-email, forgot-password and reset-password.
   - Signup asks for name and work email only. The verification link opens "Choose your
-    password"; setting it confirms the email and logs the user in, landing where login
+    password", with the name pre-filled and editable and a refused link said on arrival;
+    setting it confirms the email and logs the user in, landing where login
     does (Access pending for a new account). *Amended 2026-11-30 (owner decision,
     ADR-0017).*
   - Every set-password form (choose, reset or set from a link, change password) has

@@ -162,8 +162,9 @@ Admin assigns Buyer and/or Approver.
 ### What if someone signs up with a colleague's email first?
 They gain nothing. Signup asks only for a name and an email, and the account has no
 password until the emailed link is used: the link opens "Choose your password", and only
-the mailbox owner receives it. Signing up again with that address sends the owner a new
-link. (`backend/tests/integration/accounts.test.ts`)
+the mailbox owner receives it. That page also shows the name, pre-filled and editable, so
+the squatter's name doesn't stick either. Signing up again with that address sends the
+owner a new link. (`backend/tests/integration/accounts.test.ts`)
 
 ### Can a buyer split a large order into small ones to avoid approval?
 Yes, and that's a deliberate decision. Buyers legitimately split orders to get better vendor

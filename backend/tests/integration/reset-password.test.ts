@@ -194,7 +194,7 @@ describe('[FR-ACC-03] using a link locks in the order issuing one does', () => {
     [
       'verify-email',
       'VERIFY_EMAIL',
-      (token: string) => ({ token, newPassword: NEW_PASSWORD }),
+      (token: string) => ({ token, name: 'Ravi Kumar', newPassword: NEW_PASSWORD }),
       200,
     ],
   ] as const)(

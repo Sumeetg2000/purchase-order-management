@@ -21,6 +21,8 @@ import {
   signupBody,
   verifyEmailBody,
   verifiedEmail,
+  verificationDetails,
+  tokenBody,
 } from './schemas/auth.js';
 import { healthSchema, readinessSchema } from './schemas/health.js';
 import { idParams, receiptParams } from './schemas/ids.js';
@@ -270,6 +272,24 @@ export const OPERATIONS = {
     access: 'public',
     request: { body: verifyEmailBody },
     responses: { 200: verifiedEmail },
+    errors: [
+      'TOKEN_EXPIRED',
+      'TOKEN_USED',
+      'TOKEN_SUPERSEDED',
+      'INVALID_TOKEN',
+      'ACCOUNT_DEACTIVATED',
+      'ACCOUNT_ALREADY_VERIFIED',
+    ],
+  },
+  lookupVerification: {
+    method: 'post',
+    path: '/auth/verify-email/lookup',
+    operationId: 'lookupVerification',
+    summary:
+      "Answer a verification link's name and email without using it; refuses what verify would.",
+    access: 'public',
+    request: { body: tokenBody },
+    responses: { 200: verificationDetails },
     errors: [
       'TOKEN_EXPIRED',
       'TOKEN_USED',

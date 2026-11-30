@@ -43,15 +43,17 @@ A behaviour and API change, recorded in ADR-0017 (amended 2026-11-30) and ADR-00
 "visual only" constraints below apply to the polish, not to this.
 
 - Signup asks only for name and work email. The verification link opens "Choose your
-  password" (Password + Confirm password); submitting it verifies the email and sets the
-  password, so only the mailbox owner ever sets one, then logs the user in (Access
-  pending for a new account).
+  password" (Name, pre-filled and editable, + Password + Confirm password); submitting it
+  verifies the email and sets the name and password, so only the mailbox owner ever sets
+  them, then logs the user in (Access pending for a new account). A read-only
+  `POST /auth/verify-email/lookup` gives the page the name and refuses a bad link on
+  arrival (a new public endpoint: ADR-0004, ADR-0017).
 - Verify-email no longer takes the signup password. An expired link still offers a new
   one; `EMAIL_IN_USE` stays for an active or deactivated address, and an unverified one
   just gets a new link.
 - Every set-password form (choose, reset or set from a link, change password) has Confirm
   password ("The passwords don't match.") and a show/hide toggle.
-- Breaking contract change (`POST /auth/verify-email`): the PR carries the `breaking`
+- Breaking contract change (`POST /auth/verify-email` takes `name` and `newPassword`): the PR carries the `breaking`
   label and a "Breaking change:" line (ADR-0008).
 - Requirements: FR-ACC-01, FR-ACC-02, FR-ACC-04, FR-ACC-05 (existing IDs).
 

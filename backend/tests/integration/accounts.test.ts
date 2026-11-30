@@ -19,8 +19,15 @@ async function linkTokenFor(h: AccountsHarness, email: string): Promise<string> 
   return token;
 }
 
-const verify = (h: AccountsHarness, token: string, newPassword = NEW_PASSWORD) =>
-  h.post('/auth/verify-email', { token, newPassword });
+const verify = (
+  h: AccountsHarness,
+  token: string,
+  newPassword = NEW_PASSWORD,
+  name = 'Ravi Kumar',
+) => h.post('/auth/verify-email', { token, name, newPassword });
+
+const lookup = (h: AccountsHarness, token: string) =>
+  h.post('/auth/verify-email/lookup', { token });
 
 const unusedLinks = async (h: AccountsHarness) =>
   h.query('SELECT used_at FROM one_time_tokens WHERE used_at IS NOT NULL');
@@ -226,9 +233,10 @@ describe('[FR-ACC-02] the link chooses the password and verifies the email', () 
     const h = await accountsHarness();
     await signup(h, 'ravi@example.local');
     const token = await linkTokenFor(h, 'ravi@example.local');
-    expect((await h.post('/auth/verify-email', { token })).status).toBe(400);
+    expect((await h.post('/auth/verify-email', { token, name: 'Ravi Kumar' })).status).toBe(400);
     expect(
-      (await h.post('/auth/verify-email', { token, password: NEW_PASSWORD })).body,
+      (await h.post('/auth/verify-email', { token, name: 'Ravi Kumar', password: NEW_PASSWORD }))
+        .body,
     ).toMatchObject({ code: 'VALIDATION_FAILED' });
     expect(await h.query('SELECT status FROM users')).toEqual([{ status: 'UNVERIFIED' }]);
   });
@@ -261,13 +269,55 @@ describe('[FR-ACC-02] the link chooses the password and verifies the email', () 
     });
   });
 
-  it('[FR-ACC-02] a squatter never holds a password: the mailbox owner chooses it from the link', async () => {
+  it('[FR-ACC-02] a squatter never holds a password or keeps their name: the mailbox owner chooses both from the link', async () => {
     const h = await accountsHarness();
     await h.post('/auth/signup', { name: 'Squatter', email: 'ravi@example.local' }, '10.9.9.9');
-    // The real owner signs up too, and gets a link of their own.
+    // The real owner signs up too, and gets a link of their own; it shows the squatter's name.
     expect((await signup(h, 'ravi@example.local')).status).toBe(202);
-    expect((await verify(h, await linkTokenFor(h, 'ravi@example.local'))).status).toBe(200);
+    const token = await linkTokenFor(h, 'ravi@example.local');
+    expect((await lookup(h, token)).body).toEqual({
+      name: 'Squatter',
+      email: 'ravi@example.local',
+    });
+    expect((await verify(h, token)).status).toBe(200);
     expect((await h.login('ravi@example.local', NEW_PASSWORD)).status).toBe(200);
+    expect(await h.query('SELECT name FROM users')).toEqual([{ name: 'Ravi Kumar' }]);
+  });
+
+  it('[FR-ACC-02] a name edited on the page is saved and audited as a profile change', async () => {
+    const h = await accountsHarness();
+    await signup(h, 'ravi@example.local');
+    const token = await linkTokenFor(h, 'ravi@example.local');
+    expect((await verify(h, token, NEW_PASSWORD, '  Ravi K.  ')).status).toBe(200);
+    expect(await h.query('SELECT name FROM users')).toEqual([{ name: 'Ravi K.' }]);
+    expect(
+      await h.query(
+        `SELECT details, acting_role FROM audit_entries WHERE action = 'USER_PROFILE_UPDATED'`,
+      ),
+    ).toEqual([{ details: { before: 'Ravi Kumar', after: 'Ravi K.' }, acting_role: 'SELF' }]);
+  });
+
+  it('[FR-ACC-02] the unchanged name writes no profile change', async () => {
+    const h = await accountsHarness();
+    await signup(h, 'ravi@example.local');
+    await verify(h, await linkTokenFor(h, 'ravi@example.local'));
+    expect(
+      await h.query(`SELECT 1 FROM audit_entries WHERE action = 'USER_PROFILE_UPDATED'`),
+    ).toEqual([]);
+  });
+
+  it('[FR-ACC-02] a body without a name, or with an empty one, is 400 and activates nothing', async () => {
+    const h = await accountsHarness();
+    await signup(h, 'ravi@example.local');
+    const token = await linkTokenFor(h, 'ravi@example.local');
+    const missing = await h.post('/auth/verify-email', { token, newPassword: NEW_PASSWORD });
+    expect(missing.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      details: [expect.objectContaining({ path: 'body.name' })],
+    });
+    expect((await verify(h, token, NEW_PASSWORD, '   ')).status).toBe(400);
+    expect(await h.query('SELECT status FROM users')).toEqual([{ status: 'UNVERIFIED' }]);
+    expect(await unusedLinks(h)).toEqual([]);
   });
 
   it('[FR-ACC-03] a used link is TOKEN_USED', async () => {
@@ -325,6 +375,74 @@ describe('[FR-ACC-02] the link chooses the password and verifies the email', () 
       details: [{ path: 'body.newPassword', code: 'PASSWORD_TOO_COMMON' }],
     });
     expect((await verify(h, token)).status).toBe(200);
+  });
+});
+
+describe('[FR-ACC-02] looking up a verification link', () => {
+  it("[FR-ACC-02] answers the account's name and email, and uses and changes nothing", async () => {
+    const h = await accountsHarness();
+    await signup(h, 'ravi@example.local');
+    const token = await linkTokenFor(h, 'ravi@example.local');
+    const before = await h.query('SELECT count(*)::int AS n FROM audit_entries');
+    const res = await lookup(h, token);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ name: 'Ravi Kumar', email: 'ravi@example.local' });
+    expect(res.get('Set-Cookie')).toBeUndefined();
+    expect(await unusedLinks(h)).toEqual([]);
+    expect(await h.query('SELECT count(*)::int AS n FROM audit_entries')).toEqual(before);
+    expect(await h.query('SELECT status, version FROM users')).toEqual([
+      { status: 'UNVERIFIED', version: 1 },
+    ]);
+    expect((await verify(h, token)).status).toBe(200);
+  });
+
+  it('[FR-ACC-03] refuses a link verify would refuse, with the same code', async () => {
+    const h = await accountsHarness();
+    await signup(h, 'ravi@example.local');
+    const used = await linkTokenFor(h, 'ravi@example.local');
+    await verify(h, used);
+    expect((await lookup(h, used)).body).toMatchObject({ code: 'TOKEN_USED' });
+    expect((await lookup(h, 'not-a-real-token')).body).toMatchObject({ code: 'INVALID_TOKEN' });
+
+    const other = await h.seedUser({ status: 'UNVERIFIED' });
+    expect((await lookup(h, await h.issue(other.id, 'RESET'))).body).toMatchObject({
+      code: 'INVALID_TOKEN',
+    });
+    const superseded = await h.issue(other.id, 'VERIFY_EMAIL');
+    const current = await h.issue(other.id, 'VERIFY_EMAIL');
+    expect((await lookup(h, superseded)).body).toMatchObject({ code: 'TOKEN_SUPERSEDED' });
+    await h.query(
+      `UPDATE one_time_tokens SET created_at = now() - interval '2 days',
+                                  expires_at = now() - interval '1 second' WHERE token_hash = $1`,
+      [hashToken(current)],
+    );
+    expect((await lookup(h, current)).body).toMatchObject({ code: 'TOKEN_EXPIRED' });
+  });
+
+  it('[FR-ACC-02] a link for a deactivated account is 401, and for an active one 409', async () => {
+    const h = await accountsHarness();
+    const active = await h.seedUser({ status: 'ACTIVE' });
+    const res = await lookup(h, await h.issue(active.id, 'VERIFY_EMAIL'));
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ code: 'ACCOUNT_ALREADY_VERIFIED' });
+
+    const gone = await h.seedUser({ status: 'UNVERIFIED' });
+    const token = await h.issue(gone.id, 'VERIFY_EMAIL');
+    await h.query('SET session_replication_role = replica');
+    await h.query(`UPDATE users SET status = 'DEACTIVATED', deactivated_at = now() WHERE id = $1`, [
+      gone.id,
+    ]);
+    const deactivated = await lookup(h, token);
+    expect(deactivated.status).toBe(401);
+    expect(deactivated.body).toMatchObject({ code: 'ACCOUNT_DEACTIVATED' });
+  });
+
+  it('[FR-ACC-02] a body without a token, or with another field, is 400', async () => {
+    const h = await accountsHarness();
+    expect((await h.post('/auth/verify-email/lookup', {})).status).toBe(400);
+    expect((await h.post('/auth/verify-email/lookup', { token: 't', email: 'x' })).status).toBe(
+      400,
+    );
   });
 });
 

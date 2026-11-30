@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { ErrorCode } from '@po/contracts';
+import type { AppPrismaClient } from '../db/client.js';
 import type { AuditedTransaction } from '../db/transaction.js';
 import { uuidv7 } from '../lib/uuid.js';
 
@@ -66,6 +67,41 @@ type TokenFailure = Extract<
 
 type ConsumedToken = { ok: true; userId: string } | { ok: false; code: TokenFailure };
 
+interface TokenState {
+  user_id: string;
+  used: boolean;
+  superseded: boolean;
+  expired: boolean;
+}
+
+/** Precedence: used, then superseded, then expired. */
+function failureOf(row: TokenState): TokenFailure | null {
+  if (row.used) return 'TOKEN_USED';
+  if (row.superseded) return 'TOKEN_SUPERSEDED';
+  if (row.expired) return 'TOKEN_EXPIRED';
+  return null;
+}
+
+/**
+ * Checks a token for its purpose without using or locking it, with consumeToken's codes,
+ * so a page can show who a link is for before its owner acts on it. Only the link's
+ * holder learns anything: the token is 256 random bits.
+ */
+export async function inspectToken(
+  prisma: AppPrismaClient,
+  purpose: TokenPurpose,
+  token: string,
+): Promise<ConsumedToken> {
+  const [row] = await prisma.$queryRaw<TokenState[]>`
+    SELECT user_id::text, used_at IS NOT NULL AS used,
+           superseded_at IS NOT NULL AS superseded, expires_at <= now() AS expired
+      FROM one_time_tokens
+     WHERE token_hash = ${hashToken(token)} AND purpose = ${purpose}`;
+  if (!row) return { ok: false, code: 'INVALID_TOKEN' };
+  const failure = failureOf(row);
+  return failure ? { ok: false, code: failure } : { ok: true, userId: row.user_id };
+}
+
 /**
  * Uses a token for its purpose, once. The row is locked first, so two concurrent uses of
  * one token can't both succeed: the second sees it used. A failure leaves the token as it
@@ -86,18 +122,15 @@ export async function consumeToken(
                   WHERE token_hash = ${hashToken(token)} AND purpose = ${purpose})
        FOR NO KEY UPDATE`;
   if (!owner) return { ok: false, code: 'INVALID_TOKEN' };
-  const [row] = await tx.$queryRaw<
-    { id: string; user_id: string; used: boolean; superseded: boolean; expired: boolean }[]
-  >`
+  const [row] = await tx.$queryRaw<(TokenState & { id: string })[]>`
     SELECT id::text, user_id::text, used_at IS NOT NULL AS used,
            superseded_at IS NOT NULL AS superseded, expires_at <= now() AS expired
       FROM one_time_tokens
      WHERE token_hash = ${hashToken(token)} AND purpose = ${purpose}
        FOR UPDATE`;
   if (!row) return { ok: false, code: 'INVALID_TOKEN' };
-  if (row.used) return { ok: false, code: 'TOKEN_USED' };
-  if (row.superseded) return { ok: false, code: 'TOKEN_SUPERSEDED' };
-  if (row.expired) return { ok: false, code: 'TOKEN_EXPIRED' };
+  const failure = failureOf(row);
+  if (failure) return { ok: false, code: failure };
   await tx.$executeRaw`UPDATE one_time_tokens SET used_at = now() WHERE id = ${row.id}::uuid`;
   return { ok: true, userId: row.user_id };
 }

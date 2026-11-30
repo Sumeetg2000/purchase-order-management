@@ -1,5 +1,6 @@
 import {
   describeFailure,
+  type FailureLike,
   fieldMessageFor,
   sentenceOf,
   type FormFields,
@@ -42,7 +43,7 @@ export async function submit<T>(
  * the fields the page highlights itself and labels the rest, so a field error with no
  * field of its own on the page is said here (describeFailure).
  */
-export function failureMessage(failure: ApiFailure, form?: FormFields): string {
+export function failureMessage(failure: FailureLike, form?: FormFields): string {
   return sentenceOf(describeFailure(failure, form));
 }
 

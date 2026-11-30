@@ -4,6 +4,8 @@ import {
   USER_STATUS,
   type EmailBody,
   type SignupBody,
+  type TokenBody,
+  type VerificationDetails,
   type VerifiedEmail,
   type VerifyEmailBody,
 } from '@po/contracts';
@@ -14,6 +16,7 @@ import { commonPasswordError, hashPassword } from '../auth/passwords.js';
 import { writeAudit } from '../audit/write.js';
 import {
   actAs,
+  withDatabase,
   type AuditedTransaction,
   type TransactionHooks,
   type TransactionRunner,
@@ -25,13 +28,15 @@ import { logSecurityEvent } from '../observability/security-log.js';
 import type { RateLimiter } from '../rate-limit/service.js';
 import { emailOneTimeLink } from '../tokens/email-link.js';
 import { SYSTEM_ACTOR, userActor } from '../users/actor.js';
-import { consumeToken, type TokenPurpose } from '../tokens/one-time.js';
+import { consumeToken, inspectToken, type TokenPurpose } from '../tokens/one-time.js';
 import {
   activateUser,
   createSignupUser,
+  findProfile,
   lockUser,
   lockUserByEmail,
   setPasswordAfterReset,
+  updateUserName,
   type ProfileUser,
 } from '../users/repository.js';
 
@@ -60,6 +65,11 @@ export interface AccountsService {
    * the mailbox owner ever sets one. Answers the account's email; doesn't log in.
    */
   verifyEmail(input: VerifyEmailBody, ctx: RequestContext): Promise<VerifiedEmail>;
+  /**
+   * Who a verification link is for, refused as verify would refuse it, without using it:
+   * the page shows the name so a squatter's never sticks.
+   */
+  lookupVerification(input: TokenBody): Promise<VerificationDetails>;
   /** Emails a new verification link to an unverified account; the old one stops working. */
   resendVerification(input: EmailBody, ctx: RequestContext): Promise<void>;
   /**
@@ -166,6 +176,16 @@ export function createAccountsService(deps: AccountsServiceDependencies): Accoun
           await actAs(tx, userActor({ ...user, userId: user.id }, SELF_ACTING_ROLE), ctx.requestId);
           await setPasswordAfterReset(tx, user.id, passwordHash);
           await activateUser(tx, user.id);
+          // The name the mailbox owner confirmed, not whatever the first signup typed.
+          if (input.name !== user.name) {
+            await updateUserName(tx, user.id, input.name);
+            await writeAudit(tx, {
+              action: 'USER_PROFILE_UPDATED',
+              entityType: 'user',
+              entityId: user.id,
+              details: { before: user.name, after: input.name },
+            });
+          }
           await writeAudit(tx, {
             action: 'USER_EMAIL_VERIFIED',
             entityType: 'user',
@@ -181,6 +201,19 @@ export function createAccountsService(deps: AccountsServiceDependencies): Accoun
         userAgent: ctx.userAgent,
       });
       return { email: verified.email };
+    },
+
+    lookupVerification: async (input) => {
+      const checked = await withDatabase(() =>
+        inspectToken(deps.prisma, 'VERIFY_EMAIL', input.token),
+      );
+      if (!checked.ok) throw new AppError(checked.code);
+      const user = await withDatabase(() => findProfile(deps.prisma, checked.userId));
+      if (!user) throw new Error(`token for a user that does not exist: ${checked.userId}`);
+      // The same refusals, in the same order, as verifyEmail.
+      if (user.status === USER_STATUS.DEACTIVATED) throw new AppError('ACCOUNT_DEACTIVATED');
+      if (user.status !== USER_STATUS.UNVERIFIED) throw new AppError('ACCOUNT_ALREADY_VERIFIED');
+      return { name: user.name, email: user.email };
     },
 
     resendVerification: async (input, ctx) => {
