@@ -27,6 +27,35 @@ describe('[NFR-FE-07] API responses are never cached', () => {
     ).toBe(4);
   });
 
+  it('[NFR-CON-03] the ETag is still the version, and still what If-Match takes', async () => {
+    const h = await receiptsHarness();
+    const jar = await h.setClock(new Date());
+    const order = await h.approvedOrder([10]);
+    const read = await h.get(`/orders/${order.id}`, jar);
+    const version = (read.body as { version: number }).version;
+    expect(read.headers.etag).toBe(`"${String(version)}"`);
+    await h.recordReceipt(
+      order.id,
+      receiptBody(indiaDate(new Date()), [{ lineId: order.lineIds[0] ?? '', quantity: 4 }]),
+    );
+    const approver = await h.approver();
+    // A stale version is still refused; the one the ETag carries is accepted.
+    const stale = await h.cancelOrder(order.id, version - 1, approver.jar, { reason: 'Too late' });
+    expect(stale.status).toBe(409);
+    expect((stale.body as { code: string }).code).toBe('VERSION_CONFLICT');
+    const cancelled = await h.send(
+      'post',
+      `/orders/${order.id}/cancel`,
+      approver.jar,
+      { reason: 'Supplier closed' },
+      {
+        'If-Match': String(read.headers.etag),
+      },
+    );
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.headers.etag).toBe(`"${String(version + 1)}"`);
+  });
+
   it('[NFR-FE-07] every response says no-store, lists included', async () => {
     const h = await receiptsHarness();
     const jar = await h.setClock(new Date());
