@@ -121,4 +121,25 @@ describe('[NFR-AUD-03] the order timeline', () => {
     );
     expect(item).not.toHaveTextContent(/line 0\b/i);
   });
+
+  it('[NFR-AUD-03] keeps the order header on the Timeline tab: the status pill and the actions', async () => {
+    fakeApi({
+      'GET /me': () => json(200, { ...ME, id: order().owner.id, roles: ['BUYER'] }),
+      [`GET /orders/${ORDER_ID}`]: () => json(200, order(), { ETag: '"1"' }),
+      [`GET /orders/${ORDER_ID}/timeline`]: () =>
+        json(200, page([entry('PO_CREATED', { total: '0.3875' }, '1')])),
+    });
+    renderApp(`/orders/${ORDER_ID}/timeline`);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'PO-2026-27-000123' }),
+    ).toBeVisible();
+    expect(screen.getByText('Draft')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      `/orders/${ORDER_ID}/edit`,
+    );
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Delete draft' })).toBeVisible();
+    expect(await screen.findByRole('list', { name: 'Order timeline' })).toBeVisible();
+  });
 });

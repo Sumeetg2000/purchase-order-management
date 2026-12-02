@@ -126,3 +126,30 @@
 }
 
 /* Details and History, as in the admin screens. */
+
+/* A history entry's changes: label and value rows, like the details. */
+.changes {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes li {
+  display: contents;
+}
+
+.changes li > :last-child {
+  overflow-wrap: anywhere;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

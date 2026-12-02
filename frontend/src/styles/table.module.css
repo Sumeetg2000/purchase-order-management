@@ -34,13 +34,104 @@
 /* A secondary link in a row (the vendor beside the PO number): text-coloured until hover. */
 .subtleLink {
   color: var(--color-text);
+  font-weight: 400;
 }
 
 .subtleLink:hover {
   color: var(--color-accent-strong);
 }
 
+/* A date in a row stays on one line. */
+.frame time {
+  white-space: nowrap;
+}
+
 /* A row's first cell (a PO number, a name) stays on one line; the frame scrolls instead. */
 .frame td:first-child {
   white-space: nowrap;
+}
+
+/*
+ * A list whose rows become cards on narrow screens, instead of a table that scrolls
+ * sideways: the row's title (data-cell="title") and status on top, its secondary text and
+ * amount below, then any other cell full width with its data-label before it.
+ */
+@media (max-width: 40rem) {
+  .cards {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .cards table {
+    min-width: 0;
+  }
+
+  .cards table,
+  .cards caption,
+  .cards tbody,
+  .cards td {
+    display: block;
+  }
+
+  .cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .cards caption {
+    padding: 0 0 var(--space-3);
+    border: 0;
+  }
+
+  .cards tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+    margin-bottom: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .cards td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .cards td[data-cell='title'] {
+    grid-column: 1;
+    font-weight: 600;
+  }
+
+  .cards td[data-cell='status'],
+  .cards td[data-cell='amount'] {
+    grid-column: 2;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .cards td[data-cell='sub'] {
+    grid-column: 1;
+  }
+
+  .cards td:not([data-cell]) {
+    grid-column: 1 / -1;
+    font-size: var(--text-small);
+    color: var(--color-muted);
+  }
+
+  .cards td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 500;
+  }
 }

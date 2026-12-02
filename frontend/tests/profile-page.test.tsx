@@ -263,9 +263,7 @@ describe('[NFR-FE-08] sessions', () => {
     const there = within(table)
       .getByRole('cell', { name: /Firefox on Windows/ })
       .closest('tr') as HTMLElement;
-    expect(
-      within(there).getByRole('cell', { name: '3 November 2026 at 12:00 pm' }),
-    ).toBeInTheDocument();
+    expect(within(there).getByRole('cell', { name: '3 Nov 2026, 12:00' })).toBeInTheDocument();
   });
 
   it('[FR-ACC-06] revoking another session confirms with its device and last use, then refreshes the list', async () => {

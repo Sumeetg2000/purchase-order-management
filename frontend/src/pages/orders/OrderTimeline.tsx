@@ -7,7 +7,8 @@ import {
   toMoney,
   type OrderAuditAction,
 } from '@po/contracts';
-import { useParams } from 'react-router';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import { PageHeader } from '../../components/PageHeader';
 import { Pager } from '../../components/Pager';
 import type { BadgeTone } from '../../components/StatusBadge';
@@ -17,6 +18,7 @@ import { ACTING_ROLE_LABELS } from '../../format/roles';
 import { useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
+import { OrderHeader, type OrderRequest } from './OrderHeader';
 import { OrderTabs } from './OrderTabs';
 import { useOrder, useOrderTimeline } from './queries';
 import css from './orders.module.css';
@@ -104,7 +106,10 @@ export function OrderTimeline() {
     params: { page },
     setPage,
   } = useListParams({});
-  const poNumber = useOrder(id).data?.poNumber;
+  const navigate = useNavigate();
+  const order = useOrder(id);
+  const [notice, setNotice] = useState<string>();
+  const poNumber = order.data?.poNumber;
   const states = useQueryStates(useOrderTimeline(id, page), {
     loadingLabel: 'Loading the timeline',
     isEmpty: (data) => data.items.length === 0,
@@ -114,8 +119,26 @@ export function OrderTimeline() {
   return (
     <>
       <title>{`${poNumber ?? 'Order'} timeline · Purchase Orders`}</title>
-      <PageHeader title={poNumber ?? 'Order timeline'} />
-      <OrderTabs id={id} />
+      {/* The same header as Details: the pills and actions stay put when the tab changes. */}
+      {order.data ? (
+        <OrderHeader
+          order={order.data}
+          onReload={() => {
+            void order.refetch();
+          }}
+          onRecord={() => {
+            const record: OrderRequest = { record: true };
+            void navigate(`/orders/${id}`, { state: record });
+          }}
+          notice={notice}
+          onNotice={setNotice}
+        />
+      ) : (
+        <>
+          <PageHeader title="Order timeline" />
+          <OrderTabs id={id} />
+        </>
+      )}
       {states.view ?? (
         <>
           {states.notice}

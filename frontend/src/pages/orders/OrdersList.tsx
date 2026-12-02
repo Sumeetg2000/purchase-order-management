@@ -12,7 +12,7 @@ import { useCan } from '../../auth/can';
 import { useCurrentUser } from '../../auth/current-user';
 import { Pager } from '../../components/Pager';
 import { SearchField } from '../../components/SearchField';
-import { formatDate } from '../../format/date';
+import { formatShortDateTime } from '../../format/date';
 import { pickOne, TEXT, useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
@@ -35,7 +35,7 @@ const styles = classes(
   'number',
   'hint',
 );
-const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
+const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'primary');
 
 /** The filters a link can carry, each checked by the contract's own rule. */
@@ -218,7 +218,7 @@ export function OrdersList() {
         : (states.view ?? (
             <>
               {states.notice}
-              <div className={tableFrame.frame}>
+              <div className={`${tableFrame.frame} ${tableFrame.cards}`}>
                 <table className={styles.lines}>
                   <caption className={styles.hint}>
                     {states.data.total === 1 ? '1 order' : `${String(states.data.total)} orders`}
@@ -240,10 +240,10 @@ export function OrdersList() {
                   <tbody>
                     {states.data.items.map((order) => (
                       <tr key={order.id}>
-                        <td>
+                        <td data-cell="title">
                           <Link to={`/orders/${order.id}`}>{order.poNumber}</Link>
                         </td>
-                        <td>
+                        <td data-cell="sub">
                           <Link
                             to={`/orders?vendorId=${order.vendor.id}`}
                             className={tableFrame.subtleLink}
@@ -251,15 +251,21 @@ export function OrdersList() {
                             {order.vendor.name}
                           </Link>
                         </td>
-                        <td>
+                        <td data-cell="status">
                           <StatusBadge tone={ORDER_STATUS_TONES[order.status]}>
                             {statusWithBadge(order.status, order.receiptProgress)}
                           </StatusBadge>
                         </td>
-                        <td className={styles.number}>{order.lineCount}</td>
-                        <td className={styles.number}>{formatInr(toMoney(order.total))}</td>
-                        <td>
-                          <time dateTime={order.createdAt}>{formatDate(order.createdAt)}</time>
+                        <td className={styles.number} data-label="Lines">
+                          {order.lineCount}
+                        </td>
+                        <td className={styles.number} data-cell="amount">
+                          {formatInr(toMoney(order.total))}
+                        </td>
+                        <td data-label="Created">
+                          <time dateTime={order.createdAt}>
+                            {formatShortDateTime(order.createdAt)}
+                          </time>
                         </td>
                       </tr>
                     ))}

@@ -299,7 +299,9 @@ function VendorEditor({
           <button type="submit" className={controls.primary} disabled={form.pending}>
             {submitLabel}
           </button>
-          <Link to={cancelTo}>Cancel</Link>
+          <Link to={cancelTo} className={controls.button}>
+            Cancel
+          </Link>
         </div>
       </form>
       {guard.dialog}

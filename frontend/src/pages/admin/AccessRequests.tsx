@@ -6,7 +6,7 @@ import {
 } from '@po/contracts';
 import { useState } from 'react';
 import { Pager } from '../../components/Pager';
-import { formatDate } from '../../format/date';
+import { formatShortDateTime } from '../../format/date';
 import { pickOne, useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
@@ -19,7 +19,16 @@ import { RoleDialog } from './RoleDialog';
 import tableFrameCss from '../../styles/table.module.css';
 import { StatusBadge, type BadgeTone } from '../../components/StatusBadge';
 
-const styles = classes(css, 'filters', 'filter', 'table', 'muted', 'message', 'actions', 'done');
+const styles = classes(
+  css,
+  'inlineFilters',
+  'filter',
+  'table',
+  'muted',
+  'message',
+  'actions',
+  'done',
+);
 const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'button');
 
@@ -68,7 +77,7 @@ export function AccessRequests() {
       <title>Access requests · Purchase Orders</title>
       <h1>Access requests</h1>
       <AdminTabs />
-      <div className={styles.filters}>
+      <div className={styles.inlineFilters}>
         <label className={styles.filter}>
           Status
           <select
@@ -115,14 +124,14 @@ export function AccessRequests() {
                       <br />
                       <span className={styles.muted}>{request.user.email}</span>
                     </td>
-                    <td>{formatDate(request.user.createdAt)}</td>
+                    <td>{formatShortDateTime(request.user.createdAt)}</td>
                     <td className={styles.message}>{request.message}</td>
                     <td>
                       <StatusBadge tone={STATUS_TONES[request.status]}>
                         {STATUS_LABELS[request.status]}
                       </StatusBadge>
                     </td>
-                    <td>{formatDate(request.updatedAt)}</td>
+                    <td>{formatShortDateTime(request.updatedAt)}</td>
                     <td className={styles.message}>{request.adminNote}</td>
                     <td>
                       {request.status === ACCESS_REQUEST_STATUS.OPEN && (

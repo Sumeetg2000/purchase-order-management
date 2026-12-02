@@ -35,6 +35,7 @@ import {
   NO_LINE_ERRORS,
   orderTotals,
   rupees,
+  shownPrice,
   type LineDraft,
   type LineErrors,
   type LineField,
@@ -58,6 +59,7 @@ const styles = classes(
   'editor',
   'vendor',
   'vendorControl',
+  'vendorToggle',
   'popover',
   'option',
   'hint',
@@ -66,7 +68,9 @@ const styles = classes(
   'number',
   'cellInput',
   'cellError',
+  'cellText',
   'rowActions',
+  'addLine',
   'total',
   'alert',
   'actions',
@@ -162,7 +166,9 @@ const VendorPicker = memo(function VendorPicker({
       <Label>Vendor</Label>
       <div className={styles.vendorControl}>
         <Input ref={inputRef} />
-        <Button aria-label="Show vendors">▾</Button>
+        <Button className={styles.vendorToggle} aria-label="Show vendors">
+          ▾
+        </Button>
       </div>
       <Popover className={styles.popover}>
         <ListBox
@@ -216,28 +222,40 @@ const LineRow = memo(function LineRow({
   actions,
 }: LineRowProps) {
   const number = index + 1;
+  // While the price is being typed it shows exactly what was typed; otherwise as shownPrice.
+  const [typingPrice, setTypingPrice] = useState(false);
   const server = serverLineErrors(failure, index);
   const shown = { ...lineErrors(line), ...server };
   return (
     <tr ref={measure} data-index={index} aria-rowindex={number + 1}>
-      <td className={styles.number}>{number}</td>
+      <td className={`${styles.number} ${styles.cellText}`} data-label="Line">
+        {number}
+      </td>
       {FIELDS.map(({ field, label, inputMode }) => {
         // A field says its error once it holds something (or the API named it).
         const code = line[field] === '' && !server[field] ? undefined : shown[field];
         const errorId = `line-${String(line.key)}-${field}-error`;
         return (
-          <td key={field}>
+          <td key={field} data-label={label}>
             <input
               className={styles.cellInput}
               aria-label={`${label}, line ${String(number)}`}
-              value={line[field]}
+              value={field === 'unitPrice' && !typingPrice ? shownPrice(line[field]) : line[field]}
               inputMode={inputMode}
               autoComplete="off"
               aria-invalid={code !== undefined}
               {...(code === undefined ? {} : { 'aria-describedby': errorId })}
               onChange={(event) => {
+                if (field === 'unitPrice') setTypingPrice(true);
                 actions.edit(index, field, event.target.value);
               }}
+              {...(field === 'unitPrice'
+                ? {
+                    onBlur: () => {
+                      setTypingPrice(false);
+                    },
+                  }
+                : {})}
             />
             {code !== undefined && (
               <span id={errorId} className={styles.cellError}>
@@ -247,43 +265,49 @@ const LineRow = memo(function LineRow({
           </td>
         );
       })}
-      <td className={styles.number} data-testid={`line-total-${String(number)}`}>
+      <td
+        className={`${styles.number} ${styles.cellText}`}
+        data-label="Line total"
+        data-testid={`line-total-${String(number)}`}
+      >
         {rupees(lineTotalOf(line))}
       </td>
-      <td className={styles.rowActions}>
-        <button
-          type="button"
-          className={controls.button}
-          aria-label={`Move line ${String(number)} up`}
-          disabled={index === 0}
-          onClick={() => {
-            actions.move(index, -1);
-          }}
-        >
-          ↑
-        </button>
-        <button
-          type="button"
-          className={controls.button}
-          aria-label={`Move line ${String(number)} down`}
-          disabled={last}
-          onClick={() => {
-            actions.move(index, 1);
-          }}
-        >
-          ↓
-        </button>
-        <button
-          type="button"
-          className={controls.button}
-          aria-label={`Remove line ${String(number)}`}
-          disabled={only}
-          onClick={() => {
-            actions.remove(index);
-          }}
-        >
-          Remove
-        </button>
+      <td>
+        <div className={styles.rowActions}>
+          <button
+            type="button"
+            className={controls.button}
+            aria-label={`Move line ${String(number)} up`}
+            disabled={index === 0}
+            onClick={() => {
+              actions.move(index, -1);
+            }}
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            className={controls.button}
+            aria-label={`Move line ${String(number)} down`}
+            disabled={last}
+            onClick={() => {
+              actions.move(index, 1);
+            }}
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            className={controls.button}
+            aria-label={`Remove line ${String(number)}`}
+            disabled={only}
+            onClick={() => {
+              actions.remove(index);
+            }}
+          >
+            Remove
+          </button>
+        </div>
       </td>
     </tr>
   );
@@ -492,7 +516,7 @@ function OrderForm({ heading, submitLabel, start, cancelTo, send, reload }: Orde
         </div>
         <button
           type="button"
-          className={controls.button}
+          className={`${controls.button} ${styles.addLine}`}
           onClick={() => {
             setLines((current) => [...current, newLine()]);
           }}
@@ -539,7 +563,9 @@ function OrderForm({ heading, submitLabel, start, cancelTo, send, reload }: Orde
           <button type="submit" className={controls.primary} disabled={!valid || form.pending}>
             {submitLabel}
           </button>
-          <Link to={cancelTo}>Cancel</Link>
+          <Link to={cancelTo} className={controls.button}>
+            Cancel
+          </Link>
         </div>
       </form>
       {guard.dialog}

@@ -26,6 +26,33 @@ export function formatDateTime(iso: string): string {
   return DATE_TIME.format(new Date(iso));
 }
 
+const SHORT_DATE = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Asia/Kolkata',
+});
+
+/** A date in a table, e.g. "2 Dec 2026", in India's time zone. */
+export function formatShortDate(iso: string): string {
+  return SHORT_DATE.format(new Date(iso));
+}
+
+const SHORT_DATE_TIME = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'Asia/Kolkata',
+});
+
+/** A moment in a table, e.g. "2 Dec 2026, 10:45", in India's time zone. */
+export function formatShortDateTime(iso: string): string {
+  return SHORT_DATE_TIME.format(new Date(iso));
+}
+
 const RELATIVE = new Intl.RelativeTimeFormat('en-IN', { numeric: 'auto' });
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;

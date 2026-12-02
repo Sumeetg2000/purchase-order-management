@@ -35,3 +35,4 @@ Spec: [spec.md](spec.md). Visual only; existing tests are the safety net.
 
 - [X] T012 360px check on every page; no horizontal page scroll
 - [X] T013 Gate (incl. bundle budget), e2e:local (axe), screenshots of the rest
+- [X] T021 Owner screenshot review (2026-12-02), frontend only: Home count cards by role; editor in a card with one vendor field, aligned cells, prices to 2 dp, stacked lines at ≤640px; list rows as cards at ≤640px; order and vendor headers kept across tabs; short table dates; profile sessions width; Users actions on one row; vendor history as label/value rows; one cancelled pill; inline select filters; Not found and Forbidden as centred cards; Submit dialog wording — `frontend/src/**`, `frontend/tests/*`, `docs/adr/0018`

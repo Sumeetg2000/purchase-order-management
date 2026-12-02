@@ -1,5 +1,19 @@
+/* Details and password side by side on wide screens; sessions, a table, full width below. */
 .page {
-  max-width: 48rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 40rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.page > :last-child {
+  grid-column: 1 / -1;
 }
 
 .section {
@@ -76,12 +90,6 @@
   width: 100%;
   border-collapse: collapse;
   background: var(--color-surface);
-}
-
-.table caption {
-  text-align: left;
-  font-weight: 600;
-  padding-bottom: 0.5rem;
 }
 
 .table th,

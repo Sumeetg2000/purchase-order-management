@@ -6,7 +6,7 @@ import { dataOrThrow } from '../../api/client';
 import { useLogOutHere } from '../../auth/log-out-here';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Pager } from '../../components/Pager';
-import { formatDateTime } from '../../format/date';
+import { formatDateTime, formatShortDateTime } from '../../format/date';
 import { describeDevice } from '../../format/device';
 import { useDialogAction } from '../../hooks/useDialogAction';
 import { useListParams } from '../../hooks/useListParams';
@@ -98,8 +98,7 @@ export function SessionsSection() {
         <>
           {states.notice}
           <div className={tableFrame.frame}>
-            <table className={styles.table}>
-              <caption>Sessions</caption>
+            <table className={styles.table} aria-labelledby="profile-sessions">
               <thead>
                 <tr>
                   <th scope="col">Device</th>
@@ -119,8 +118,8 @@ export function SessionsSection() {
                         {session.current && <span className={styles.current}>This device</span>}
                       </td>
                       <td>{session.ip}</td>
-                      <td>{formatDateTime(session.createdAt)}</td>
-                      <td>{formatDateTime(session.lastUsedAt)}</td>
+                      <td>{formatShortDateTime(session.createdAt)}</td>
+                      <td>{formatShortDateTime(session.lastUsedAt)}</td>
                       <td>
                         <button
                           type="button"

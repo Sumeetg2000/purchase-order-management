@@ -25,10 +25,10 @@ function expectedOutcome(
   }
   const lowest = policy.data?.tiers[0];
   if (!lowest) return 'Checking the approval policy… (expected: the result shows once you submit).';
-  const expected = moneyAbove(toMoney(order.total), toMoney(lowest.threshold))
-    ? 'Will go to the Approver for approval'
-    : 'Will be auto-approved';
-  return `${expected} (expected: the result shows once you submit).`;
+  if (!moneyAbove(toMoney(order.total), toMoney(lowest.threshold))) {
+    return 'Within your approval limit, so it will be approved automatically.';
+  }
+  return 'Will go to the Approver for approval (expected: the result shows once you submit).';
 }
 
 /**

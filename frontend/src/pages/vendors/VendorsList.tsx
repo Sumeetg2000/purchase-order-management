@@ -20,7 +20,7 @@ import tableFrameCss from '../../styles/table.module.css';
 import { StatusBadge } from '../../components/StatusBadge';
 
 const styles = classes(css, 'header', 'filters', 'filter', 'table', 'muted', 'stack');
-const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
+const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'primary');
 
 /** The words for "vendor" under a filter: "active vendor", "inactive vendor", "vendor". */
@@ -109,7 +109,7 @@ export function VendorsList() {
       {states.view ?? (
         <>
           {states.notice}
-          <div className={tableFrame.frame}>
+          <div className={`${tableFrame.frame} ${tableFrame.cards}`}>
             <table className={styles.table}>
               <caption className={styles.muted}>
                 {states.data.total === 1 ? '1 vendor' : `${String(states.data.total)} vendors`}
@@ -125,17 +125,17 @@ export function VendorsList() {
               <tbody>
                 {states.data.items.map((vendor) => (
                   <tr key={vendor.id}>
-                    <td>
+                    <td data-cell="title">
                       <Link to={`/vendors/${vendor.id}`}>{vendor.name}</Link>
                     </td>
-                    <td>
+                    <td data-cell="sub">
                       <span className={styles.stack}>
                         <span>{vendor.contactName}</span>
                         <span className={styles.muted}>{vendor.contactEmail}</span>
                       </span>
                     </td>
-                    <td>{formatPaymentTerms(vendor.paymentTerms)}</td>
-                    <td>
+                    <td data-label="Payment terms">{formatPaymentTerms(vendor.paymentTerms)}</td>
+                    <td data-cell="status">
                       <StatusBadge tone={VENDOR_STATUS_TONES[vendor.status]}>
                         {VENDOR_STATUS_LABELS[vendor.status]}
                       </StatusBadge>

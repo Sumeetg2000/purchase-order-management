@@ -115,3 +115,17 @@ export function orderTotals(): (lines: readonly LineDraft[]) => Money {
 export function rupees(value: Money | undefined): string {
   return value === undefined ? '—' : formatInr(value);
 }
+
+const PLAIN_DECIMAL = /^(\d+)(?:\.(\d+))?$/;
+
+/**
+ * A price as shown while it isn't being typed: two decimal places, or more when more were
+ * entered ("12" → "12.00", "0.1000" → "0.10", "0.0125" as is). Display only: the line keeps
+ * the text typed (or stored), so an untouched line is sent exactly as it came.
+ */
+export function shownPrice(text: string): string {
+  const match = PLAIN_DECIMAL.exec(text.trim());
+  if (!match) return text;
+  const [, whole = '', fraction = ''] = match;
+  return `${whole}.${fraction.replace(/0+$/, '').padEnd(2, '0')}`;
+}

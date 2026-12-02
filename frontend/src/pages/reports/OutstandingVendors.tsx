@@ -2,7 +2,7 @@ import { AGE_BUCKETS, ROLE } from '@po/contracts';
 import { Link } from 'react-router';
 import { useCurrentUser } from '../../auth/current-user';
 import { Pager } from '../../components/Pager';
-import { formatDate } from '../../format/date';
+import { formatShortDate } from '../../format/date';
 import { useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
@@ -86,7 +86,7 @@ className={tableFrame.subtleLink}
                   ))}
                   <td>
                     <time dateTime={row.oldestApprovedOn}>
-                      {formatDate(row.oldestApprovedOn)}
+                      {formatShortDate(row.oldestApprovedOn)}
                     </time>
                   </td>
                 </tr>

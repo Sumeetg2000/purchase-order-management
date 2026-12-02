@@ -35,6 +35,11 @@
     a card that scrolls sideways on its own, with numbers and money right-aligned. Links in
     tables and navigation have no underline until hover (they keep a heavier weight, so
     axe's link-in-text-block still passes); links in prose keep it.
+    At 640px and below, the Orders, Approvals, Vendors and Users lists show each row as a
+    card (title and status on top, secondary text and amount below), and editor lines
+    stack. Tables show short dates ("2 Dec 2026, 10:45"); detail pages keep long ones. An
+    order's and a vendor's header (pills and actions) is the same on every tab. Home shows
+    role-aware counts, each a list's own `total` read as a page of one (no count endpoint).
 - **Auth flow**:
   - A `401 ACCESS_TOKEN_EXPIRED` from any request triggers one refresh. No other `401`
     does: a login failure or `UNAUTHENTICATED` is shown or sent to login as it is. The

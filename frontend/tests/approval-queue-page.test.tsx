@@ -55,10 +55,10 @@ describe('[FR-OWN-01] the approval queue screen', () => {
       const table = await screen.findByRole('table', { name: 'Orders waiting for approval' });
       const [row] = within(table).getAllByRole('row').slice(1);
       expect(row).toHaveTextContent('3 days ago');
-      expect(row).toHaveTextContent('17 November 2026');
+      expect(row).toHaveTextContent('17 Nov 2026, 15:30');
       expect(
         within(row as HTMLElement)
-          .getByText(/17 November 2026/)
+          .getByText(/17 Nov 2026, 15:30/)
           .closest('time'),
       ).toHaveAttribute('datetime', '2026-11-17T10:00:00.000Z');
     } finally {

@@ -33,6 +33,25 @@
   margin: 0;
 }
 
+/* Filters of a select or two: inline above the list, each label beside its select. */
+.inlineFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+
+.inlineFilters > p {
+  margin: 0;
+}
+
+.inlineFilters .filter {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .filter {
   display: flex;
   flex-direction: column;
@@ -124,4 +143,16 @@
 .formCard {
   composes: section;
   max-width: var(--width-form);
+}
+
+/* A page that only says something (not found, no access): a centred card. */
+.message {
+  composes: section;
+  max-width: var(--width-form);
+  margin: var(--space-7) auto;
+  text-align: center;
+}
+
+.message > h1 {
+  margin-bottom: var(--space-3);
 }

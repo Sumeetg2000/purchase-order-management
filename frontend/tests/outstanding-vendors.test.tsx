@@ -60,7 +60,7 @@ describe('[FR-RPT-01] the outstanding report, By vendor view', () => {
     const [, first] = within(table).getAllByRole('row');
     expect(
       [...within(first as HTMLElement).getAllByRole('cell')].map((c) => c.textContent),
-    ).toEqual(['Acme Supplies', '4', '1', '0', '2', '1', '1 July 2026']);
+    ).toEqual(['Acme Supplies', '4', '1', '0', '2', '1', '1 Jul 2026']);
     expect(
       within(first as HTMLElement).getByRole('link', { name: 'Acme Supplies' }),
     ).toHaveAttribute('href', `/reports/outstanding?vendorId=${ACME_ID}`);

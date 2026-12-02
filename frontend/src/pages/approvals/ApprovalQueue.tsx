@@ -8,7 +8,7 @@ import {
 import { Link } from 'react-router';
 import { Pager } from '../../components/Pager';
 import { SearchField } from '../../components/SearchField';
-import { formatAge, formatDate } from '../../format/date';
+import { formatAge, formatShortDateTime } from '../../format/date';
 import { TEXT, useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
@@ -18,7 +18,7 @@ import tableFrameCss from '../../styles/table.module.css';
 import { StatusBadge } from '../../components/StatusBadge';
 
 const styles = classes(css, 'header', 'filters', 'filter', 'alert', 'lines', 'number', 'hint');
-const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
+const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink');
 
 /**
  * Orders waiting for the caller's approval (specs/005-submit-approve/contracts/ui.md):
@@ -95,7 +95,7 @@ export function ApprovalQueue() {
       {states.view ?? (
         <>
           {states.notice}
-          <div className={tableFrame.frame}>
+          <div className={`${tableFrame.frame} ${tableFrame.cards}`}>
             <table className={styles.lines} aria-label="Orders waiting for approval">
               <caption className={styles.hint}>
                 {states.data.total === 1
@@ -117,7 +117,7 @@ export function ApprovalQueue() {
               <tbody>
                 {states.data.items.map((item) => (
                   <tr key={item.id}>
-                    <td>
+                    <td data-cell="title">
                       <Link to={`/orders/${item.id}`}>{item.poNumber}</Link>
                       {!item.ownerCanAct && (
                         <>
@@ -126,8 +126,8 @@ export function ApprovalQueue() {
                         </>
                       )}
                     </td>
-                    <td>{item.owner.name}</td>
-                    <td>
+                    <td data-label="Buyer">{item.owner.name}</td>
+                    <td data-cell="sub">
                       <Link
                         to={`/approvals?vendorId=${item.vendor.id}`}
                         className={tableFrame.subtleLink}
@@ -135,13 +135,17 @@ export function ApprovalQueue() {
                         {item.vendor.name}
                       </Link>
                     </td>
-                    <td className={styles.number}>{formatInr(toMoney(item.total))}</td>
-                    <td>
+                    <td className={styles.number} data-cell="amount">
+                      {formatInr(toMoney(item.total))}
+                    </td>
+                    <td data-label="Step">
                       {item.currentStep.step} of {item.currentStep.of}
                     </td>
-                    <td>
+                    <td data-label="Submitted">
                       {formatAge(item.submittedAt)} ·{' '}
-                      <time dateTime={item.submittedAt}>{formatDate(item.submittedAt)}</time>
+                      <time dateTime={item.submittedAt}>
+                        {formatShortDateTime(item.submittedAt)}
+                      </time>
                     </td>
                   </tr>
                 ))}

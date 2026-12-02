@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useCurrentUser } from '../../auth/current-user';
 import { Pager } from '../../components/Pager';
-import { formatDate } from '../../format/date';
+import { formatShortDateTime } from '../../format/date';
 import { pickOne, TEXT, useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
@@ -29,7 +29,7 @@ import tableFrameCss from '../../styles/table.module.css';
 const styles = classes(
   css,
   'header',
-  'filters',
+  'inlineFilters',
   'filter',
   'alert',
   'lines',
@@ -89,7 +89,7 @@ export function OutstandingReport() {
       <form
         role="search"
         aria-label="Filter outstanding orders"
-        className={styles.filters}
+        className={styles.inlineFilters}
         onSubmit={(event) => {
           event.preventDefault();
         }}
@@ -222,7 +222,7 @@ function ReportRow({ order, vendorHref }: ReportRowProps) {
         </td>
         <td>{order.owner.name}</td>
         <td>
-          <time dateTime={order.approvedAt}>{formatDate(order.approvedAt)}</time>
+          <time dateTime={order.approvedAt}>{formatShortDateTime(order.approvedAt)}</time>
         </td>
         <td>{ageText(order.ageDays)}</td>
         <td>{AGE_BUCKET_LABELS[order.ageBucket]}</td>

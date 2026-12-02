@@ -3,12 +3,12 @@
   composes: header from '../../styles/page.module.css';
 }
 
-.filters {
-  composes: filters from '../../styles/page.module.css';
-}
-
 .filter {
   composes: filter from '../../styles/page.module.css';
+}
+
+.inlineFilters {
+  composes: inlineFilters from '../../styles/page.module.css';
 }
 
 .tabs {
@@ -35,8 +35,15 @@
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--space-2);
+}
+
+/* As cards on narrow screens, a row's actions may wrap. */
+@media (max-width: 40rem) {
+  .actions {
+    flex-wrap: wrap;
+  }
 }
 
 .actions button {
