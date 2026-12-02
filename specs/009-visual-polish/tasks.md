@@ -25,13 +25,13 @@ Spec: [spec.md](spec.md). Visual only; existing tests are the safety net.
 
 ## Phase 2: Pages (after owner review)
 
-- [ ] T007 Order list and order page: summary card, lines, approval steps, timeline — `frontend/src/pages/orders/*`
-- [ ] T008 Order editor and dialogs — `frontend/src/pages/orders/*`, `frontend/src/components/ConfirmDialog.*`
-- [ ] T009 Vendors — `frontend/src/pages/vendors/*`
-- [ ] T010 Approvals, admin users and access requests — `frontend/src/pages/approvals/*`, `frontend/src/pages/admin/*`
-- [ ] T011 Outstanding report, profile, home, not found, forbidden — remaining pages
+- [X] T007 Order list and order page: summary card, lines, approval steps, timeline — `frontend/src/pages/orders/*`
+- [X] T008 Order editor and dialogs — `frontend/src/pages/orders/*`, `frontend/src/components/ConfirmDialog.*`
+- [X] T009 Vendors — `frontend/src/pages/vendors/*`
+- [X] T010 Approvals, admin users and access requests — `frontend/src/pages/approvals/*`, `frontend/src/pages/admin/*`
+- [X] T011 Outstanding report, profile, home, not found, forbidden — remaining pages
 
 ## Phase 3: Polish
 
-- [ ] T012 360px check on every page; no horizontal page scroll
-- [ ] T013 Gate (incl. bundle budget), e2e:local (axe), screenshots of the rest
+- [X] T012 360px check on every page; no horizontal page scroll
+- [X] T013 Gate (incl. bundle budget), e2e:local (axe), screenshots of the rest

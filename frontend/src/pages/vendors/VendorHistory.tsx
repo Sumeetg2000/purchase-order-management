@@ -11,8 +11,9 @@ import { useVendor, useVendorHistory } from './queries';
 import { VENDOR_STATUS_LABELS } from './status';
 import { VendorTabs } from './VendorTabs';
 import css from './vendors.module.css';
+import { Timeline, TimelineItem, timelineText } from '../../components/Timeline';
 
-const styles = classes(css, 'history', 'muted');
+const styles = classes(css, 'section', 'muted');
 
 const ACTION_LABELS = {
   VENDOR_CREATED: 'Created',
@@ -74,30 +75,32 @@ export function VendorHistory() {
       {states.view ?? (
         <>
           {states.notice}
-          <ol aria-label="Vendor history" className={styles.history}>
-            {states.data.items.map((item) => {
-              const changes = changesOf(item);
-              return (
-                <li key={item.id}>
-                  <h2>{ACTION_LABELS[item.action]}</h2>
-                  <p className={styles.muted}>
-                    {actorOf(item)} ·{' '}
-                    <time dateTime={item.occurredAt}>{formatDateTime(item.occurredAt)}</time>
-                  </p>
-                  {changes.length === 0 ? (
-                    // A save of the form as it was: recorded, but nothing to compare.
-                    <p>No fields changed.</p>
-                  ) : (
-                    <ul aria-label="Changes">
-                      {changes.map((change) => (
-                        <li key={change}>{change}</li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          <div className={styles.section}>
+            <Timeline aria-label="Vendor history">
+              {states.data.items.map((item) => {
+                const changes = changesOf(item);
+                return (
+                  <TimelineItem key={item.id}>
+                    <h2>{ACTION_LABELS[item.action]}</h2>
+                    <p className={timelineText.meta}>
+                      {actorOf(item)} ·{' '}
+                      <time dateTime={item.occurredAt}>{formatDateTime(item.occurredAt)}</time>
+                    </p>
+                    {changes.length === 0 ? (
+                      // A save of the form as it was: recorded, but nothing to compare.
+                      <p>No fields changed.</p>
+                    ) : (
+                      <ul aria-label="Changes">
+                        {changes.map((change) => (
+                          <li key={change}>{change}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </TimelineItem>
+                );
+              })}
+            </Timeline>
+          </div>
           <Pager
             page={states.data.page}
             pageSize={states.data.pageSize}

@@ -5,9 +5,20 @@ import controlsCss from '../../styles/controls.module.css';
 import { ReceiptDialog, type ReceiptLinePlan } from './ReceiptDialog';
 import type { Order } from './queries';
 import css from './orders.module.css';
+import tableFrameCss from '../../styles/table.module.css';
 
-const controls = classes(controlsCss, 'button');
-const styles = classes(css, 'lines', 'number', 'hint');
+const controls = classes(controlsCss, 'button', 'primary');
+const styles = classes(
+  css,
+  'lines',
+  'number',
+  'hint',
+  'section',
+  'receiptField',
+  'fieldError',
+  'actions',
+);
+const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
 
 const INDIA_DATE = new Intl.DateTimeFormat('en-CA', {
   timeZone: RECEIPT_TIME_ZONE,
@@ -69,6 +80,7 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
     <>
       <form
         aria-label="Record receipt"
+        className={styles.section}
         onSubmit={(event) => {
           event.preventDefault();
           if (plan.length > 0) {
@@ -83,56 +95,60 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
         <p className={styles.hint}>
           Enter what arrived. Leave a line blank if it wasn't in this delivery.
         </p>
-        <table className={styles.lines} aria-label="Lines to receive">
-          <thead>
-            <tr>
-              <th scope="col">Line</th>
-              <th scope="col">Outstanding</th>
-              <th scope="col">Quantity received</th>
-            </tr>
-          </thead>
-          <tbody>
-            {open.map(({ line, position }, index) => {
-              const label = `Line ${String(lineNumber(position))}, ${line.description}: quantity received (${String(line.outstandingQuantity)} outstanding)`;
-              return (
-                <tr key={line.id}>
-                  <td>
-                    Line {lineNumber(position)}: {line.description}
-                  </td>
-                  <td className={styles.number}>{line.outstandingQuantity}</td>
-                  <td>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={line.outstandingQuantity}
-                      step={1}
-                      ref={index === 0 ? firstQuantity : undefined}
-                      aria-label={label}
-                      aria-invalid={blank || exceeding.has(line.id) ? true : undefined}
-                      aria-describedby={blank ? blankId : undefined}
-                      value={quantities[line.id] ?? ''}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        setQuantities((was) => ({ ...was, [line.id]: value }));
-                        setBlank(false);
-                        // A corrected line is no longer the one the server refused.
-                        setExceeding((was) => {
-                          if (!was.has(line.id)) return was;
-                          const rest = new Set(was);
-                          rest.delete(line.id);
-                          return rest;
-                        });
-                      }}
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <p>
-          <label htmlFor={dateId}>Receipt date</label>{' '}
+        <div className={tableFrame.frame}>
+          <table className={styles.lines} aria-label="Lines to receive">
+            <thead>
+              <tr>
+                <th scope="col">Line</th>
+                <th scope="col" className={tableFrame.number}>
+                  Outstanding
+                </th>
+                <th scope="col">Quantity received</th>
+              </tr>
+            </thead>
+            <tbody>
+              {open.map(({ line, position }, index) => {
+                const label = `Line ${String(lineNumber(position))}, ${line.description}: quantity received (${String(line.outstandingQuantity)} outstanding)`;
+                return (
+                  <tr key={line.id}>
+                    <td>
+                      Line {lineNumber(position)}: {line.description}
+                    </td>
+                    <td className={styles.number}>{line.outstandingQuantity}</td>
+                    <td>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={line.outstandingQuantity}
+                        step={1}
+                        ref={index === 0 ? firstQuantity : undefined}
+                        aria-label={label}
+                        aria-invalid={blank || exceeding.has(line.id) ? true : undefined}
+                        aria-describedby={blank ? blankId : undefined}
+                        value={quantities[line.id] ?? ''}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setQuantities((was) => ({ ...was, [line.id]: value }));
+                          setBlank(false);
+                          // A corrected line is no longer the one the server refused.
+                          setExceeding((was) => {
+                            if (!was.has(line.id)) return was;
+                            const rest = new Set(was);
+                            rest.delete(line.id);
+                            return rest;
+                          });
+                        }}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className={styles.receiptField}>
+          <label htmlFor={dateId}>Receipt date</label>
           <input
             id={dateId}
             type="date"
@@ -145,7 +161,7 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
             }}
           />
         </p>
-        <p>
+        <p className={styles.receiptField}>
           <label htmlFor={noteId}>Note (optional)</label>
           <textarea
             id={noteId}
@@ -156,13 +172,13 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
             }}
           />
         </p>
-        <p>
+        <p className={styles.actions}>
           {blank && (
-            <span id={blankId} role="alert">
+            <span id={blankId} role="alert" className={styles.fieldError}>
               Enter a quantity for at least one line.
             </span>
           )}{' '}
-          <button type="submit" className={controls.button}>
+          <button type="submit" className={controls.primary}>
             Continue
           </button>{' '}
           <button type="button" className={controls.button} onClick={onClose}>

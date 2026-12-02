@@ -1,10 +1,12 @@
 import { formatInr, toMoney } from '@po/contracts';
+import type { BadgeTone } from '../../components/StatusBadge';
+import { Timeline, TimelineItem, timelineText } from '../../components/Timeline';
 import { formatDateTime } from '../../format/date';
 import { classes } from '../../styles/classes';
 import type { Order } from './queries';
 import css from './orders.module.css';
 
-const styles = classes(css, 'details', 'term');
+const styles = classes(css, 'section');
 
 type Round = NonNullable<Order['approval']>;
 type Step = Round['steps'][number];
@@ -14,6 +16,14 @@ function decision(step: Step): string {
   const by = step.decidedBy?.name ?? 'an Approver';
   return step.decidedAt === null ? by : `${by} on ${formatDateTime(step.decidedAt)}`;
 }
+
+/** The dot beside a step: the words say the same. */
+const STEP_TONES = {
+  OPEN: 'warning',
+  APPROVED: 'success',
+  REJECTED: 'danger',
+  VOIDED: 'neutral',
+} as const satisfies Record<Step['state'], BadgeTone>;
 
 /**
  * One step's state in words: who decided and when, and why for a rejection. A voided step
@@ -44,9 +54,9 @@ function stepState(step: Step, outcome: Round['outcome']): string {
  */
 export function ApprovalPanel({ round }: { round: Round }) {
   return (
-    <section aria-label="Approval">
+    <section aria-label="Approval" className={styles.section}>
       <h2>Approval</h2>
-      <p>
+      <p className={timelineText.meta}>
         Round {round.round} · policy version {round.policyVersion}
       </p>
       {round.outcome === 'AUTO_APPROVED' && (
@@ -56,16 +66,16 @@ export function ApprovalPanel({ round }: { round: Round }) {
         <p>Withdrawn: {round.withdrawReason}</p>
       )}
       {round.steps.length > 0 && (
-        <dl className={styles.details}>
+        <Timeline as="dl">
           {round.steps.map((step) => (
-            <div key={step.step}>
-              <dt className={styles.term}>
+            <TimelineItem key={step.step} as="div" tone={STEP_TONES[step.state]}>
+              <dt className={timelineText.title}>
                 Step {step.step} · above {formatInr(toMoney(step.threshold))}
               </dt>
               <dd>{stepState(step, round.outcome)}</dd>
-            </div>
+            </TimelineItem>
           ))}
-        </dl>
+        </Timeline>
       )}
     </section>
   );

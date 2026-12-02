@@ -19,8 +19,10 @@ import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import { useOrderList } from './queries';
 import { receiptBadge } from './receipt-progress';
-import { ORDER_STATUS_LABELS } from './status';
+import { ORDER_STATUS_LABELS, ORDER_STATUS_TONES } from './status';
 import css from './orders.module.css';
+import tableFrameCss from '../../styles/table.module.css';
+import { StatusBadge } from '../../components/StatusBadge';
 
 const styles = classes(
   css,
@@ -33,6 +35,7 @@ const styles = classes(
   'number',
   'hint',
 );
+const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'primary');
 
 /** The filters a link can carry, each checked by the contract's own rule. */
@@ -215,39 +218,54 @@ export function OrdersList() {
         : (states.view ?? (
             <>
               {states.notice}
-              <table className={styles.lines}>
-                <caption className={styles.hint}>
-                  {states.data.total === 1 ? '1 order' : `${String(states.data.total)} orders`}
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">PO number</th>
-                    <th scope="col">Vendor</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Lines</th>
-                    <th scope="col">Total</th>
-                    <th scope="col">Created</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {states.data.items.map((order) => (
-                    <tr key={order.id}>
-                      <td>
-                        <Link to={`/orders/${order.id}`}>{order.poNumber}</Link>
-                      </td>
-                      <td>
-                        <Link to={`/orders?vendorId=${order.vendor.id}`}>{order.vendor.name}</Link>
-                      </td>
-                      <td>{statusWithBadge(order.status, order.receiptProgress)}</td>
-                      <td className={styles.number}>{order.lineCount}</td>
-                      <td className={styles.number}>{formatInr(toMoney(order.total))}</td>
-                      <td>
-                        <time dateTime={order.createdAt}>{formatDate(order.createdAt)}</time>
-                      </td>
+              <div className={tableFrame.frame}>
+                <table className={styles.lines}>
+                  <caption className={styles.hint}>
+                    {states.data.total === 1 ? '1 order' : `${String(states.data.total)} orders`}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">PO number</th>
+                      <th scope="col">Vendor</th>
+                      <th scope="col">Status</th>
+                      <th scope="col" className={tableFrame.number}>
+                        Lines
+                      </th>
+                      <th scope="col" className={tableFrame.number}>
+                        Total
+                      </th>
+                      <th scope="col">Created</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {states.data.items.map((order) => (
+                      <tr key={order.id}>
+                        <td>
+                          <Link to={`/orders/${order.id}`}>{order.poNumber}</Link>
+                        </td>
+                        <td>
+                          <Link
+                            to={`/orders?vendorId=${order.vendor.id}`}
+                            className={tableFrame.subtleLink}
+                          >
+                            {order.vendor.name}
+                          </Link>
+                        </td>
+                        <td>
+                          <StatusBadge tone={ORDER_STATUS_TONES[order.status]}>
+                            {statusWithBadge(order.status, order.receiptProgress)}
+                          </StatusBadge>
+                        </td>
+                        <td className={styles.number}>{order.lineCount}</td>
+                        <td className={styles.number}>{formatInr(toMoney(order.total))}</td>
+                        <td>
+                          <time dateTime={order.createdAt}>{formatDate(order.createdAt)}</time>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <Pager
                 page={states.data.page}
                 pageSize={states.data.pageSize}

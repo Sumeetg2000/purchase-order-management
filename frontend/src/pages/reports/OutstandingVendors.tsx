@@ -10,8 +10,10 @@ import css from '../orders/orders.module.css';
 import { ReportTabs } from './OutstandingReport';
 import { useOutstandingVendors } from './queries';
 import { AGE_BUCKET_LABELS, NOTHING_OUTSTANDING, asOfLine } from './report-words';
+import tableFrameCss from '../../styles/table.module.css';
 
 const styles = classes(css, 'header', 'lines', 'number', 'hint');
+const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
 
 /**
  * The outstanding report's By vendor view (specs/008-outstanding-report/contracts/ui.md):
@@ -43,7 +45,8 @@ export function OutstandingVendors() {
       {states.view ?? (
         <>
           {states.notice}
-          <table className={styles.lines}>
+          <div className={tableFrame.frame}>
+<table className={styles.lines}>
             <caption className={styles.hint}>
               {states.data.total === 1
                 ? '1 vendor with outstanding orders'
@@ -52,9 +55,11 @@ export function OutstandingVendors() {
             <thead>
               <tr>
                 <th scope="col">Vendor</th>
-                <th scope="col">Orders</th>
+                <th scope="col" className={tableFrame.number}>
+Orders
+</th>
                 {AGE_BUCKETS.map((bucket) => (
-                  <th key={bucket} scope="col">
+                  <th key={bucket} scope="col" className={tableFrame.number}>
                     {AGE_BUCKET_LABELS[bucket]}
                   </th>
                 ))}
@@ -65,7 +70,10 @@ export function OutstandingVendors() {
               {states.data.items.map((row) => (
                 <tr key={row.vendor.id}>
                   <td>
-                    <Link to={`/reports/outstanding?vendorId=${row.vendor.id}`}>
+                    <Link
+to={`/reports/outstanding?vendorId=${row.vendor.id}`}
+className={tableFrame.subtleLink}
+>
                       {row.vendor.name}
                     </Link>
                     {row.vendor.status === 'INACTIVE' && ' (inactive)'}
@@ -85,6 +93,7 @@ export function OutstandingVendors() {
               ))}
             </tbody>
           </table>
+</div>
           <Pager
             page={states.data.page}
             pageSize={states.data.pageSize}

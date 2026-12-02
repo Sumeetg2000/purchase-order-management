@@ -1,30 +1,55 @@
+/* Orders, approvals and the report. Shared page pieces compose from styles/page.module.css. */
+.header {
+  composes: header from '../../styles/page.module.css';
+}
+
+.filters {
+  composes: filters from '../../styles/page.module.css';
+}
+
+.filter {
+  composes: filter from '../../styles/page.module.css';
+}
+
+.tabs {
+  composes: tabs from '../../styles/page.module.css';
+}
+
+.hint {
+  composes: hint from '../../styles/page.module.css';
+}
+
+.notice {
+  composes: notice from '../../styles/page.module.css';
+}
+
+.alert {
+  composes: alert from '../../styles/page.module.css';
+}
+
+.section {
+  composes: section from '../../styles/page.module.css';
+}
+
 .editor {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .vendor {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
   max-width: 32rem;
 }
 
 .vendorControl {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .vendorControl input,
 .cellInput {
-  font: inherit;
   width: 100%;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 0.375rem;
-}
-
-.cellInput[aria-invalid='true'] {
-  border-color: var(--color-danger);
 }
 
 .popover {
@@ -32,29 +57,28 @@
   max-height: 20rem;
   overflow: auto;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: 0.375rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
 }
 
 .option {
-  padding: 0.4rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   cursor: default;
 }
 
 .option[data-focused] {
-  background: var(--color-border);
-}
-
-.hint {
-  margin: 0;
-  padding: 0.4rem 0.75rem;
-  color: var(--color-muted);
+  background: var(--color-accent-soft);
 }
 
 /* The line table scrolls on its own, so a 500-line order renders only what is in view. */
 .scroller {
   max-height: 32rem;
   overflow: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   /* A keystroke lays out the line table alone, not the page around it. */
   contain: content;
 }
@@ -82,23 +106,19 @@
 }
 
 .scroller th:nth-child(6) {
-  width: 11.5rem;
+  width: 12.5rem;
 }
 
 .lines {
   width: 100%;
-  border-collapse: collapse;
-  background: var(--color-surface);
 }
 
 .lines th,
 .lines td {
-  padding: 0.4rem 0.5rem;
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
-  vertical-align: top;
+  padding: var(--space-2) var(--space-3);
 }
 
+/* Numbers and money: right-aligned, digits lined up. */
 .number {
   text-align: right;
   white-space: nowrap;
@@ -108,35 +128,49 @@
 .cellError,
 .fieldError {
   display: block;
-  margin-top: 0.25rem;
+  margin-top: var(--space-1);
   color: var(--color-danger);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 
 .rowActions {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--space-1);
   white-space: nowrap;
+}
+
+.rowActions button {
+  min-height: 2rem;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-small);
+}
+
+.vendorControl button {
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.scroller th:nth-child(5) {
+  text-align: right;
 }
 
 .total {
   display: flex;
   justify-content: flex-end;
-  gap: 1rem;
+  gap: var(--space-4);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.alert {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--color-danger);
-  border-radius: 0.375rem;
-}
-
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-3);
 }
 
 .srOnly {
@@ -148,74 +182,60 @@
   white-space: nowrap;
 }
 
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.badge {
-  display: inline-block;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 999px;
-  font-size: 0.875rem;
-}
-
-.details {
+/* The order's summary card: label above value, side by side, wrapping on narrow screens. */
+.summary {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4) var(--space-5);
+  margin: 0;
 }
 
-.term {
+.summary dt {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The total, the figure the page is about. */
+.amount {
+  font-size: var(--text-section);
   font-weight: 600;
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.filter {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.filter select,
-.filter input {
-  font: inherit;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 0.375rem;
-}
-
-.tabs {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.timeline {
-  display: grid;
-  gap: 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-.notice {
-  margin: var(--space-2, 0.5rem) 0;
+  font-variant-numeric: tabular-nums;
 }
 
 /* The vendor as submitted: name, contact and terms, one per line. */
 .snapshot {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: var(--space-1);
+}
+
+/* Receipts and approval side by side on wide screens, one above the other on narrow. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0 var(--space-5);
+  align-items: start;
+}
+
+.receiptLines {
+  margin-top: var(--space-2);
+}
+
+.receiptLines:empty {
+  display: none;
+}
+
+/* A field of the receipt form: label above, at the form width. */
+.receiptField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 24rem;
 }

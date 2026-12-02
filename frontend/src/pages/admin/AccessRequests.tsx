@@ -16,14 +16,24 @@ import { AdminTabs } from './AdminTabs';
 import { DismissDialog } from './DismissDialog';
 import { useAccessRequestList } from './queries';
 import { RoleDialog } from './RoleDialog';
+import tableFrameCss from '../../styles/table.module.css';
+import { StatusBadge, type BadgeTone } from '../../components/StatusBadge';
 
 const styles = classes(css, 'filters', 'filter', 'table', 'muted', 'message', 'actions', 'done');
+const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'button');
 
 const STATUS_LABELS: Readonly<Record<AccessRequestStatus, string>> = {
   OPEN: 'Open',
   RESOLVED: 'Resolved',
   DISMISSED: 'Dismissed',
+};
+
+/** The status pill's colour; its words always say the status. */
+const STATUS_TONES: Readonly<Record<AccessRequestStatus, BadgeTone>> = {
+  OPEN: 'warning',
+  RESOLVED: 'success',
+  DISMISSED: 'neutral',
 };
 
 type Dialog = { kind: 'assign' | 'dismiss'; request: AdminAccessRequest };
@@ -84,61 +94,67 @@ export function AccessRequests() {
       {states.view ?? (
         <>
           {states.notice}
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">User</th>
-                <th scope="col">Signed up</th>
-                <th scope="col">Message</th>
-                <th scope="col">Status</th>
-                <th scope="col">Last updated</th>
-                <th scope="col">Note</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {states.data.items.map((request) => (
-                <tr key={request.id}>
-                  <td>
-                    {request.user.name}
-                    <br />
-                    <span className={styles.muted}>{request.user.email}</span>
-                  </td>
-                  <td>{formatDate(request.user.createdAt)}</td>
-                  <td className={styles.message}>{request.message}</td>
-                  <td>{STATUS_LABELS[request.status]}</td>
-                  <td>{formatDate(request.updatedAt)}</td>
-                  <td className={styles.message}>{request.adminNote}</td>
-                  <td>
-                    {request.status === ACCESS_REQUEST_STATUS.OPEN && (
-                      <div className={styles.actions}>
-                        <button
-                          type="button"
-                          className={controls.button}
-                          aria-label={`Assign role to ${request.user.name}`}
-                          onClick={() => {
-                            setDialog({ kind: 'assign', request });
-                          }}
-                        >
-                          Assign role
-                        </button>
-                        <button
-                          type="button"
-                          className={controls.button}
-                          aria-label={`Dismiss request from ${request.user.name}`}
-                          onClick={() => {
-                            setDialog({ kind: 'dismiss', request });
-                          }}
-                        >
-                          Dismiss
-                        </button>
-                      </div>
-                    )}
-                  </td>
+          <div className={tableFrame.frame}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">User</th>
+                  <th scope="col">Signed up</th>
+                  <th scope="col">Message</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Last updated</th>
+                  <th scope="col">Note</th>
+                  <th scope="col">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {states.data.items.map((request) => (
+                  <tr key={request.id}>
+                    <td>
+                      {request.user.name}
+                      <br />
+                      <span className={styles.muted}>{request.user.email}</span>
+                    </td>
+                    <td>{formatDate(request.user.createdAt)}</td>
+                    <td className={styles.message}>{request.message}</td>
+                    <td>
+                      <StatusBadge tone={STATUS_TONES[request.status]}>
+                        {STATUS_LABELS[request.status]}
+                      </StatusBadge>
+                    </td>
+                    <td>{formatDate(request.updatedAt)}</td>
+                    <td className={styles.message}>{request.adminNote}</td>
+                    <td>
+                      {request.status === ACCESS_REQUEST_STATUS.OPEN && (
+                        <div className={styles.actions}>
+                          <button
+                            type="button"
+                            className={controls.button}
+                            aria-label={`Assign role to ${request.user.name}`}
+                            onClick={() => {
+                              setDialog({ kind: 'assign', request });
+                            }}
+                          >
+                            Assign role
+                          </button>
+                          <button
+                            type="button"
+                            className={controls.button}
+                            aria-label={`Dismiss request from ${request.user.name}`}
+                            onClick={() => {
+                              setDialog({ kind: 'dismiss', request });
+                            }}
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <Pager
             page={states.data.page}
             pageSize={states.data.pageSize}

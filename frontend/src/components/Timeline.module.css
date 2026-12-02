@@ -1,0 +1,85 @@
+/* A vertical timeline: a line down the left, a dot per entry, coloured by its tone. */
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  padding: 0 0 var(--space-5) var(--space-6);
+}
+
+.item:last-child {
+  padding-bottom: 0;
+}
+
+/* The line to the next entry. */
+.item::before {
+  content: '';
+  position: absolute;
+  top: 1.25rem;
+  bottom: 0;
+  left: 0.4375rem;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.item:last-child::before {
+  display: none;
+}
+
+/* The dot. */
+.item::after {
+  content: '';
+  position: absolute;
+  top: 0.3125rem;
+  left: 0.125rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-sizing: border-box;
+}
+
+.item[data-tone='info']::after {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.item[data-tone='success']::after {
+  border-color: var(--color-success);
+  background: var(--color-success);
+}
+
+.item[data-tone='warning']::after {
+  border-color: var(--color-warning);
+  background: var(--color-surface);
+}
+
+.item[data-tone='danger']::after {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+}
+
+.item h2,
+.item h3,
+.title {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.item dd {
+  margin: 0;
+}
+
+.item p {
+  margin: var(--space-1) 0 0;
+}
+
+.meta {
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}

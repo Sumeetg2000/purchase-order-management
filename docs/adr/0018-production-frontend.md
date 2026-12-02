@@ -28,6 +28,13 @@
     `alertdialog` semantics with focus trap and return, and pairs with TanStack Virtual
     for the 500-line editor. Styling uses CSS Modules, so no runtime style injection
     conflicts with the strict CSP.
+  - Look (amended 2026-12-02, slice 8): design tokens in `styles/global.css`; shared
+    pieces `PageHeader`, `Card`, `StatusBadge` (a coloured pill whose words always say the
+    status), `Timeline` and `FormField`; table and page styles in `styles/table.module.css`
+    and `styles/page.module.css`, which the area modules reuse by `composes`. Tables sit in
+    a card that scrolls sideways on its own, with numbers and money right-aligned. Links in
+    tables and navigation have no underline until hover (they keep a heavier weight, so
+    axe's link-in-text-block still passes); links in prose keep it.
 - **Auth flow**:
   - A `401 ACCESS_TOKEN_EXPIRED` from any request triggers one refresh. No other `401`
     does: a login failure or `UNAUTHENTICATED` is shown or sent to login as it is. The

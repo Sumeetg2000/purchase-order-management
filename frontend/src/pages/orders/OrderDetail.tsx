@@ -8,10 +8,14 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useCan } from '../../auth/can';
+import { Card } from '../../components/Card';
+import { PageHeader } from '../../components/PageHeader';
+import { StatusBadge } from '../../components/StatusBadge';
 import { useCurrentUser } from '../../auth/current-user';
 import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
+import tableCss from '../../styles/table.module.css';
 import { ApproveDialog } from '../approvals/ApproveDialog';
 import { RejectDialog } from '../approvals/RejectDialog';
 import { useRefreshApprovals } from '../approvals/queries';
@@ -33,22 +37,12 @@ import {
 import { useOrder, useOrderSaved, useReceiptRecorded, type Order } from './queries';
 import { SubmitDialog } from './SubmitDialog';
 import { WithdrawDialog } from './WithdrawDialog';
-import { ORDER_STATUS_LABELS } from './status';
+import { ORDER_STATUS_LABELS, ORDER_STATUS_TONES, receiptTone } from './status';
 import css from './orders.module.css';
 
-const controls = classes(controlsCss, 'button');
-const styles = classes(
-  css,
-  'header',
-  'badge',
-  'details',
-  'term',
-  'lines',
-  'number',
-  'total',
-  'notice',
-  'snapshot',
-);
+const controls = classes(controlsCss, 'button', 'primary', 'danger');
+const table = classes(tableCss, 'frame', 'number');
+const styles = classes(css, 'notice', 'snapshot', 'summary', 'amount', 'columns');
 
 /** What submitting did, in words: the server's routing, not the dialog's expectation. */
 function submittedNotice(order: Order): string {
@@ -58,9 +52,9 @@ function submittedNotice(order: Order): string {
 }
 
 /**
- * One order (specs/004-draft-orders/contracts/ui.md): its PO number, status, vendor as it
- * is now (with an Inactive badge), owner, lines in display order and the exact total in
- * rupees. Edit, delete and the timeline arrive with their stories.
+ * One order (specs/004-draft-orders/contracts/ui.md): its PO number and status pills with
+ * the actions; a summary card (vendor, owner, the exact total in rupees, what was
+ * received); the lines in display order; then receipts and approval steps as timelines.
  */
 export function OrderDetail() {
   const { id = '' } = useParams();
@@ -130,97 +124,114 @@ export function OrderDetail() {
     approved &&
     order.owner.id === me?.id &&
     order.receiptProgress !== 'FULLY_RECEIVED';
+  const actions = (
+    <>
+      {mayRecord && !recording && (
+        <button
+          type="button"
+          className={controls.primary}
+          onClick={() => {
+            setRecording(true);
+            setNotice(undefined);
+          }}
+        >
+          Record receipt
+        </button>
+      )}
+      {canEdit && ownDraft && (
+        <Link to={`/orders/${order.id}/edit`} className={controls.button}>
+          Edit
+        </Link>
+      )}
+      {canSubmit && ownDraft && (
+        <button
+          type="button"
+          className={controls.primary}
+          onClick={() => {
+            setSubmitting(true);
+          }}
+        >
+          Submit
+        </button>
+      )}
+      {mayApprove && (
+        <button
+          type="button"
+          className={controls.primary}
+          onClick={() => {
+            setApproving(true);
+          }}
+        >
+          Approve
+        </button>
+      )}
+      {mayReject && (
+        <button
+          type="button"
+          className={controls.button}
+          onClick={() => {
+            setRejecting(true);
+          }}
+        >
+          Reject
+        </button>
+      )}
+      {mayWithdraw && (
+        <button
+          type="button"
+          className={controls.button}
+          onClick={() => {
+            setWithdrawing(true);
+          }}
+        >
+          Withdraw
+        </button>
+      )}
+      {mayCancel && (
+        <button
+          type="button"
+          className={controls.button}
+          onClick={() => {
+            setCancelling(true);
+          }}
+        >
+          Cancel order
+        </button>
+      )}
+      {canDelete && ownDraft && (
+        <button
+          type="button"
+          className={controls.danger}
+          onClick={() => {
+            setDeleting(true);
+          }}
+        >
+          Delete draft
+        </button>
+      )}
+    </>
+  );
   return (
     <>
       <title>{`${order.poNumber} · Purchase Orders`}</title>
       {states.notice}
-      <div className={styles.header}>
-        <h1>{order.poNumber}</h1>
-        <span className={styles.badge}>{ORDER_STATUS_LABELS[order.status]}</span>
-        {progressBadge && <span className={styles.badge}>{progressBadge}</span>}
-        {mayRecord && !recording && (
-          <button
-            type="button"
-            className={controls.button}
-            onClick={() => {
-              setRecording(true);
-              setNotice(undefined);
-            }}
-          >
-            Record receipt
-          </button>
-        )}
-        {canEdit && ownDraft && <Link to={`/orders/${order.id}/edit`}>Edit</Link>}
-        {canSubmit && ownDraft && (
-          <button
-            type="button"
-            className={controls.button}
-            onClick={() => {
-              setSubmitting(true);
-            }}
-          >
-            Submit
-          </button>
-        )}
-        {mayApprove && (
-          <button
-            type="button"
-            className={controls.button}
-            onClick={() => {
-              setApproving(true);
-            }}
-          >
-            Approve
-          </button>
-        )}
-        {mayReject && (
-          <button
-            type="button"
-            className={controls.button}
-            onClick={() => {
-              setRejecting(true);
-            }}
-          >
-            Reject
-          </button>
-        )}
-        {mayWithdraw && (
-          <button
-            type="button"
-            className={controls.button}
-            onClick={() => {
-              setWithdrawing(true);
-            }}
-          >
-            Withdraw
-          </button>
-        )}
-        {mayCancel && (
-          <button
-            type="button"
-            className={controls.button}
-            onClick={() => {
-              setCancelling(true);
-            }}
-          >
-            Cancel order
-          </button>
-        )}
-        {pending && !order.ownerCanAct && (
-          <span className={styles.badge}>{ORDER_OWNER_CANNOT_ACT_LABEL}</span>
-        )}
-        {canDelete && ownDraft && (
-          <button
-            type="button"
-            className={controls.button}
-            onClick={() => {
-              setDeleting(true);
-            }}
-          >
-            Delete draft
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title={order.poNumber}
+        status={
+          <>
+            <StatusBadge tone={ORDER_STATUS_TONES[order.status]}>
+              {ORDER_STATUS_LABELS[order.status]}
+            </StatusBadge>
+            {progressBadge && (
+              <StatusBadge tone={receiptTone(order.receiptProgress)}>{progressBadge}</StatusBadge>
+            )}
+            {pending && !order.ownerCanAct && (
+              <StatusBadge tone="warning">{ORDER_OWNER_CANNOT_ACT_LABEL}</StatusBadge>
+            )}
+          </>
+        }
+        actions={actions}
+      />
       {notice && (
         <p role="status" className={styles.notice}>
           {notice}
@@ -239,66 +250,46 @@ export function OrderDetail() {
         </p>
       )}
       <OrderTabs id={order.id} />
-      <dl className={styles.details}>
-        <dt className={styles.term}>Vendor</dt>
-        {/* A submitted order shows its vendor as submitted (ADR-0005); a draft, as it is now. */}
-        <dd>
-          {order.vendorSnapshot === null ? (
-            <>
-              {order.vendor.name}{' '}
-              {order.vendor.status === 'INACTIVE' && (
-                <span className={styles.badge}>{VENDOR_STATUS_LABELS.INACTIVE}</span>
-              )}
-            </>
-          ) : (
-            <VendorAsSubmitted snapshot={order.vendorSnapshot} />
-          )}
-        </dd>
-        <dt className={styles.term}>Raised by</dt>
-        <dd>{order.owner.name}</dd>
-      </dl>
-      <table className={styles.lines} aria-label="Lines">
-        <thead>
-          <tr>
-            <th scope="col">Description</th>
-            <th scope="col">Quantity</th>
-            <th scope="col">Unit price</th>
-            <th scope="col">Line total</th>
-            {receivable && (
-              <>
-                <th scope="col">Received</th>
-                <th scope="col">Outstanding</th>
-              </>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {order.lines.map((line) => (
-            <tr key={line.id}>
-              <td>{line.description}</td>
-              <td className={styles.number}>{line.quantity}</td>
-              <td className={styles.number}>{formatInr(toMoney(line.unitPrice))}</td>
-              <td className={styles.number}>{formatInr(toMoney(line.lineTotal))}</td>
-              {receivable && (
+      <Card>
+        <dl className={styles.summary}>
+          <div>
+            <dt>Vendor</dt>
+            {/* A submitted order shows its vendor as submitted (ADR-0005); a draft, as it is now. */}
+            <dd>
+              {order.vendorSnapshot === null ? (
                 <>
-                  <td className={styles.number}>{line.receivedQuantity}</td>
-                  <td className={styles.number}>{line.outstandingQuantity}</td>
+                  {order.vendor.name}{' '}
+                  {order.vendor.status === 'INACTIVE' && (
+                    <StatusBadge>{VENDOR_STATUS_LABELS.INACTIVE}</StatusBadge>
+                  )}
                 </>
+              ) : (
+                <VendorAsSubmitted snapshot={order.vendorSnapshot} />
               )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className={styles.total}>
-        <span>Total</span> <span data-testid="order-total">{formatInr(toMoney(order.total))}</span>
-      </p>
-      {receivable && (
-        <p>
-          {order.status === 'CANCELLED'
-            ? cancelledSummary(receivedLinesOf(order.lines))
-            : receivedSummary(receivedLinesOf(order.lines))}
-        </p>
-      )}
+            </dd>
+          </div>
+          <div>
+            <dt>Raised by</dt>
+            <dd>{order.owner.name}</dd>
+          </div>
+          <div>
+            <dt>Total</dt>
+            <dd className={styles.amount} data-testid="order-total">
+              {formatInr(toMoney(order.total))}
+            </dd>
+          </div>
+          {receivable && (
+            <div>
+              <dt>Received</dt>
+              <dd>
+                {order.status === 'CANCELLED'
+                  ? cancelledSummary(receivedLinesOf(order.lines))
+                  : receivedSummary(receivedLinesOf(order.lines))}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </Card>
       {mayRecord && recording && (
         <ReceiptForm
           order={order}
@@ -315,11 +306,59 @@ export function OrderDetail() {
           }}
         />
       )}
+      <div className={table.frame}>
+        <table aria-label="Lines">
+          <thead>
+            <tr>
+              <th scope="col">Description</th>
+              <th scope="col" className={table.number}>
+                Quantity
+              </th>
+              <th scope="col" className={table.number}>
+                Unit price
+              </th>
+              <th scope="col" className={table.number}>
+                Line total
+              </th>
+              {receivable && (
+                <>
+                  <th scope="col" className={table.number}>
+                    Received
+                  </th>
+                  <th scope="col" className={table.number}>
+                    Outstanding
+                  </th>
+                </>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {order.lines.map((line) => (
+              <tr key={line.id}>
+                <td>{line.description}</td>
+                <td className={table.number}>{line.quantity}</td>
+                <td className={table.number}>{formatInr(toMoney(line.unitPrice))}</td>
+                <td className={table.number}>{formatInr(toMoney(line.lineTotal))}</td>
+                {receivable && (
+                  <>
+                    <td className={table.number}>{line.receivedQuantity}</td>
+                    <td className={table.number}>{line.outstandingQuantity}</td>
+                  </>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {order.cancellation && (
         <CancellationSection cancellation={order.cancellation} lines={order.lines} />
       )}
-      {receivable && <ReceiptsSection order={order} />}
-      {order.approval && <ApprovalPanel round={order.approval} />}
+      {(receivable || order.approval) && (
+        <div className={styles.columns}>
+          {receivable && <ReceiptsSection order={order} />}
+          {order.approval && <ApprovalPanel round={order.approval} />}
+        </div>
+      )}
       {cancelling && (
         <CancelDialog
           order={order}
@@ -426,7 +465,7 @@ function VendorAsSubmitted({ snapshot }: { snapshot: NonNullable<Order['vendorSn
   return (
     <div role="group" aria-label="Vendor as submitted" className={styles.snapshot}>
       <span>
-        {snapshot.name} <span className={styles.badge}>as submitted</span>
+        {snapshot.name} <StatusBadge>as submitted</StatusBadge>
       </span>
       <span>
         {snapshot.contactName} · {snapshot.contactEmail}

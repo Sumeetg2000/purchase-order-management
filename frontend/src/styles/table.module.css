@@ -13,6 +13,7 @@
 }
 
 .frame caption {
+  margin: 0;
   padding: var(--space-3) var(--space-4);
   font-size: var(--text-small);
   color: var(--color-muted);
@@ -28,4 +29,18 @@
 
 .muted {
   color: var(--color-muted);
+}
+
+/* A secondary link in a row (the vendor beside the PO number): text-coloured until hover. */
+.subtleLink {
+  color: var(--color-text);
+}
+
+.subtleLink:hover {
+  color: var(--color-accent-strong);
+}
+
+/* A row's first cell (a PO number, a name) stays on one line; the frame scrolls instead. */
+.frame td:first-child {
+  white-space: nowrap;
 }

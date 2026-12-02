@@ -14,8 +14,10 @@ import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import css from './profile.module.css';
+import tableFrameCss from '../../styles/table.module.css';
 
 const styles = classes(css, 'section', 'table', 'current', 'notice', 'row');
+const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'button', 'danger');
 
 const SESSIONS_KEY = ['own-sessions'] as const;
@@ -95,47 +97,49 @@ export function SessionsSection() {
       {states.view ?? (
         <>
           {states.notice}
-          <table className={styles.table}>
-            <caption>Sessions</caption>
-            <thead>
-              <tr>
-                <th scope="col">Device</th>
-                <th scope="col">IP address</th>
-                <th scope="col">Logged in</th>
-                <th scope="col">Last used</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {states.data.items.map((session) => {
-                const device = describeDevice(session.userAgent);
-                return (
-                  <tr key={session.id}>
-                    <td>
-                      {device}
-                      {session.current && <span className={styles.current}>This device</span>}
-                    </td>
-                    <td>{session.ip}</td>
-                    <td>{formatDateTime(session.createdAt)}</td>
-                    <td>{formatDateTime(session.lastUsedAt)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className={controls.button}
-                        aria-label={`Revoke ${device} (${session.ip})`}
-                        onClick={() => {
-                          setDone(false);
-                          setDialog({ kind: 'revoke', session });
-                        }}
-                      >
-                        Revoke
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className={tableFrame.frame}>
+            <table className={styles.table}>
+              <caption>Sessions</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Device</th>
+                  <th scope="col">IP address</th>
+                  <th scope="col">Logged in</th>
+                  <th scope="col">Last used</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {states.data.items.map((session) => {
+                  const device = describeDevice(session.userAgent);
+                  return (
+                    <tr key={session.id}>
+                      <td>
+                        {device}
+                        {session.current && <span className={styles.current}>This device</span>}
+                      </td>
+                      <td>{session.ip}</td>
+                      <td>{formatDateTime(session.createdAt)}</td>
+                      <td>{formatDateTime(session.lastUsedAt)}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className={controls.button}
+                          aria-label={`Revoke ${device} (${session.ip})`}
+                          onClick={() => {
+                            setDone(false);
+                            setDialog({ kind: 'revoke', session });
+                          }}
+                        >
+                          Revoke
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           <Pager
             page={states.data.page}
             pageSize={states.data.pageSize}

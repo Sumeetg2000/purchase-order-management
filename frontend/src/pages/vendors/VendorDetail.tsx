@@ -10,11 +10,12 @@ import controlsCss from '../../styles/controls.module.css';
 import { formatPaymentTerms } from './payment-terms';
 import { DeactivateVendorDialog } from './DeactivateVendorDialog';
 import { changeVendorStatus, isStaleStatusCode, useVendor, useVendorSaved } from './queries';
-import { VENDOR_STATUS_LABELS } from './status';
+import { VENDOR_STATUS_LABELS, VENDOR_STATUS_TONES } from './status';
 import { VendorTabs } from './VendorTabs';
 import css from './vendors.module.css';
+import { StatusBadge } from '../../components/StatusBadge';
 
-const styles = classes(css, 'header', 'badge', 'details', 'term', 'muted', 'alert');
+const styles = classes(css, 'detailHeader', 'details', 'term', 'muted', 'alert');
 const controls = classes(controlsCss, 'button');
 
 /**
@@ -58,9 +59,11 @@ export function VendorDetail() {
     <>
       <title>{`${vendor.name} · Purchase Orders`}</title>
       {states.notice}
-      <div className={styles.header}>
+      <div className={styles.detailHeader}>
         <h1>{vendor.name}</h1>
-        <span className={styles.badge}>{VENDOR_STATUS_LABELS[vendor.status]}</span>
+        <StatusBadge tone={VENDOR_STATUS_TONES[vendor.status]}>
+          {VENDOR_STATUS_LABELS[vendor.status]}
+        </StatusBadge>
         {canEdit && (
           <Link to={`/vendors/${vendor.id}/edit`} className={controls.button}>
             Edit
