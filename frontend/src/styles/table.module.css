@@ -54,7 +54,8 @@
 /*
  * A list whose rows become cards on narrow screens, instead of a table that scrolls
  * sideways: the row's title (data-cell="title") and status on top, its secondary text and
- * amount below, then any other cell full width with its data-label before it.
+ * amount below, then any other cell full width with its data-label before it, whatever
+ * the column order.
  */
 @media (max-width: 40rem) {
   .cards {
@@ -100,7 +101,7 @@
     box-shadow: var(--shadow-sm);
   }
 
-  .cards td {
+  .cards tbody td {
     min-width: 0;
     padding: 0;
     border: 0;
@@ -109,8 +110,21 @@
   }
 
   .cards td[data-cell='title'] {
+    order: 1;
     grid-column: 1;
     font-weight: 600;
+  }
+
+  .cards td[data-cell='status'] {
+    order: 2;
+  }
+
+  .cards td[data-cell='sub'] {
+    order: 3;
+  }
+
+  .cards td[data-cell='amount'] {
+    order: 4;
   }
 
   .cards td[data-cell='status'],
@@ -125,6 +139,7 @@
   }
 
   .cards td:not([data-cell]) {
+    order: 5;
     grid-column: 1 / -1;
     font-size: var(--text-small);
     color: var(--color-muted);
