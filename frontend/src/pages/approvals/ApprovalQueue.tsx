@@ -18,7 +18,7 @@ import tableFrameCss from '../../styles/table.module.css';
 import { StatusBadge } from '../../components/StatusBadge';
 
 const styles = classes(css, 'header', 'filters', 'filter', 'alert', 'lines', 'number', 'hint');
-const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink');
+const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink', 'code');
 
 /**
  * Orders waiting for the caller's approval (specs/005-submit-approve/contracts/ui.md):
@@ -118,7 +118,9 @@ export function ApprovalQueue() {
                 {states.data.items.map((item) => (
                   <tr key={item.id}>
                     <td data-cell="title">
-                      <Link to={`/orders/${item.id}`}>{item.poNumber}</Link>
+                      <Link to={`/orders/${item.id}`} className={tableFrame.code}>
+                        {item.poNumber}
+                      </Link>
                       {!item.ownerCanAct && (
                         <>
                           {' '}

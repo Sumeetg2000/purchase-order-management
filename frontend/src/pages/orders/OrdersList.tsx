@@ -35,7 +35,7 @@ const styles = classes(
   'number',
   'hint',
 );
-const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink');
+const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink', 'code');
 const controls = classes(controlsCss, 'primary');
 
 /** The filters a link can carry, each checked by the contract's own rule. */
@@ -241,7 +241,9 @@ export function OrdersList() {
                     {states.data.items.map((order) => (
                       <tr key={order.id}>
                         <td data-cell="title">
-                          <Link to={`/orders/${order.id}`}>{order.poNumber}</Link>
+                          <Link to={`/orders/${order.id}`} className={tableFrame.code}>
+                            {order.poNumber}
+                          </Link>
                         </td>
                         <td data-cell="sub">
                           <Link
