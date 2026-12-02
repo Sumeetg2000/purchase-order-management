@@ -29,6 +29,40 @@ test.describe('[NFR-FE-07] app shell', () => {
   });
 });
 
+test.describe('[NFR-FE-05] the navigation menu on narrow screens', () => {
+  test('[NFR-FE-05] at 360px the navigation sits behind Menu; at 1280px it shows and Menu does not', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/');
+    const menu = page.getByRole('button', { name: 'Menu' });
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await expect(menu).toBeVisible();
+    await expect(nav).toBeHidden();
+    // The bar fits: the page doesn't scroll sideways.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+    await menu.click();
+    // Every item fits: the last one is in view, not cut off.
+    await expect(nav.getByRole('link', { name: 'Profile' })).toBeInViewport();
+    expect(await new AxeBuilder({ page }).analyze().then((r) => r.violations)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(nav).toBeHidden();
+    await expect(menu).toBeFocused();
+    await menu.click();
+    await nav.getByRole('link', { name: 'Profile' }).click();
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(nav).toBeHidden();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(menu).toBeHidden();
+    await expect(nav.getByRole('link', { name: 'Profile' })).toBeVisible();
+  });
+});
+
 test.describe('[NFR-FE-05] accessibility and content security', () => {
   for (const path of SHELL_PAGES) {
     test(`[NFR-FE-05] ${path} has no axe violations (WCAG 2.1 AA)`, async ({ page }) => {

@@ -40,6 +40,9 @@
     stack. Tables show short dates ("2 Dec 2026, 10:45"); detail pages keep long ones. An
     order's and a vendor's header (pills and actions) is the same on every tab. Home shows
     role-aware counts, each a list's own `total` read as a page of one (no count endpoint).
+    At 640px and below the main navigation sits behind a three-bar button named "Menu" (a disclosure:
+    `aria-expanded` and `aria-controls`), which closes on following a link and on Escape,
+    returning focus to the button.
 - **Auth flow**:
   - A `401 ACCESS_TOKEN_EXPIRED` from any request triggers one refresh. No other `401`
     does: a login failure or `UNAUTHENTICATED` is shown or sent to login as it is. The
