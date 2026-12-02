@@ -138,9 +138,14 @@ describe('[FR-ACC-01] signup', () => {
     const h = await accountsHarness();
     await signup(h, 'ravi@example.local');
     expect(await h.query('SELECT password_hash FROM users')).toEqual([{ password_hash: null }]);
-    expect((await h.login('ravi@example.local', NEW_PASSWORD)).body).toMatchObject({
-      code: 'PASSWORD_NOT_SET',
-    });
+  });
+
+  it('[FR-ACC-01] a new signup logging in before opening the link is told to verify, not to set a password', async () => {
+    const h = await accountsHarness();
+    await signup(h, 'ravi@example.local');
+    const res = await h.login('ravi@example.local', NEW_PASSWORD);
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({ code: 'ACCOUNT_NOT_VERIFIED' });
   });
 
   it.each([

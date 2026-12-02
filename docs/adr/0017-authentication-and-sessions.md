@@ -212,7 +212,8 @@ answer to an in-app access request (ADR-0016).
   |---|---|---|---|
   | 1 | No account has the email | `404 ACCOUNT_NOT_FOUND` | "No account found with this email." |
   | 2 | The account is locked | `423 ACCOUNT_LOCKED`, `Retry-After` | "Too many failed attempts. Try again in N minutes." |
-  | 3 | No password set yet (bootstrap or `admin:create`, link unused) | `401 PASSWORD_NOT_SET` | "No password is set for this account. Use your set-password link, or reset your password." |
+  | 3 | `UNVERIFIED` with no password yet (email-first signup, link unused) | `401 ACCOUNT_NOT_VERIFIED` | "Verify your email before logging in." The page offers resend. |
+  | 3a | No password set yet (bootstrap or `admin:create`, link unused) | `401 PASSWORD_NOT_SET` | "No password is set for this account. Use your set-password link, or reset your password." |
   | 4 | Wrong password | `401 INCORRECT_PASSWORD` | "Incorrect password." |
   | 5 | `UNVERIFIED` | `401 ACCOUNT_NOT_VERIFIED` | "Verify your email before logging in." The page offers resend. |
   | 6 | `DEACTIVATED` | `401 ACCOUNT_DEACTIVATED` | "This account has been deactivated. Contact an admin." |
@@ -429,8 +430,8 @@ links printed by bootstrap and by `admin:create` (ADR-0016).
   - a signup for an `ACTIVE` or `DEACTIVATED` account → 409 `EMAIL_IN_USE`; no user is
     created and nothing is sent; for an `UNVERIFIED` one → 202 and a new link, the earlier
     superseded
-  - a signup body with a password → 400; the new account has no password
-    (`PASSWORD_NOT_SET` at login) until its link is used
+  - a signup body with a password → 400; the new account has no password until its link
+    is used, and logging in before then → 401 `ACCOUNT_NOT_VERIFIED`
   - an unverified user with the right password → 401 `ACCOUNT_NOT_VERIFIED`
   - verify sets the chosen password → `ACTIVE`, `200 { email }`, no cookie; a refused
     password (policy) or a deactivated account rolls back and leaves the link unused; an
