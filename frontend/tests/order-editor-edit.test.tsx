@@ -82,13 +82,14 @@ describe('[FR-PO-06] edit a draft in the web app', () => {
     const { user } = renderApp(EDIT_PATH);
     const price = await screen.findByLabelText('Unit price, line 1');
     expect(price).toHaveValue('0.10');
-    expect(cell('Unit price', 2)).toHaveValue('0.0125');
+    expect(await screen.findByLabelText('Unit price, line 2')).toHaveValue('0.0125');
     // Typing shows exactly what is typed; leaving the field shows it to two places.
     await user.clear(cell('Unit price', 2));
     await user.type(cell('Unit price', 2), '2.5');
     expect(cell('Unit price', 2)).toHaveValue('2.5');
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await user.click(cell('Description', 1));
     expect(cell('Unit price', 2)).toHaveValue('2.50');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => {
       expect(patches(seen)).toHaveLength(1);
     });
