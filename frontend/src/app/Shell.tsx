@@ -88,12 +88,12 @@ export function Shell() {
             className={styles.menuButton}
             aria-expanded={menuOpen}
             aria-controls={navId}
+            aria-label="Menu"
             onClick={() => {
               setOpenAt(menuOpen ? undefined : location.key);
             }}
           >
             <span className={styles.menuIcon} aria-hidden="true" />
-            Menu
           </button>
           <nav
             id={navId}

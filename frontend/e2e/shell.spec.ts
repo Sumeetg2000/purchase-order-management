@@ -39,6 +39,12 @@ test.describe('[NFR-FE-05] the navigation menu on narrow screens', () => {
     const nav = page.getByRole('navigation', { name: 'Main' });
     await expect(menu).toBeVisible();
     await expect(nav).toBeHidden();
+    // The bar fits: the page doesn't scroll sideways.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
     await menu.click();
     // Every item fits: the last one is in view, not cut off.
     await expect(nav.getByRole('link', { name: 'Profile' })).toBeInViewport();
