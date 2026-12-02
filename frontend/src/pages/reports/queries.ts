@@ -15,6 +15,7 @@ export interface OutstandingParams {
   vendorId?: string | undefined;
   ageBucket?: AgeBucket | undefined;
   page?: number | undefined;
+  pageSize?: number | undefined;
 }
 
 export function useOutstandingReport(params: OutstandingParams, { enabled = true } = {}) {

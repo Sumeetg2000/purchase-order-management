@@ -1,53 +1,26 @@
-.tabs {
-  display: flex;
-  gap: 1.5rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.tabs a {
-  padding: 0.5rem 0;
-}
-
-.tabs a[aria-current='page'] {
-  font-weight: 600;
-  border-bottom: 3px solid var(--color-accent);
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1rem;
-  margin-bottom: 1rem;
+/* Shared page pieces compose from styles/page.module.css. */
+.header {
+  composes: header from '../../styles/page.module.css';
 }
 
 .filter {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  composes: filter from '../../styles/page.module.css';
 }
 
-.filter select,
-.filter input {
-  font: inherit;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 0.375rem;
+.inlineFilters {
+  composes: inlineFilters from '../../styles/page.module.css';
+}
+
+.tabs {
+  composes: tabs from '../../styles/page.module.css';
+}
+
+.section {
+  composes: section from '../../styles/page.module.css';
 }
 
 .table {
   width: 100%;
-  border-collapse: collapse;
-  background: var(--color-surface);
-}
-
-.table th,
-.table td {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
-  vertical-align: top;
 }
 
 .muted {
@@ -62,16 +35,25 @@
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+
+/* As cards on narrow screens, a row's actions may wrap. */
+@media (max-width: 40rem) {
+  .actions {
+    flex-wrap: wrap;
+  }
+}
+
+.actions button {
+  min-height: 2rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-small);
 }
 
 .done {
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
-  background: var(--color-surface);
+  composes: notice from '../../styles/page.module.css';
 }
 
 .radios {

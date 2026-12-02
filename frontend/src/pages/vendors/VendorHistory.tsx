@@ -9,10 +9,12 @@ import { classes } from '../../styles/classes';
 import { formatPaymentTerms } from './payment-terms';
 import { useVendor, useVendorHistory } from './queries';
 import { VENDOR_STATUS_LABELS } from './status';
+import { VendorHeader } from './VendorHeader';
 import { VendorTabs } from './VendorTabs';
 import css from './vendors.module.css';
+import { Timeline, TimelineItem, timelineText } from '../../components/Timeline';
 
-const styles = classes(css, 'history', 'muted');
+const styles = classes(css, 'section', 'muted', 'changes', 'term', 'srOnly');
 
 const ACTION_LABELS = {
   VENDOR_CREATED: 'Created',
@@ -31,13 +33,13 @@ const FIELDS: readonly { label: string; show: (vendor: VendorSnapshot) => string
   { label: 'Status', show: (v) => VENDOR_STATUS_LABELS[v.status] },
 ];
 
-/** "Name: Acme Co → Acme Supplies" for each changed field; every value for a create. */
-function changesOf({ before, after }: VendorHistoryItem): string[] {
+/** Each changed field and "Acme Co → Acme Supplies"; every value for a create. */
+function changesOf({ before, after }: VendorHistoryItem): { label: string; value: string }[] {
   return FIELDS.flatMap(({ label, show }) => {
-    if (before === null) return [`${label}: ${show(after)}`];
+    if (before === null) return [{ label, value: show(after) }];
     const was = show(before);
     const now = show(after);
-    return was === now ? [] : [`${label}: ${was} → ${now}`];
+    return was === now ? [] : [{ label, value: `${was} → ${now}` }];
   });
 }
 
@@ -59,7 +61,8 @@ export function VendorHistory() {
     params: { page },
     setPage,
   } = useListParams({});
-  const name = useVendor(id).data?.name;
+  const vendor = useVendor(id);
+  const name = vendor.data?.name;
   const states = useQueryStates(useVendorHistory(id, page), {
     loadingLabel: 'Loading the history',
     isEmpty: (data) => data.items.length === 0,
@@ -69,35 +72,55 @@ export function VendorHistory() {
   return (
     <>
       <title>{`${name ?? 'Vendor'} history · Purchase Orders`}</title>
-      <h1>{name ?? 'Vendor history'}</h1>
-      <VendorTabs id={id} />
+      {/* The same header as Details: the pill and actions stay put when the tab changes. */}
+      {vendor.data ? (
+        <VendorHeader
+          vendor={vendor.data}
+          onReload={() => {
+            void vendor.refetch();
+          }}
+        />
+      ) : (
+        <>
+          <h1>Vendor history</h1>
+          <VendorTabs id={id} />
+        </>
+      )}
       {states.view ?? (
         <>
           {states.notice}
-          <ol aria-label="Vendor history" className={styles.history}>
-            {states.data.items.map((item) => {
-              const changes = changesOf(item);
-              return (
-                <li key={item.id}>
-                  <h2>{ACTION_LABELS[item.action]}</h2>
-                  <p className={styles.muted}>
-                    {actorOf(item)} ·{' '}
-                    <time dateTime={item.occurredAt}>{formatDateTime(item.occurredAt)}</time>
-                  </p>
-                  {changes.length === 0 ? (
-                    // A save of the form as it was: recorded, but nothing to compare.
-                    <p>No fields changed.</p>
-                  ) : (
-                    <ul aria-label="Changes">
-                      {changes.map((change) => (
-                        <li key={change}>{change}</li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          <div className={styles.section}>
+            <Timeline aria-label="Vendor history">
+              {states.data.items.map((item) => {
+                const changes = changesOf(item);
+                return (
+                  <TimelineItem key={item.id}>
+                    <h2>{ACTION_LABELS[item.action]}</h2>
+                    <p className={timelineText.meta}>
+                      {actorOf(item)} ·{' '}
+                      <time dateTime={item.occurredAt}>{formatDateTime(item.occurredAt)}</time>
+                    </p>
+                    {changes.length === 0 ? (
+                      // A save of the form as it was: recorded, but nothing to compare.
+                      <p>No fields changed.</p>
+                    ) : (
+                      <ul aria-label="Changes" className={styles.changes}>
+                        {changes.map(({ label, value }) => (
+                          <li key={label}>
+                            <span className={styles.term}>
+                              {label}
+                              <span className={styles.srOnly}>: </span>
+                            </span>
+                            <span>{value}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </TimelineItem>
+                );
+              })}
+            </Timeline>
+          </div>
           <Pager
             page={states.data.page}
             pageSize={states.data.pageSize}

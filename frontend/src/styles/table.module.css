@@ -1,0 +1,163 @@
+/* Tables: a bordered, rounded frame that scrolls sideways on its own on narrow screens. */
+.frame {
+  overflow-x: auto;
+  margin-bottom: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.frame table {
+  min-width: 40rem;
+}
+
+.frame caption {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-small);
+  color: var(--color-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Numbers and money: right-aligned, digits lined up. */
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+/* A secondary link in a row (the vendor beside the PO number): text-coloured until hover. */
+.subtleLink {
+  color: var(--color-text);
+  font-weight: 400;
+}
+
+.subtleLink:hover {
+  color: var(--color-accent-strong);
+}
+
+/* A PO number is never broken across lines, at its hyphens or anywhere else. */
+.code {
+  white-space: nowrap;
+}
+
+/* A date in a row stays on one line. */
+.frame time {
+  white-space: nowrap;
+}
+
+/* A row's first cell (a PO number, a name) stays on one line; the frame scrolls instead. */
+.frame td:first-child {
+  white-space: nowrap;
+}
+
+/*
+ * A list whose rows become cards on narrow screens, instead of a table that scrolls
+ * sideways: the row's title (data-cell="title") and status on top, its secondary text and
+ * amount below, then any other cell full width with its data-label before it, whatever
+ * the column order.
+ */
+@media (max-width: 40rem) {
+  .cards {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .cards table {
+    min-width: 0;
+  }
+
+  .cards table,
+  .cards caption,
+  .cards tbody,
+  .cards td {
+    display: block;
+  }
+
+  .cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .cards caption {
+    padding: 0 0 var(--space-3);
+    border: 0;
+  }
+
+  /*
+   * A card is a wrapping row: title and status share the top line, and the status drops
+   * below the title when both don't fit, so the title is never cut short.
+   */
+  .cards tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    margin-bottom: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Ends the top line: secondary text and amount always start below it. */
+  .cards tbody tr::after {
+    content: '';
+    order: 3;
+    flex-basis: 100%;
+    height: 0;
+  }
+
+  .cards tbody td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .cards tbody td[data-cell='title'] {
+    order: 1;
+    min-width: auto;
+    font-weight: 600;
+  }
+
+  .cards td[data-cell='status'] {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .cards td[data-cell='sub'] {
+    flex: 1 1 0;
+    order: 4;
+  }
+
+  .cards td[data-cell='amount'] {
+    order: 5;
+    margin-left: auto;
+    text-align: right;
+  }
+
+  .cards td:not([data-cell]) {
+    flex-basis: 100%;
+    order: 6;
+    font-size: var(--text-small);
+    color: var(--color-muted);
+  }
+
+  .cards td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 500;
+  }
+}

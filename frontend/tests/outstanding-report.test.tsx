@@ -83,7 +83,7 @@ describe('[FR-RPT-01] the outstanding report, Orders view', () => {
     for (const text of [
       'Acme Supplies',
       'Bea Buyer',
-      '1 September 2026',
+      '1 Sept 2026, 12:00',
       '86 days',
       '61–90 days',
       '2 of 5',

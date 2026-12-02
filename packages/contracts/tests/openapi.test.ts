@@ -58,6 +58,7 @@ describe('[NFR-API-01] generated OpenAPI document', () => {
         'resetPassword post /auth/reset-password',
         'signup post /auth/signup',
         'verifyEmail post /auth/verify-email',
+        'lookupVerification post /auth/verify-email/lookup',
         'resendVerification post /auth/resend-verification',
         'getOwnAccessRequest get /me/access-request',
         'sendAccessRequest post /me/access-request',

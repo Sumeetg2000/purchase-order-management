@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineErrors, orderTotals, type LineDraft } from '../src/pages/orders/lines';
+import { lineErrors, orderTotals, shownPrice, type LineDraft } from '../src/pages/orders/lines';
 
 function line(key: number, quantity: string, unitPrice: string, description = 'Part'): LineDraft {
   return { key, description, quantity, unitPrice };
@@ -30,5 +30,17 @@ describe('the editor lines', () => {
     expect(totalOf(completed)).toBe('12.6000');
     expect(totalOf(completed.slice(1))).toBe('9.6000');
     expect(totalOf([])).toBe('0.0000');
+  });
+
+  it('[NFR-FE-03] a price shows two decimal places, or more when more were entered', () => {
+    expect(shownPrice('12')).toBe('12.00');
+    expect(shownPrice('0.1')).toBe('0.10');
+    expect(shownPrice('0.1000')).toBe('0.10');
+    expect(shownPrice('0.0125')).toBe('0.0125');
+    expect(shownPrice('12.34567')).toBe('12.34567');
+    // Text that isn't a price yet is shown as typed, for its error to point at.
+    expect(shownPrice('1.')).toBe('1.');
+    expect(shownPrice('abc')).toBe('abc');
+    expect(shownPrice('')).toBe('');
   });
 });

@@ -1,15 +1,18 @@
 import { lineNumber } from '@po/contracts';
 import { useId, useState } from 'react';
 import { Pager } from '../../components/Pager';
+import { Timeline, TimelineItem, timelineText } from '../../components/Timeline';
 import { formatDate, formatDateTime } from '../../format/date';
 import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
+import tableCss from '../../styles/table.module.css';
 import { useOrderReceipt, useOrderReceipts, type Order } from './queries';
 import css from './orders.module.css';
 
-const controls = classes(controlsCss, 'button');
-const styles = classes(css, 'lines', 'number', 'hint');
+const controls = classes(controlsCss, 'button', 'small');
+const table = classes(tableCss, 'frame', 'number');
+const styles = classes(css, 'section', 'receiptLines');
 
 type ReceiptSummary = NonNullable<ReturnType<typeof useOrderReceipts>['data']>['items'][number];
 
@@ -26,7 +29,7 @@ export function ReceiptsSection({ order }: { order: Order }) {
   });
 
   return (
-    <section aria-label="Receipts">
+    <section aria-label="Receipts" className={styles.section}>
       <h2>Receipts</h2>
       {!anyReceived ? (
         <p>No goods received yet.</p>
@@ -34,11 +37,11 @@ export function ReceiptsSection({ order }: { order: Order }) {
         (states.view ?? (
           <>
             {states.notice}
-            <ul>
+            <Timeline as="ul">
               {states.data.items.map((receipt) => (
                 <ReceiptItem key={receipt.id} orderId={order.id} receipt={receipt} />
               ))}
-            </ul>
+            </Timeline>
             <Pager
               page={states.data.page}
               pageSize={states.data.pageSize}
@@ -57,18 +60,18 @@ function ReceiptItem({ orderId, receipt }: { orderId: string; receipt: ReceiptSu
   const linesId = useId();
   const lines = receipt.lineCount === 1 ? '1 line' : `${String(receipt.lineCount)} lines`;
   return (
-    <li>
-      <p>
+    <TimelineItem tone="info">
+      <p className={timelineText.title}>
         Received on {formatDate(receipt.receivedOn)} · {lines}
       </p>
-      <p className={styles.hint}>
+      <p className={timelineText.meta}>
         Recorded by {receipt.recordedBy.name} on{' '}
         <time dateTime={receipt.recordedAt}>{formatDateTime(receipt.recordedAt)}</time>
       </p>
       {receipt.note !== null && <p>Note: {receipt.note}</p>}
       <button
         type="button"
-        className={controls.button}
+        className={`${controls.button} ${controls.small}`}
         aria-expanded={open}
         aria-controls={linesId}
         onClick={() => {
@@ -77,8 +80,10 @@ function ReceiptItem({ orderId, receipt }: { orderId: string; receipt: ReceiptSu
       >
         {open ? 'Hide lines' : 'Show lines'}
       </button>
-      <div id={linesId}>{open && <ReceiptLines orderId={orderId} receiptId={receipt.id} />}</div>
-    </li>
+      <div id={linesId} className={styles.receiptLines}>
+        {open && <ReceiptLines orderId={orderId} receiptId={receipt.id} />}
+      </div>
+    </TimelineItem>
   );
 }
 
@@ -88,23 +93,27 @@ function ReceiptLines({ orderId, receiptId }: { orderId: string; receiptId: stri
   });
   if (states.view) return states.view;
   return (
-    <table className={styles.lines} aria-label="Receipt lines">
-      <thead>
-        <tr>
-          <th scope="col">Line</th>
-          <th scope="col">Description</th>
-          <th scope="col">Quantity</th>
-        </tr>
-      </thead>
-      <tbody>
-        {states.data.lines.map(({ line, quantity }) => (
-          <tr key={line.id}>
-            <td>Line {lineNumber(line.position)}</td>
-            <td>{line.description}</td>
-            <td className={styles.number}>{quantity}</td>
+    <div className={table.frame}>
+      <table aria-label="Receipt lines">
+        <thead>
+          <tr>
+            <th scope="col">Line</th>
+            <th scope="col">Description</th>
+            <th scope="col" className={table.number}>
+              Quantity
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {states.data.lines.map(({ line, quantity }) => (
+            <tr key={line.id}>
+              <td>Line {lineNumber(line.position)}</td>
+              <td>{line.description}</td>
+              <td className={table.number}>{quantity}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

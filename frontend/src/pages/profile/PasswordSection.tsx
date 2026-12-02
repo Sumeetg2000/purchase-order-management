@@ -1,16 +1,16 @@
 import { PASSWORD_MAX_LENGTH } from '@po/contracts';
 import { useState, type SyntheticEvent } from 'react';
-import { FieldError, Input, Label, Text, TextField } from 'react-aria-components';
+import { FieldError, Input, Label, TextField } from 'react-aria-components';
 import { api } from '../../api/app-client';
 import { fieldFailure } from '../../api/submit';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { PASSWORD_RULE } from '../../errors/messages';
+import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordFields';
 import { useApiForm } from '../../hooks/useApiForm';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import css from './profile.module.css';
 
-const styles = classes(css, 'section', 'form', 'field', 'hint', 'fieldError', 'notice');
+const styles = classes(css, 'section', 'form', 'field', 'fieldError', 'notice');
 const controls = classes(controlsCss, 'primary');
 
 const FIELDS = { current: 'body.currentPassword', next: 'body.newPassword' } as const;
@@ -18,7 +18,7 @@ const FIELDS = { current: 'body.currentPassword', next: 'body.newPassword' } as 
 /** Change password (ADR-0018): confirmed, since the user's other sessions end. */
 export function PasswordSection() {
   const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
+  const next = useNewPassword();
   const [confirming, setConfirming] = useState(false);
   const form = useApiForm();
   const [fieldErrors, setFieldErrors] = useState<
@@ -29,6 +29,7 @@ export function PasswordSection() {
   function ask(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     setChanged(false);
+    if (!next.matches()) return;
     form.clearFailure();
     setFieldErrors({});
     setConfirming(true);
@@ -37,7 +38,7 @@ export function PasswordSection() {
   async function change() {
     const outcome = await form.send(() =>
       api.POST('/auth/change-password', {
-        body: { currentPassword: current, newPassword: next },
+        body: { currentPassword: current, newPassword: next.password },
       }),
     );
     if (!outcome) return;
@@ -56,7 +57,7 @@ export function PasswordSection() {
     setConfirming(false);
     setFieldErrors({});
     setCurrent('');
-    setNext('');
+    next.clear();
     setChanged(true);
   }
 
@@ -85,24 +86,14 @@ export function PasswordSection() {
           <Input autoComplete="current-password" />
           <FieldError className={styles.fieldError}>{fieldErrors.current}</FieldError>
         </TextField>
-        <TextField
-          className={styles.field}
-          type="password"
-          value={next}
-          onChange={(value) => {
-            setNext(value);
+        <NewPasswordFields
+          state={next}
+          label="New password"
+          error={fieldErrors.next}
+          onPasswordChange={() => {
             setFieldErrors((errors) => ({ ...errors, next: undefined }));
           }}
-          isInvalid={fieldErrors.next !== undefined}
-          isRequired
-        >
-          <Label>New password</Label>
-          <Input autoComplete="new-password" />
-          <Text slot="description" className={styles.hint}>
-            {PASSWORD_RULE}
-          </Text>
-          <FieldError className={styles.fieldError}>{fieldErrors.next}</FieldError>
-        </TextField>
+        />
         <div>
           <button type="submit" className={controls.primary}>
             Change password

@@ -298,6 +298,11 @@ export function createSessionService(deps: SessionServiceDependencies): SessionS
         failed('locked', user.id);
         throw lockedError(user.lockedUntil, now);
       }
+      // An email-first signup has no password until its link is used: it is told to verify.
+      if (!user.passwordHash && user.status === USER_STATUS.UNVERIFIED) {
+        failed('unverified', user.id);
+        throw new AppError('ACCOUNT_NOT_VERIFIED');
+      }
       if (!user.passwordHash) {
         failed('password_not_set', user.id);
         throw new AppError('PASSWORD_NOT_SET');

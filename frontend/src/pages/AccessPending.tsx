@@ -1,22 +1,23 @@
 import { ACCESS_REQUEST_MESSAGE_MAX_LENGTH, type OwnAccessRequest } from '@po/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type SyntheticEvent } from 'react';
-import { Label, TextArea, TextField } from 'react-aria-components';
 import { Navigate } from 'react-router';
 import { api } from '../api/app-client';
 import { dataOrThrow } from '../api/client';
 import { failureMessage } from '../api/submit';
 import { CURRENT_USER_KEY, useCurrentUser } from '../auth/current-user';
+import { Card } from '../components/Card';
 import { ErrorState } from '../components/ErrorState';
 import { Loading } from '../components/Loading';
 import { failureFrom, problemFrom } from '../errors/problem';
 import { formatDate } from '../format/date';
 import { useApiForm } from '../hooks/useApiForm';
+import { FormField } from '../components/FormField';
 import { classes } from '../styles/classes';
 import controlsCss from '../styles/controls.module.css';
-import css from './account/account.module.css';
+import css from '../components/FormField.module.css';
 
-const styles = classes(css, 'form', 'field', 'notice', 'alert');
+const styles = classes(css, 'form', 'notice', 'alert', 'narrow');
 const controls = classes(controlsCss, 'primary');
 
 const ACCESS_REQUEST_KEY = ['own-access-request'] as const;
@@ -49,7 +50,7 @@ export function AccessPending() {
   if (user && user.roles.length > 0) return <Navigate to="/" replace />;
 
   return (
-    <>
+    <Card className={styles.narrow}>
       <title>Access pending · Purchase Orders</title>
       <h1>Access pending</h1>
       <p>
@@ -69,7 +70,7 @@ export function AccessPending() {
           <MessageForm />
         </>
       )}
-    </>
+    </Card>
   );
 }
 
@@ -106,16 +107,14 @@ function MessageForm() {
 
   return (
     <form className={styles.form} onSubmit={(event) => void send(event)}>
-      <TextField
-        className={styles.field}
+      <FormField
+        label="Message the administrator"
+        rows={4}
         value={message}
         onChange={setMessage}
         maxLength={ACCESS_REQUEST_MESSAGE_MAX_LENGTH}
         isRequired
-      >
-        <Label>Message the administrator</Label>
-        <TextArea rows={4} />
-      </TextField>
+      />
       {failure && (
         <p role="alert" className={styles.alert}>
           {failure}

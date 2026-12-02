@@ -1,7 +1,11 @@
 import { lineNumber } from '@po/contracts';
 import { formatDateTime } from '../../format/date';
+import { classes } from '../../styles/classes';
 import type { Order } from './queries';
 import { lineReceivedText } from './receipt-progress';
+import css from './orders.module.css';
+
+const styles = classes(css, 'section');
 
 type Cancellation = NonNullable<Order['cancellation']>;
 
@@ -17,7 +21,7 @@ export function CancellationSection({
   lines: Order['lines'];
 }) {
   return (
-    <section aria-label="Cancellation">
+    <section aria-label="Cancellation" className={styles.section}>
       <h2>Cancellation</h2>
       <p>
         Cancelled by {cancellation.cancelledBy.name} on {formatDateTime(cancellation.cancelledAt)}

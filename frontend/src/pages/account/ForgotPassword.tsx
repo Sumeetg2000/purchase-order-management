@@ -1,17 +1,18 @@
 import { useState, type SyntheticEvent } from 'react';
-import { Input, Label, TextField } from 'react-aria-components';
 import { Link, useLocation } from 'react-router';
 import { api } from '../../api/app-client';
 import { failureMessage } from '../../api/submit';
 import { LOGIN_PATH } from '../../auth/return-to';
 import { messageForProblem } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
+import { AccountLayout } from '../../components/AccountLayout';
+import { FormField } from '../../components/FormField';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
-import css from './account.module.css';
+import css from '../../components/FormField.module.css';
 import type { ForgotPasswordState } from './forgot-password-link';
 
-const styles = classes(css, 'page', 'form', 'field', 'notice', 'alert');
+const styles = classes(css, 'form', 'notice', 'alert');
 const controls = classes(controlsCss, 'primary');
 
 /**
@@ -32,7 +33,7 @@ export function ForgotPassword() {
   }
 
   return (
-    <div className={styles.page}>
+    <AccountLayout>
       <title>Reset your password · Purchase Orders</title>
       <h1>Reset your password</h1>
       {sentTo ? (
@@ -44,8 +45,8 @@ export function ForgotPassword() {
           <p>
             Enter your account&apos;s email and we&apos;ll send you a link to choose a new password.
           </p>
-          <TextField
-            className={styles.field}
+          <FormField
+            label="Email"
             type="email"
             autoComplete="email"
             value={email}
@@ -54,10 +55,7 @@ export function ForgotPassword() {
               form.clearFailure();
             }}
             isRequired
-          >
-            <Label>Email</Label>
-            <Input />
-          </TextField>
+          />
           {failure && (
             <p role="alert" className={styles.alert}>
               {failure.problem.code === 'ACCOUNT_NOT_FOUND' ? (
@@ -78,6 +76,6 @@ export function ForgotPassword() {
       <p>
         <Link to={LOGIN_PATH}>Back to log in</Link>
       </p>
-    </div>
+    </AccountLayout>
   );
 }

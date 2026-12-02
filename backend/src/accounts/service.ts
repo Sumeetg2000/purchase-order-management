@@ -4,13 +4,15 @@ import {
   USER_STATUS,
   type EmailBody,
   type SignupBody,
+  type TokenBody,
+  type VerificationDetails,
+  type VerifiedEmail,
   type VerifyEmailBody,
 } from '@po/contracts';
 import type { AppPrismaClient } from '../db/client.js';
 import { violatedConstraint } from '../db/errors.js';
 import { revokeUserSessions } from '../auth/repository.js';
-import { countWrongPassword, lockedError } from '../auth/lockout.js';
-import { commonPasswordError, hashPassword, verifyPassword } from '../auth/passwords.js';
+import { commonPasswordError, hashPassword } from '../auth/passwords.js';
 import { writeAudit } from '../audit/write.js';
 import {
   actAs,
@@ -26,15 +28,15 @@ import { logSecurityEvent } from '../observability/security-log.js';
 import type { RateLimiter } from '../rate-limit/service.js';
 import { emailOneTimeLink } from '../tokens/email-link.js';
 import { SYSTEM_ACTOR, userActor } from '../users/actor.js';
-import { consumeToken, type TokenPurpose } from '../tokens/one-time.js';
+import { consumeToken, inspectToken, type TokenPurpose } from '../tokens/one-time.js';
 import {
   activateUser,
   createSignupUser,
-  findLoginUser,
-  lockLoginUser,
+  findProfile,
   lockUser,
   lockUserByEmail,
   setPasswordAfterReset,
+  updateUserName,
   type ProfileUser,
 } from '../users/repository.js';
 
@@ -53,14 +55,21 @@ export interface AccountsService {
    * control the mailbox.
    */
   resetPassword(input: ResetPasswordInput, ctx: RequestContext): Promise<void>;
-  /** Creates an UNVERIFIED account with no role and emails a verification link. */
+  /**
+   * Creates an UNVERIFIED account with no role and no password, and emails a verification
+   * link. Signing up again with an address still unverified only sends a new link.
+   */
   signup(input: SignupBody, ctx: RequestContext): Promise<void>;
   /**
-   * Activates an account from its verification link and the password chosen at signup,
-   * so a squatter's password never opens an account its mailbox owner verified. A wrong
-   * password counts toward the lockout and leaves the link unused. Doesn't log in.
+   * Sets the password chosen from a verification link and activates the account, so only
+   * the mailbox owner ever sets one. Answers the account's email; doesn't log in.
    */
-  verifyEmail(input: VerifyEmailBody, ctx: RequestContext): Promise<void>;
+  verifyEmail(input: VerifyEmailBody, ctx: RequestContext): Promise<VerifiedEmail>;
+  /**
+   * Who a verification link is for, refused as verify would refuse it, without using it:
+   * the page shows the name so a squatter's never sticks.
+   */
+  lookupVerification(input: TokenBody): Promise<VerificationDetails>;
   /** Emails a new verification link to an unverified account; the old one stops working. */
   resendVerification(input: EmailBody, ctx: RequestContext): Promise<void>;
   /**
@@ -68,21 +77,6 @@ export interface AccountsService {
    * working. Nothing else changes until the link is used.
    */
   forgotPassword(input: EmailBody, ctx: RequestContext): Promise<void>;
-}
-
-/**
- * Verify-email refused on the password, thrown inside its transaction so the token stays
- * unused; the wrong guess is counted after the rollback.
- */
-class PasswordRefused extends Error {
-  override readonly name = 'PasswordRefused';
-
-  constructor(
-    readonly userId: string,
-    readonly lockedUntil?: Date,
-  ) {
-    super('verify-email refused on the password');
-  }
 }
 
 interface AccountsServiceDependencies {
@@ -113,31 +107,6 @@ export function createAccountsService(deps: AccountsServiceDependencies): Accoun
     });
   }
 
-  /**
-   * The error for a verification refused on the password: locked, or a wrong password
-   * that counts toward the lockout, like login's.
-   */
-  async function refusedVerification(
-    refused: PasswordRefused,
-    now: Date,
-    ctx: RequestContext,
-  ): Promise<AppError> {
-    const event = { userId: refused.userId, ip: ctx.ip, userAgent: ctx.userAgent };
-    if (refused.lockedUntil) {
-      logSecurityEvent(ctx.logger, 'email_verification_failed', { ...event, reason: 'locked' });
-      return lockedError(refused.lockedUntil, now);
-    }
-    const lockout = await countWrongPassword(deps.transactions, refused.userId, now, ctx);
-    if (lockout) return lockout;
-    logSecurityEvent(ctx.logger, 'email_verification_failed', {
-      ...event,
-      reason: 'wrong_password',
-    });
-    return new AppError('VALIDATION_FAILED', {
-      details: [{ path: 'body.password', code: 'INCORRECT_PASSWORD' }],
-    });
-  }
-
   return {
     signup: async (input, ctx) => {
       const email = input.email.toLowerCase();
@@ -148,20 +117,21 @@ export function createAccountsService(deps: AccountsServiceDependencies): Accoun
       ]);
       const domain = email.slice(email.lastIndexOf('@') + 1);
       if (!deps.signupDomains.includes(domain)) throw new AppError('SIGNUP_DOMAIN_NOT_ALLOWED');
-      const common = commonPasswordError('body.password', input.password);
-      if (common) throw new AppError('VALIDATION_FAILED', { details: [common] });
-      if (await withDatabase(() => findLoginUser(deps.prisma, email))) {
-        throw new AppError('EMAIL_IN_USE');
-      }
-      const passwordHash = await hashPassword(input.password);
-
       const userId = await deps.transactions.run(
         // The system creates the account; then the new user acts for their own audit.
         { actor: SYSTEM_ACTOR, requestId: ctx.requestId, logger: ctx.logger },
         async (tx, hooks) => {
+          // Under the user's lock, like resend: an address still unverified only gets a new
+          // link, so its owner can claim it whoever signed up first (ADR-0017 "Squatting").
+          const existing = await lockUserByEmail(tx, email);
+          if (existing) {
+            if (existing.status !== USER_STATUS.UNVERIFIED) throw new AppError('EMAIL_IN_USE');
+            await emailLink(tx, hooks, 'VERIFY_EMAIL', existing, ctx);
+            return undefined;
+          }
           let user: ProfileUser;
           try {
-            user = await createSignupUser(tx, { name: input.name, email, passwordHash });
+            user = await createSignupUser(tx, { name: input.name, email });
           } catch (error) {
             // Someone else took the email since the lookup above.
             if (violatedConstraint(error) === 'users_email_key') {
@@ -180,56 +150,70 @@ export function createAccountsService(deps: AccountsServiceDependencies): Accoun
           return user.id;
         },
       );
-      logSecurityEvent(ctx.logger, 'signup', { userId, ip: ctx.ip, userAgent: ctx.userAgent });
+      if (userId) {
+        logSecurityEvent(ctx.logger, 'signup', { userId, ip: ctx.ip, userAgent: ctx.userAgent });
+      }
     },
 
     verifyEmail: async (input, ctx) => {
-      const now = deps.clock.now();
-      let userId: string | undefined;
-      try {
-        userId = await deps.transactions.run(
-          { actor: SYSTEM_ACTOR, requestId: ctx.requestId, logger: ctx.logger },
-          async (tx) => {
-            const consumed = await consumeToken(tx, 'VERIFY_EMAIL', input.token);
-            if (!consumed.ok) throw new AppError(consumed.code);
-            const user = await lockLoginUser(tx, consumed.userId);
-            if (!user) throw new Error(`token for a user that does not exist: ${consumed.userId}`);
-            // Each refusal below rolls back, so the link stays unused for the owner's retry.
-            if (user.status === USER_STATUS.DEACTIVATED) throw new AppError('ACCOUNT_DEACTIVATED');
-            if (user.lockedUntil && user.lockedUntil > now) {
-              throw new PasswordRefused(user.id, user.lockedUntil);
-            }
-            if (!user.passwordHash || !(await verifyPassword(user.passwordHash, input.password))) {
-              throw new PasswordRefused(user.id);
-            }
-            // Already active (a reset verified it first): the link has nothing left to do.
-            if (user.status !== USER_STATUS.UNVERIFIED) return undefined;
-            await actAs(
-              tx,
-              userActor({ ...user, userId: user.id }, SELF_ACTING_ROLE),
-              ctx.requestId,
-            );
-            await activateUser(tx, user.id);
+      const common = commonPasswordError('body.newPassword', input.newPassword);
+      const verified = await deps.transactions.run(
+        { actor: SYSTEM_ACTOR, requestId: ctx.requestId, logger: ctx.logger },
+        async (tx) => {
+          const consumed = await consumeToken(tx, 'VERIFY_EMAIL', input.token);
+          if (!consumed.ok) throw new AppError(consumed.code);
+          const user = await lockUser(tx, consumed.userId);
+          if (!user) throw new Error(`token for a user that does not exist: ${consumed.userId}`);
+          // Each refusal below rolls back, so the link stays unused for the owner's retry.
+          if (user.status === USER_STATUS.DEACTIVATED) throw new AppError('ACCOUNT_DEACTIVATED');
+          // Active already (a reset verified it): the link may not replace that password.
+          if (user.status !== USER_STATUS.UNVERIFIED) {
+            throw new AppError('ACCOUNT_ALREADY_VERIFIED');
+          }
+          if (common) throw new AppError('VALIDATION_FAILED', { details: [common] });
+          // Hashed only once the link proved valid, as reset-password does.
+          const passwordHash = await hashPassword(input.newPassword);
+          await actAs(tx, userActor({ ...user, userId: user.id }, SELF_ACTING_ROLE), ctx.requestId);
+          await setPasswordAfterReset(tx, user.id, passwordHash);
+          await activateUser(tx, user.id);
+          // The name the mailbox owner confirmed, not whatever the first signup typed.
+          if (input.name !== user.name) {
+            await updateUserName(tx, user.id, input.name);
             await writeAudit(tx, {
-              action: 'USER_EMAIL_VERIFIED',
+              action: 'USER_PROFILE_UPDATED',
               entityType: 'user',
               entityId: user.id,
-              details: { via: 'link' },
+              details: { before: user.name, after: input.name },
             });
-            return user.id;
-          },
-        );
-      } catch (error) {
-        if (!(error instanceof PasswordRefused)) throw error;
-        throw await refusedVerification(error, now, ctx);
-      }
-      if (userId) {
-        logSecurityEvent(ctx.logger, 'email_verified', {
-          userId,
-          ip: ctx.ip,
-          userAgent: ctx.userAgent,
-        });
-      }
+          }
+          await writeAudit(tx, {
+            action: 'USER_EMAIL_VERIFIED',
+            entityType: 'user',
+            entityId: user.id,
+            details: { via: 'link' },
+          });
+          return { userId: user.id, email: user.email };
+        },
+      );
+      logSecurityEvent(ctx.logger, 'email_verified', {
+        userId: verified.userId,
+        ip: ctx.ip,
+        userAgent: ctx.userAgent,
+      });
+      return { email: verified.email };
+    },
+
+    lookupVerification: async (input) => {
+      const checked = await withDatabase(() =>
+        inspectToken(deps.prisma, 'VERIFY_EMAIL', input.token),
+      );
+      if (!checked.ok) throw new AppError(checked.code);
+      const user = await withDatabase(() => findProfile(deps.prisma, checked.userId));
+      if (!user) throw new Error(`token for a user that does not exist: ${checked.userId}`);
+      // The same refusals, in the same order, as verifyEmail.
+      if (user.status === USER_STATUS.DEACTIVATED) throw new AppError('ACCOUNT_DEACTIVATED');
+      if (user.status !== USER_STATUS.UNVERIFIED) throw new AppError('ACCOUNT_ALREADY_VERIFIED');
+      return { name: user.name, email: user.email };
     },
 
     resendVerification: async (input, ctx) => {

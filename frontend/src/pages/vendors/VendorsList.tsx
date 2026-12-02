@@ -14,10 +14,13 @@ import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import { formatPaymentTerms } from './payment-terms';
 import { useVendorList } from './queries';
-import { VENDOR_FILTER_LABELS, VENDOR_STATUS_LABELS } from './status';
+import { VENDOR_FILTER_LABELS, VENDOR_STATUS_LABELS, VENDOR_STATUS_TONES } from './status';
 import css from './vendors.module.css';
+import tableFrameCss from '../../styles/table.module.css';
+import { StatusBadge } from '../../components/StatusBadge';
 
 const styles = classes(css, 'header', 'filters', 'filter', 'table', 'muted', 'stack');
+const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'primary');
 
 /** The words for "vendor" under a filter: "active vendor", "inactive vendor", "vendor". */
@@ -106,36 +109,42 @@ export function VendorsList() {
       {states.view ?? (
         <>
           {states.notice}
-          <table className={styles.table}>
-            <caption className={styles.muted}>
-              {states.data.total === 1 ? '1 vendor' : `${String(states.data.total)} vendors`}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Contact</th>
-                <th scope="col">Payment terms</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {states.data.items.map((vendor) => (
-                <tr key={vendor.id}>
-                  <td>
-                    <Link to={`/vendors/${vendor.id}`}>{vendor.name}</Link>
-                  </td>
-                  <td>
-                    <span className={styles.stack}>
-                      <span>{vendor.contactName}</span>
-                      <span className={styles.muted}>{vendor.contactEmail}</span>
-                    </span>
-                  </td>
-                  <td>{formatPaymentTerms(vendor.paymentTerms)}</td>
-                  <td>{VENDOR_STATUS_LABELS[vendor.status]}</td>
+          <div className={`${tableFrame.frame} ${tableFrame.cards}`}>
+            <table className={styles.table}>
+              <caption className={styles.muted}>
+                {states.data.total === 1 ? '1 vendor' : `${String(states.data.total)} vendors`}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Contact</th>
+                  <th scope="col">Payment terms</th>
+                  <th scope="col">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {states.data.items.map((vendor) => (
+                  <tr key={vendor.id}>
+                    <td data-cell="title">
+                      <Link to={`/vendors/${vendor.id}`}>{vendor.name}</Link>
+                    </td>
+                    <td data-cell="sub">
+                      <span className={styles.stack}>
+                        <span>{vendor.contactName}</span>
+                        <span className={styles.muted}>{vendor.contactEmail}</span>
+                      </span>
+                    </td>
+                    <td data-label="Payment terms">{formatPaymentTerms(vendor.paymentTerms)}</td>
+                    <td data-cell="status">
+                      <StatusBadge tone={VENDOR_STATUS_TONES[vendor.status]}>
+                        {VENDOR_STATUS_LABELS[vendor.status]}
+                      </StatusBadge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <Pager
             page={states.data.page}
             pageSize={states.data.pageSize}

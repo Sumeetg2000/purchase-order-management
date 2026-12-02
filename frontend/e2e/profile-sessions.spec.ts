@@ -65,6 +65,7 @@ test.describe('[FR-ACC-06] profile and sessions', () => {
     await page.goto('/profile');
     await page.getByLabel('Current password').fill(E2E_PASSWORD);
     await page.getByLabel('New password').fill(NEW_PASSWORD);
+    await page.getByLabel('Confirm password').fill(NEW_PASSWORD);
     await page.getByRole('button', { name: 'Change password' }).click();
     const dialog = page.getByRole('alertdialog', { name: 'Change your password?' });
     await dialog.getByRole('button', { name: 'Change password' }).click();

@@ -67,7 +67,9 @@ describe('[FR-APR-01] the Submit order dialog', () => {
   it('[FR-APR-01] at or below the lowest tier it expects an auto-approval', async () => {
     submitApi(order({ total: '100000.0000' }));
     const { dialog } = await openDialog();
-    expect(dialog).toHaveTextContent('Will be auto-approved');
+    expect(dialog).toHaveTextContent(
+      'Within your approval limit, so it will be approved automatically.',
+    );
   });
 
   it('[FR-APR-01] submits with If-Match and no body, then shows the actual outcome', async () => {

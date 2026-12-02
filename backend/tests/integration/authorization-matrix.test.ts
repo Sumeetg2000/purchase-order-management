@@ -27,6 +27,7 @@ const PINNED_ACCESS: Record<string, Access> = {
   login: 'public',
   signup: 'public',
   verifyEmail: 'public',
+  lookupVerification: 'public',
   resendVerification: 'public',
   forgotPassword: 'public',
   resetPassword: 'public',
@@ -110,6 +111,7 @@ const PUBLIC_OPERATIONS = [
   'getHealth',
   'getReadiness',
   'login',
+  'lookupVerification',
   'resendVerification',
   'resetPassword',
   'signup',
@@ -233,11 +235,11 @@ describe('[SC-005] authorization matrix: every operation × every caller kind', 
         }
       }
     }
-    // Zero cells untested: 49 operations (2 health checks, 22 of slice 1, 7 vendor ones,
+    // Zero cells untested: 50 operations (2 health checks, 22 of slice 1, 7 vendor ones,
     // 6 order ones, 6 of slice 4, cancel of slice 5, 3 receipt ones of slice 6, the report
-    // and its vendor summary of slice 7) × 6 callers.
+    // and its vendor summary of slice 7, the verification lookup of slice 8) × 6 callers.
     expect(cells).toHaveLength(operations.length * Object.keys(CALLERS).length);
-    expect(operations).toHaveLength(49);
+    expect(operations).toHaveLength(50);
   });
 });
 

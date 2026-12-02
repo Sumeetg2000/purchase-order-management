@@ -7,18 +7,23 @@ import {
   toMoney,
   type OrderAuditAction,
 } from '@po/contracts';
-import { useParams } from 'react-router';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { PageHeader } from '../../components/PageHeader';
 import { Pager } from '../../components/Pager';
+import type { BadgeTone } from '../../components/StatusBadge';
+import { Timeline, TimelineItem, timelineText } from '../../components/Timeline';
 import { formatDate, formatDateTime } from '../../format/date';
 import { ACTING_ROLE_LABELS } from '../../format/roles';
 import { useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
+import { OrderHeader, type OrderRequest } from './OrderHeader';
 import { OrderTabs } from './OrderTabs';
 import { useOrder, useOrderTimeline } from './queries';
 import css from './orders.module.css';
 
-const styles = classes(css, 'timeline', 'hint');
+const styles = classes(css, 'section');
 
 const ACTION_LABELS = {
   PO_CREATED: 'Raised',
@@ -32,6 +37,20 @@ const ACTION_LABELS = {
   PO_CANCELLED: 'Cancelled',
   GOODS_RECEIPT_RECORDED: 'Goods received',
 } as const satisfies Record<OrderAuditAction, string>;
+
+/** The dot beside an entry: decisions in their colours, the rest plain. */
+const ACTION_TONES = {
+  PO_CREATED: 'neutral',
+  PO_EDITED: 'neutral',
+  PO_DRAFT_DELETED: 'neutral',
+  PO_SUBMITTED: 'info',
+  PO_AUTO_APPROVED: 'success',
+  APPROVAL_STEP_APPROVED: 'success',
+  APPROVAL_STEP_REJECTED: 'danger',
+  PO_WITHDRAWN: 'warning',
+  PO_CANCELLED: 'danger',
+  GOODS_RECEIPT_RECORDED: 'info',
+} as const satisfies Record<OrderAuditAction, BadgeTone>;
 
 /** An event a newer server records that this app doesn't name yet (x-extensible-enum). */
 function actionLabel(action: string): string {
@@ -87,7 +106,10 @@ export function OrderTimeline() {
     params: { page },
     setPage,
   } = useListParams({});
-  const poNumber = useOrder(id).data?.poNumber;
+  const navigate = useNavigate();
+  const order = useOrder(id);
+  const [notice, setNotice] = useState<string>();
+  const poNumber = order.data?.poNumber;
   const states = useQueryStates(useOrderTimeline(id, page), {
     loadingLabel: 'Loading the timeline',
     isEmpty: (data) => data.items.length === 0,
@@ -97,30 +119,53 @@ export function OrderTimeline() {
   return (
     <>
       <title>{`${poNumber ?? 'Order'} timeline · Purchase Orders`}</title>
-      <h1>{poNumber ?? 'Order timeline'}</h1>
-      <OrderTabs id={id} />
+      {/* The same header as Details: the pills and actions stay put when the tab changes. */}
+      {order.data ? (
+        <OrderHeader
+          order={order.data}
+          onReload={() => {
+            void order.refetch();
+          }}
+          onRecord={() => {
+            const record: OrderRequest = { record: true };
+            void navigate(`/orders/${id}`, { state: record });
+          }}
+          notice={notice}
+          onNotice={setNotice}
+        />
+      ) : (
+        <>
+          <PageHeader title="Order timeline" />
+          <OrderTabs id={id} />
+        </>
+      )}
       {states.view ?? (
         <>
           {states.notice}
-          <ol aria-label="Order timeline" className={styles.timeline}>
-            {states.data.items.map((item) => {
-              const total = totalOf(item);
-              const receipt = receiptOf(item);
-              return (
-                <li key={item.id}>
-                  <h2>{actionLabel(item.action)}</h2>
-                  <p className={styles.hint}>
-                    {actorOf(item)} ·{' '}
-                    <time dateTime={item.occurredAt}>{formatDateTime(item.occurredAt)}</time>
-                  </p>
-                  {total && <p>{total}</p>}
-                  {receipt?.map((text) => (
-                    <p key={text}>{text}</p>
-                  ))}
-                </li>
-              );
-            })}
-          </ol>
+          <div className={styles.section}>
+            <Timeline aria-label="Order timeline">
+              {states.data.items.map((item) => {
+                const total = totalOf(item);
+                const receipt = receiptOf(item);
+                const tone = oneOf(ORDER_AUDIT_ACTIONS, item.action)
+                  ? ACTION_TONES[item.action]
+                  : 'neutral';
+                return (
+                  <TimelineItem key={item.id} tone={tone}>
+                    <h2>{actionLabel(item.action)}</h2>
+                    <p className={timelineText.meta}>
+                      {actorOf(item)} ·{' '}
+                      <time dateTime={item.occurredAt}>{formatDateTime(item.occurredAt)}</time>
+                    </p>
+                    {total && <p>{total}</p>}
+                    {receipt?.map((text) => (
+                      <p key={text}>{text}</p>
+                    ))}
+                  </TimelineItem>
+                );
+              })}
+            </Timeline>
+          </div>
           <Pager
             page={states.data.page}
             pageSize={states.data.pageSize}

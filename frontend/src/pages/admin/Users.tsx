@@ -10,8 +10,8 @@ import { useState } from 'react';
 import { useCurrentUser } from '../../auth/current-user';
 import { Pager } from '../../components/Pager';
 import { SearchField } from '../../components/SearchField';
-import { formatDate } from '../../format/date';
-import { ROLE_LABELS, roleSetLabel, STATUS_LABELS } from '../../format/roles';
+import { formatShortDateTime } from '../../format/date';
+import { ROLE_LABELS, roleSetLabel, STATUS_LABELS, STATUS_TONES } from '../../format/roles';
 import { pickOne, TEXT, useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
@@ -21,8 +21,11 @@ import { AdminTabs } from './AdminTabs';
 import { useUserList } from './queries';
 import { RoleDialog } from './RoleDialog';
 import { ActivationDialog, ResetDialog } from './UserDialogs';
+import tableFrameCss from '../../styles/table.module.css';
+import { StatusBadge } from '../../components/StatusBadge';
 
-const styles = classes(css, 'filters', 'filter', 'table', 'muted', 'actions', 'done');
+const styles = classes(css, 'inlineFilters', 'filter', 'table', 'muted', 'actions', 'done');
+const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'button');
 
 const ROLE_FILTER_LABELS = { ...ROLE_LABELS, NONE: 'No role' } as const;
@@ -67,7 +70,7 @@ export function Users() {
       <form
         role="search"
         aria-label="Filter users"
-        className={styles.filters}
+        className={styles.inlineFilters}
         onSubmit={(event) => {
           event.preventDefault();
         }}
@@ -122,41 +125,55 @@ export function Users() {
       {states.view ?? (
         <>
           {states.notice}
-          <table className={styles.table}>
-            <caption className={styles.muted}>
-              {states.data.total === 1 ? '1 user' : `${String(states.data.total)} users`}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Email</th>
-                <th scope="col">Role</th>
-                <th scope="col">Status</th>
-                <th scope="col">Last login</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {states.data.items.map((user) => (
-                <tr key={user.id}>
-                  <td>{user.name}</td>
-                  <td>{user.email}</td>
-                  <td>{roleSetLabel(user.roles)}</td>
-                  <td>{STATUS_LABELS[user.status]}</td>
-                  <td>{user.lastLoginAt ? formatDate(user.lastLoginAt) : 'Never'}</td>
-                  <td>
-                    {user.id === me?.id ? (
-                      <span className={styles.muted}>You</span>
-                    ) : user.roles.includes(ROLE.ADMIN) ? (
-                      <span className={styles.muted}>Managed by the operator</span>
-                    ) : (
-                      <RowActions user={user} onOpen={setDialog} />
-                    )}
-                  </td>
+          <div className={`${tableFrame.frame} ${tableFrame.cards}`}>
+            <table className={styles.table}>
+              <caption className={styles.muted}>
+                {states.data.total === 1 ? '1 user' : `${String(states.data.total)} users`}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Last login</th>
+                  <th scope="col">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {states.data.items.map((user) => (
+                  <tr key={user.id}>
+                    <td data-cell="title">{user.name}</td>
+                    <td data-cell="sub">{user.email}</td>
+                    <td data-label="Role">{roleSetLabel(user.roles)}</td>
+                    <td data-cell="status">
+                      <StatusBadge tone={STATUS_TONES[user.status]}>
+                        {STATUS_LABELS[user.status]}
+                      </StatusBadge>
+                    </td>
+                    <td data-label="Last login">
+                      {user.lastLoginAt ? (
+                        <time dateTime={user.lastLoginAt}>
+                          {formatShortDateTime(user.lastLoginAt)}
+                        </time>
+                      ) : (
+                        'Never'
+                      )}
+                    </td>
+                    <td>
+                      {user.id === me?.id ? (
+                        <span className={styles.muted}>You</span>
+                      ) : user.roles.includes(ROLE.ADMIN) ? (
+                        <span className={styles.muted}>Managed by the operator</span>
+                      ) : (
+                        <RowActions user={user} onOpen={setDialog} />
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <Pager
             page={states.data.page}
             pageSize={states.data.pageSize}

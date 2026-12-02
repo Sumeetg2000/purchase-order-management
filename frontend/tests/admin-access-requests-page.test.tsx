@@ -63,7 +63,7 @@ describe('[NFR-FE-08] admin Access requests tab', () => {
     expect(within(row).getByText('nia@example.local')).toBeInTheDocument();
     expect(within(row).getByText('<b>Please</b> add me as a buyer')).toBeInTheDocument();
     expect(within(row).getByRole('cell', { name: 'Open' })).toBeInTheDocument();
-    expect(within(row).getByRole('cell', { name: '1 November 2026' })).toBeInTheDocument();
+    expect(within(row).getByRole('cell', { name: '1 Nov 2026, 12:00' })).toBeInTheDocument();
   });
 
   it('[FR-ADM-06] the status filter lives in the URL', async () => {

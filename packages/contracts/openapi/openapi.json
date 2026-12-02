@@ -1302,17 +1302,11 @@
                     "maxLength": 254,
                     "format": "email",
                     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                  },
-                  "password": {
-                    "type": "string",
-                    "minLength": 12,
-                    "maxLength": 128
                   }
                 },
                 "required": [
                   "name",
-                  "email",
-                  "password"
+                  "email"
                 ],
                 "additionalProperties": false
               }
@@ -1474,7 +1468,7 @@
     "/auth/verify-email": {
       "post": {
         "operationId": "verifyEmail",
-        "summary": "Activate an account from its verification link and the signup password; doesn't log in.",
+        "summary": "Choose the password from a verification link, which activates the account; answers its email.",
         "x-access": "public",
         "x-body-limit-bytes": 1048576,
         "requestBody": {
@@ -1488,15 +1482,21 @@
                     "minLength": 1,
                     "maxLength": 128
                   },
-                  "password": {
+                  "name": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 12,
                     "maxLength": 128
                   }
                 },
                 "required": [
                   "token",
-                  "password"
+                  "name",
+                  "newPassword"
                 ],
                 "additionalProperties": false
               }
@@ -1504,11 +1504,18 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "No content",
+          "200": {
+            "description": "OK",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifiedEmail"
+                }
               }
             }
           },
@@ -1570,6 +1577,24 @@
               }
             }
           },
+          "409": {
+            "description": "Problem document with code ACCOUNT_ALREADY_VERIFIED.",
+            "x-error-codes": [
+              "ACCOUNT_ALREADY_VERIFIED"
+            ],
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "413": {
             "description": "Problem document with code PAYLOAD_TOO_LARGE.",
             "x-error-codes": [
@@ -1588,23 +1613,175 @@
               }
             }
           },
-          "423": {
-            "description": "Problem document with code ACCOUNT_LOCKED.",
+          "500": {
+            "description": "Problem document with code INTERNAL_ERROR.",
             "x-error-codes": [
-              "ACCOUNT_LOCKED"
+              "INTERNAL_ERROR"
             ],
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
-              },
-              "Retry-After": {
-                "required": true,
-                "description": "Seconds to wait.",
+              }
+            },
+            "content": {
+              "application/problem+json": {
                 "schema": {
-                  "type": "string",
-                  "pattern": "^[0-9]+$",
-                  "description": "Seconds to wait."
+                  "$ref": "#/components/schemas/Problem"
                 }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem document with code SERVICE_UNAVAILABLE or CONCURRENCY_RETRY_EXHAUSTED.",
+            "x-error-codes": [
+              "SERVICE_UNAVAILABLE",
+              "CONCURRENCY_RETRY_EXHAUSTED"
+            ],
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/auth/verify-email/lookup": {
+      "post": {
+        "operationId": "lookupVerification",
+        "summary": "Answer a verification link's name and email without using it; refuses what verify would.",
+        "x-access": "public",
+        "x-body-limit-bytes": 1048576,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem document with code VALIDATION_FAILED or TOKEN_EXPIRED or TOKEN_USED or TOKEN_SUPERSEDED or INVALID_TOKEN.",
+            "x-error-codes": [
+              "VALIDATION_FAILED",
+              "TOKEN_EXPIRED",
+              "TOKEN_USED",
+              "TOKEN_SUPERSEDED",
+              "INVALID_TOKEN"
+            ],
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem document with code ACCOUNT_DEACTIVATED.",
+            "x-error-codes": [
+              "ACCOUNT_DEACTIVATED"
+            ],
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem document with code CSRF_REJECTED.",
+            "x-error-codes": [
+              "CSRF_REJECTED"
+            ],
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem document with code ACCOUNT_ALREADY_VERIFIED.",
+            "x-error-codes": [
+              "ACCOUNT_ALREADY_VERIFIED"
+            ],
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Problem document with code PAYLOAD_TOO_LARGE.",
+            "x-error-codes": [
+              "PAYLOAD_TOO_LARGE"
+            ],
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
               }
             },
             "content": {
@@ -9737,6 +9914,42 @@
           "email",
           "roles",
           "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "VerifiedEmail": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false
+      },
+      "VerificationDetails": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          }
+        },
+        "required": [
+          "name",
+          "email"
         ],
         "additionalProperties": false
       },

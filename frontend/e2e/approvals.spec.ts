@@ -123,7 +123,11 @@ async function navCount(page: Page): Promise<number> {
 test.describe('[FR-APR-01] submission and approval end to end', () => {
   test('[FR-APR-01] at or below the threshold the order is approved on submit and Edit is gone', async () => {
     const { poNumber } = await createDraft(buyer, '50000');
-    await submit(buyer, poNumber, 'Will be auto-approved');
+    await submit(
+      buyer,
+      poNumber,
+      'Within your approval limit, so it will be approved automatically.',
+    );
     await expect(buyer.getByText('Submitted and approved automatically.')).toBeVisible();
     await expect(buyer.getByText('Approved', { exact: true }).first()).toBeVisible();
     await expect(buyer.getByRole('link', { name: 'Edit' })).toHaveCount(0);
@@ -213,7 +217,11 @@ test.describe('[FR-APR-01] submission and approval end to end', () => {
     await cell(buyer, 'Unit price', 1).fill('75000');
     await buyer.getByRole('button', { name: 'Save changes' }).click();
     await expect(buyer.getByRole('heading', { level: 1, name: poNumber })).toBeVisible();
-    await submit(buyer, poNumber, 'Will be auto-approved');
+    await submit(
+      buyer,
+      poNumber,
+      'Within your approval limit, so it will be approved automatically.',
+    );
     await expect(buyer.getByText('Submitted and approved automatically.')).toBeVisible();
   });
 
@@ -246,7 +254,11 @@ test.describe('[FR-LCK-02] cancelling an approved order end to end', () => {
     const stale = await buyer.context().newPage();
     await stale.goto(`${path}/edit`);
     await expect(cell(stale, 'Description', 1)).toHaveValue('Pallet racking');
-    await submit(buyer, poNumber, 'Will be auto-approved');
+    await submit(
+      buyer,
+      poNumber,
+      'Within your approval limit, so it will be approved automatically.',
+    );
     await expect(buyer.getByText('Submitted and approved automatically.')).toBeVisible();
 
     await approver.goto(path);
@@ -289,7 +301,11 @@ test.describe('[FR-LCK-02] cancelling an approved order end to end', () => {
 
   test('[FR-SOD-01] a Buyer+Approver is not offered Cancel order on their own approved order', async () => {
     const { path, poNumber } = await createDraft(dual, '50000');
-    await submit(dual, poNumber, 'Will be auto-approved');
+    await submit(
+      dual,
+      poNumber,
+      'Within your approval limit, so it will be approved automatically.',
+    );
     await expect(dual.getByText('Submitted and approved automatically.')).toBeVisible();
     await expect(dual.getByRole('button', { name: 'Cancel order', exact: true })).toHaveCount(0);
     // Another Approver is.

@@ -1,4 +1,5 @@
 import type { ActingRole, UserRole, UserStatus } from '@po/contracts';
+import type { BadgeTone } from '../components/StatusBadge';
 
 // Roles and statuses as the screens name them (ADR-0016: Admin shows as "Procurement Admin").
 
@@ -18,6 +19,13 @@ export const STATUS_LABELS: Readonly<Record<UserStatus, string>> = {
   ACTIVE: 'Active',
   UNVERIFIED: 'Unverified',
   DEACTIVATED: 'Deactivated',
+};
+
+/** The status pill's colour; its words always say the status. */
+export const STATUS_TONES: Readonly<Record<UserStatus, BadgeTone>> = {
+  ACTIVE: 'success',
+  UNVERIFIED: 'warning',
+  DEACTIVATED: 'neutral',
 };
 
 /** "Buyer + Approver", or "No role". */

@@ -136,7 +136,10 @@ test.describe('[NFR-FE-07] goods receipt end to end', () => {
   });
 
   test('[FR-RCV-01] the list badges say how much of each order arrived', async () => {
-    partly = await submittedOrder('5000', 'Will be auto-approved');
+    partly = await submittedOrder(
+      '5000',
+      'Within your approval limit, so it will be approved automatically.',
+    );
     await expect(buyer.getByText('Submitted and approved automatically.')).toBeVisible();
     await receive(partly.poNumber, 3);
 

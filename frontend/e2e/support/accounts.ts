@@ -47,6 +47,7 @@ export function createAdmin(): NewAdmin {
 export async function setPassword(page: Page, admin: NewAdmin, password = E2E_PASSWORD) {
   await page.goto(admin.setPasswordPath);
   await page.getByLabel('New password').fill(password);
+  await page.getByLabel('Confirm password').fill(password);
   await page.getByRole('button', { name: 'Set password' }).click();
   await expect(page.getByRole('status')).toContainText('Your password is set.');
 }

@@ -85,7 +85,7 @@ describe('[NFR-FE-08] admin Users list', () => {
     const bea = await rowOf('Bea Buyer');
     expect(within(bea).getByRole('cell', { name: 'Buyer' })).toBeInTheDocument();
     expect(within(bea).getByRole('cell', { name: 'Active' })).toBeInTheDocument();
-    expect(within(bea).getByRole('cell', { name: '2 November 2026' })).toBeInTheDocument();
+    expect(within(bea).getByRole('cell', { name: '2 Nov 2026, 12:00' })).toBeInTheDocument();
     expect(
       within(bea).getByRole('button', { name: 'Change role for Bea Buyer' }),
     ).toBeInTheDocument();

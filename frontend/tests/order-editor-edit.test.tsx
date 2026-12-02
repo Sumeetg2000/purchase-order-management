@@ -77,6 +77,26 @@ describe('[FR-PO-06] edit a draft in the web app', () => {
     });
   });
 
+  it('[NFR-FE-03] shows a stored price to two places and sends it untouched as stored', async () => {
+    const seen = editApi();
+    const { user } = renderApp(EDIT_PATH);
+    const price = await screen.findByLabelText('Unit price, line 1');
+    expect(price).toHaveValue('0.10');
+    expect(await screen.findByLabelText('Unit price, line 2')).toHaveValue('0.0125');
+    // Typing shows exactly what is typed; leaving the field shows it to two places.
+    await user.clear(cell('Unit price', 2));
+    await user.type(cell('Unit price', 2), '2.5');
+    expect(cell('Unit price', 2)).toHaveValue('2.5');
+    await user.click(cell('Description', 1));
+    expect(cell('Unit price', 2)).toHaveValue('2.50');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => {
+      expect(patches(seen)).toHaveLength(1);
+    });
+    const body = (await patches(seen)[0]?.json()) as { lines: { unitPrice: string }[] };
+    expect(body.lines.map((line) => line.unitPrice)).toEqual(['0.1000', '2.5']);
+  });
+
   it('[NFR-FE-09] asks before leaving with unsaved edits, in the app and on unload', async () => {
     editApi();
     const { user, router } = renderApp(EDIT_PATH);

@@ -28,6 +28,18 @@
     `alertdialog` semantics with focus trap and return, and pairs with TanStack Virtual
     for the 500-line editor. Styling uses CSS Modules, so no runtime style injection
     conflicts with the strict CSP.
+  - Look (amended 2026-12-02, slice 8): design tokens in `styles/global.css`; shared
+    pieces `PageHeader`, `Card`, `StatusBadge` (a coloured pill whose words always say the
+    status), `Timeline` and `FormField`; table and page styles in `styles/table.module.css`
+    and `styles/page.module.css`, which the area modules reuse by `composes`. Tables sit in
+    a card that scrolls sideways on its own, with numbers and money right-aligned. Links in
+    tables and navigation have no underline until hover (they keep a heavier weight, so
+    axe's link-in-text-block still passes); links in prose keep it.
+    At 640px and below, the Orders, Approvals, Vendors and Users lists show each row as a
+    card (title and status on top, secondary text and amount below), and editor lines
+    stack. Tables show short dates ("2 Dec 2026, 10:45"); detail pages keep long ones. An
+    order's and a vendor's header (pills and actions) is the same on every tab. Home shows
+    role-aware counts, each a list's own `total` read as a page of one (no count endpoint).
 - **Auth flow**:
   - A `401 ACCESS_TOKEN_EXPIRED` from any request triggers one refresh. No other `401`
     does: a login failure or `UNAUTHENTICATED` is shown or sent to login as it is. The
@@ -158,6 +170,14 @@ Everyone:
 
 ### Screens
 - **Account pages** (public): signup, verify-email, forgot-password and reset-password.
+  - Signup asks for name and work email only. The verification link opens "Choose your
+    password", with the name pre-filled and editable and a refused link said on arrival;
+    setting it confirms the email and logs the user in, landing where login
+    does (Access pending for a new account). *Amended 2026-11-30 (owner decision,
+    ADR-0017).*
+  - Every set-password form (choose, reset or set from a link, change password) has
+    Confirm password, checked on the page ("The passwords don't match."), and one
+    Show passwords / Hide passwords toggle for its new-password fields.
   - Each shows the specific outcome: a confirmation when the email is sent, otherwise the
     message for the API's code (`EMAIL_IN_USE`, `ACCOUNT_NOT_FOUND`,
     `ACCOUNT_ALREADY_VERIFIED`, `ACCOUNT_DEACTIVATED`, `TOKEN_EXPIRED`, `TOKEN_USED`,
@@ -217,7 +237,7 @@ Everyone:
   - 404/403 visibility between buyers and roles
   - `VERSION_CONFLICT` reload prompt inside a dialog
   - logout and logout-all
-  - signup → verification email (via Mailpit) → verify → login → Access pending → send an
+  - signup → verification email (via Mailpit) → choose the password → Access pending → send an
     access request → admin assigns a role from the request → user logs in to the Buyer home
   - an admin dismisses a request with a note, and the user sees it
   - forgot-password → reset email → reset → old sessions logged out

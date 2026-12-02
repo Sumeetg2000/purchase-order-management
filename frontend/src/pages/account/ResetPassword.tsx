@@ -1,18 +1,19 @@
 import type { ErrorCode } from '@po/contracts';
 import { useState, type SyntheticEvent } from 'react';
-import { FieldError, Input, Label, Text, TextField } from 'react-aria-components';
 import { Link } from 'react-router';
 import { useFragmentToken } from '../../auth/fragment-token';
 import { api } from '../../api/app-client';
 import { failureMessage } from '../../api/submit';
-import { messageForProblem, PASSWORD_RULE, sentenceFor } from '../../errors/messages';
+import { messageForProblem, sentenceFor } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
+import { AccountLayout } from '../../components/AccountLayout';
+import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordFields';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
-import css from './account.module.css';
+import css from '../../components/FormField.module.css';
 import { FORGOT_PASSWORD_PATH } from './forgot-password-link';
 
-const styles = classes(css, 'page', 'form', 'field', 'hint', 'fieldError', 'notice', 'alert');
+const styles = classes(css, 'form', 'notice', 'alert');
 const controls = classes(controlsCss, 'primary');
 
 const PASSWORD_PATH = 'body.newPassword';
@@ -33,7 +34,7 @@ function RequestNewLink() {
  */
 export function ResetPassword() {
   const token = useFragmentToken();
-  const [password, setPassword] = useState('');
+  const newPassword = useNewPassword();
   const [done, setDone] = useState(false);
   const form = useApiForm();
   const fieldError = form.fieldError(PASSWORD_PATH);
@@ -42,15 +43,15 @@ export function ResetPassword() {
 
   async function setNewPassword(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token) return;
+    if (!token || !newPassword.matches()) return;
     const outcome = await form.send(() =>
-      api.POST('/auth/reset-password', { body: { token, newPassword: password } }),
+      api.POST('/auth/reset-password', { body: { token, newPassword: newPassword.password } }),
     );
     if (outcome?.ok) setDone(true);
   }
 
   return (
-    <div className={styles.page}>
+    <AccountLayout>
       <title>Set a new password · Purchase Orders</title>
       <h1>Set a new password</h1>
       {done ? (
@@ -63,22 +64,7 @@ export function ResetPassword() {
         </p>
       ) : (
         <form className={styles.form} onSubmit={(event) => void setNewPassword(event)}>
-          <TextField
-            className={styles.field}
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={setPassword}
-            isInvalid={fieldError !== undefined}
-            isRequired
-          >
-            <Label>New password</Label>
-            <Input />
-            <Text slot="description" className={styles.hint}>
-              {PASSWORD_RULE}
-            </Text>
-            <FieldError className={styles.fieldError}>{fieldError}</FieldError>
-          </TextField>
+          <NewPasswordFields state={newPassword} label="New password" error={fieldError} />
           {failure && (
             <p role="alert" className={styles.alert}>
               {NEW_LINK_CODES.includes(failure.problem.code) ? (
@@ -96,6 +82,6 @@ export function ResetPassword() {
           </button>
         </form>
       )}
-    </div>
+    </AccountLayout>
   );
 }

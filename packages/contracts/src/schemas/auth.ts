@@ -57,14 +57,27 @@ export const presentedPassword = z.string().min(1).max(PASSWORD_MAX_LENGTH);
 const oneTimeToken = z.string().min(1).max(TOKEN_INPUT_MAX_LENGTH);
 
 export const loginBody = z.strictObject({ email: emailAddressSchema, password: presentedPassword });
+/** Email-first signup: no password; the link's owner chooses it (ADR-0017 "Squatting"). */
 export const signupBody = z.strictObject({
   name: userName,
   email: emailAddressSchema,
-  password: passwordSchema,
 });
 export const tokenBody = z.strictObject({ token: oneTimeToken });
-/** A verification link, with the password chosen at signup (ADR-0017 "Squatting"). */
-export const verifyEmailBody = z.strictObject({ token: oneTimeToken, password: presentedPassword });
+/**
+ * A verification link, with the name and password its mailbox owner chooses (ADR-0017
+ * "Squatting"): neither is left as whoever signed up first typed it.
+ */
+export const verifyEmailBody = z.strictObject({
+  token: oneTimeToken,
+  name: userName,
+  newPassword: passwordSchema,
+});
+/** Who a verification link is for, so "Choose your password" can show the name to keep or fix. */
+export const verificationDetails = z
+  .object({ name: userName, email: emailAddressSchema })
+  .meta({ id: 'VerificationDetails' });
+/** The verified account's email, so the page can log its owner in. */
+export const verifiedEmail = z.object({ email: emailAddressSchema }).meta({ id: 'VerifiedEmail' });
 export const emailBody = z.strictObject({ email: emailAddressSchema });
 export const resetPasswordBody = z.strictObject({
   token: oneTimeToken,
@@ -82,3 +95,5 @@ export type SignupBody = z.infer<typeof signupBody>;
 export type TokenBody = z.infer<typeof tokenBody>;
 export type VerifyEmailBody = z.infer<typeof verifyEmailBody>;
 export type EmailBody = z.infer<typeof emailBody>;
+export type VerifiedEmail = z.infer<typeof verifiedEmail>;
+export type VerificationDetails = z.infer<typeof verificationDetails>;

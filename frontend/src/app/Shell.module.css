@@ -1,58 +1,166 @@
+/* Off screen, shadow included, until focused: the shadow alone used to peek in at top left. */
 .skip {
   position: absolute;
-  left: 1rem;
-  top: -3rem;
-  padding: 0.5rem 1rem;
+  left: var(--space-4);
+  top: var(--space-4);
+  padding: var(--space-2) var(--space-4);
   background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  transform: translateY(-200%);
   z-index: 200;
 }
 
 .skip:focus {
-  top: 1rem;
+  transform: none;
+  box-shadow: var(--shadow-md);
 }
 
 .header {
-  display: flex;
-  align-items: center;
-  gap: 2rem;
-  padding: 0.75rem 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
 
+/*
+ * Brand, navigation and account on one row; on narrow screens the navigation takes a row
+ * of its own below them and scrolls sideways.
+ */
+.bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'brand nav account';
+  align-items: center;
+  gap: var(--space-5);
+  max-width: var(--width-page);
+  min-height: 3.75rem;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+}
+
 .brand {
-  font-weight: 700;
+  grid-area: brand;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A small square logo drawn in CSS. */
+.mark {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-strong) 100%);
+  box-shadow: inset 0 0 0 0.375rem rgb(255 255 255 / 22%);
 }
 
 .nav {
+  grid-area: nav;
   display: flex;
-  gap: 1rem;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav a:hover {
+  color: var(--color-text);
+  background: var(--color-subtle);
 }
 
 .nav a[aria-current='page'] {
-  font-weight: 600;
+  color: var(--color-accent-strong);
+  background: var(--color-accent-soft);
 }
 
-.main {
-  padding: 1.5rem;
-  outline: none;
-}
-
-.account {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-left: auto;
+.nav a:focus-visible {
+  outline-offset: -2px;
 }
 
 .badge {
   display: inline-block;
-  min-width: 1.5em;
-  margin-left: 0.375rem;
+  min-width: 1.25rem;
+  margin-left: var(--space-2);
   padding: 0 0.375rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-accent);
   color: var(--color-on-accent);
-  font-size: 0.875em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
   text-align: center;
+}
+
+.account {
+  grid-area: account;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.userName {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.main {
+  max-width: var(--width-page);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-7);
+  outline: none;
+}
+
+@media (max-width: 60rem) {
+  .bar {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'brand account'
+      'nav nav';
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-2) var(--space-4) 0;
+  }
+
+  .nav {
+    padding-bottom: var(--space-2);
+  }
+
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+}
+
+@media (max-width: 30rem) {
+  .userName {
+    display: none;
+  }
 }

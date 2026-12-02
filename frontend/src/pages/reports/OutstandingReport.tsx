@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useCurrentUser } from '../../auth/current-user';
 import { Pager } from '../../components/Pager';
-import { formatDate } from '../../format/date';
+import { formatShortDateTime } from '../../format/date';
 import { pickOne, TEXT, useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
 import { classes } from '../../styles/classes';
@@ -24,8 +24,20 @@ import {
   asOfLine,
   openLinesText,
 } from './report-words';
+import tableFrameCss from '../../styles/table.module.css';
 
-const styles = classes(css, 'header', 'filters', 'filter', 'alert', 'lines', 'number', 'hint');
+const styles = classes(
+  css,
+  'header',
+  'inlineFilters',
+  'filter',
+  'alert',
+  'lines',
+  'number',
+  'hint',
+  'tabs',
+);
+const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
 
 /** The filters a link can carry, each checked by the contract's own rule. */
 const LINK_FILTERS = ['vendorId', 'ageBucket'] as const;
@@ -77,7 +89,7 @@ export function OutstandingReport() {
       <form
         role="search"
         aria-label="Filter outstanding orders"
-        className={styles.filters}
+        className={styles.inlineFilters}
         onSubmit={(event) => {
           event.preventDefault();
         }}
@@ -130,7 +142,8 @@ export function OutstandingReport() {
         : (states.view ?? (
             <>
               {states.notice}
-              <table className={styles.lines}>
+              <div className={tableFrame.frame}>
+<table className={styles.lines}>
                 <caption className={styles.hint}>
                   {states.data.total === 1
                     ? '1 outstanding order'
@@ -144,8 +157,12 @@ export function OutstandingReport() {
                     <th scope="col">Approved</th>
                     <th scope="col">Age</th>
                     <th scope="col">Age band</th>
-                    <th scope="col">Open lines</th>
-                    <th scope="col">Outstanding</th>
+                    <th scope="col" className={tableFrame.number}>
+Open lines
+</th>
+                    <th scope="col" className={tableFrame.number}>
+Outstanding
+</th>
                     <th scope="col">Lines</th>
                   </tr>
                 </thead>
@@ -162,6 +179,7 @@ export function OutstandingReport() {
                   ))}
                 </tbody>
               </table>
+</div>
               <Pager
                 page={states.data.page}
                 pageSize={states.data.pageSize}
@@ -199,12 +217,12 @@ function ReportRow({ order, vendorHref }: ReportRowProps) {
           <Link to={`/orders/${order.id}`}>{order.poNumber}</Link>
         </td>
         <td>
-          <Link to={vendorHref}>{order.vendor.name}</Link>
+          <Link to={vendorHref} className={tableFrame.subtleLink}>{order.vendor.name}</Link>
           {order.vendor.status === 'INACTIVE' && ' (inactive)'}
         </td>
         <td>{order.owner.name}</td>
         <td>
-          <time dateTime={order.approvedAt}>{formatDate(order.approvedAt)}</time>
+          <time dateTime={order.approvedAt}>{formatShortDateTime(order.approvedAt)}</time>
         </td>
         <td>{ageText(order.ageDays)}</td>
         <td>{AGE_BUCKET_LABELS[order.ageBucket]}</td>
@@ -249,14 +267,21 @@ function OrderLines({ id, poNumber }: { id: string; poNumber: string }) {
         a.position - b.position,
     );
   return (
-    <table className={styles.lines} aria-label={`Lines of ${poNumber}`}>
+    <div className={tableFrame.frame}>
+<table className={styles.lines} aria-label={`Lines of ${poNumber}`}>
       <thead>
         <tr>
           <th scope="col">Line</th>
           <th scope="col">Description</th>
-          <th scope="col">Ordered</th>
-          <th scope="col">Received</th>
-          <th scope="col">Outstanding</th>
+          <th scope="col" className={tableFrame.number}>
+Ordered
+</th>
+          <th scope="col" className={tableFrame.number}>
+Received
+</th>
+          <th scope="col" className={tableFrame.number}>
+Outstanding
+</th>
         </tr>
       </thead>
       <tbody>
@@ -271,13 +296,14 @@ function OrderLines({ id, poNumber }: { id: string; poNumber: string }) {
         ))}
       </tbody>
     </table>
+</div>
   );
 }
 
 /** The report's two views, as links. */
 export function ReportTabs({ current }: { current: 'orders' | 'vendors' }) {
   return (
-    <nav aria-label="Report views" className={styles.filters}>
+    <nav aria-label="Report views" className={styles.tabs}>
       <Link to="/reports/outstanding" aria-current={current === 'orders' ? 'page' : undefined}>
         Orders
       </Link>
