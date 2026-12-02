@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router';
+import { useEffect, useId, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { api } from '../api/app-client';
 import { useCan } from '../auth/can';
 import { useCurrentUser } from '../auth/current-user';
@@ -17,6 +18,8 @@ const styles = classes(
   'brand',
   'mark',
   'nav',
+  'menuButton',
+  'menuIcon',
   'badge',
   'account',
   'avatar',
@@ -43,6 +46,25 @@ export function Shell() {
   const canListUsers = useCan('listUsers');
   const canApprove = useCan('listApprovalQueue');
 
+  // The narrow-screen menu is open for the page it was opened on: following a link closes it.
+  const location = useLocation();
+  const [openAt, setOpenAt] = useState<string | undefined>();
+  const menuOpen = openAt === location.key;
+  const navId = useId();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpenAt(undefined);
+      menuButton.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
   async function logOut() {
     // Whatever the API answers, this browser is logged out: its cookies are cleared or dead.
     await api.POST('/auth/logout').catch(() => undefined);
@@ -60,7 +82,25 @@ export function Shell() {
             <span className={styles.mark} aria-hidden="true" />
             Purchase Orders
           </span>
-          <nav aria-label="Main" className={styles.nav}>
+          <button
+            ref={menuButton}
+            type="button"
+            className={styles.menuButton}
+            aria-expanded={menuOpen}
+            aria-controls={navId}
+            onClick={() => {
+              setOpenAt(menuOpen ? undefined : location.key);
+            }}
+          >
+            <span className={styles.menuIcon} aria-hidden="true" />
+            Menu
+          </button>
+          <nav
+            id={navId}
+            aria-label="Main"
+            className={styles.nav}
+            {...(menuOpen ? { 'data-open': '' } : {})}
+          >
             <NavLink to="/" end>
               Home
             </NavLink>
