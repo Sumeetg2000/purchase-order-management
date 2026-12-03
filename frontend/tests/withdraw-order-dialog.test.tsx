@@ -111,13 +111,20 @@ describe('[FR-APR-02] the Withdraw dialog', () => {
   });
 
   it('[FR-APR-02] a stale editor told the order waits for approval offers Withdraw', async () => {
+    // The editor opened a draft; it was submitted from another tab before the save.
+    let submitted = false;
     fakeApi({
       'GET /me': () => json(200, OWNER),
-      [`GET /orders/${ORDER_ID}`]: () => json(200, order(), { ETag: '"1"' }),
-      [`PATCH /orders/${ORDER_ID}`]: () =>
-        problem(409, 'ORDER_PENDING_APPROVAL', {
+      [`GET /orders/${ORDER_ID}`]: () =>
+        submitted
+          ? json(200, pendingOrder(), { ETag: '"2"' })
+          : json(200, order(), { ETag: '"1"' }),
+      [`PATCH /orders/${ORDER_ID}`]: () => {
+        submitted = true;
+        return problem(409, 'ORDER_PENDING_APPROVAL', {
           orderState: { status: 'PENDING_APPROVAL', action: 'EDIT' },
-        }),
+        });
+      },
       'GET /vendors': () => json(200, page([vendor()])),
     });
     // jsdom lays nothing out: give the virtual line table a viewport, as a browser would.
@@ -138,10 +145,11 @@ describe('[FR-APR-02] the Withdraw dialog', () => {
       name: 'Discard your unsaved changes?',
     });
     await user.click(within(guard).getByRole('button', { name: 'Discard changes' }));
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`);
-    });
-    expect(router.state.location.state).toEqual({ withdraw: true });
+    // The order page opens its Withdraw dialog (and then forgets the request).
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Withdraw PO-2026-27-000123?' }),
+    ).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`);
   });
 
   it("[FR-APR-02] the editor's Withdraw opens the dialog once: the request is cleared, so a refresh does not reopen it", async () => {
