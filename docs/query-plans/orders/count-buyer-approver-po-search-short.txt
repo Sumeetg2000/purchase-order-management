@@ -1,0 +1,15 @@
+-- SELECT count(*) FROM (SELECT 1 AS one FROM purchase_orders WHERE strpos(po_number, 'X') > 0 AND owner_id = $1::uuid AND status = 'DRAFT' UNION ALL SELECT 1 AS one FROM purchase_orders WHERE strpos(po_number, 'X') > 0 AND status <> 'DRAFT') c
+-- values: ["884e6537-36f8-1205-cc4b-0dadeb0e3de1"]
+
+Finalize Aggregate
+  ->  Gather
+        Workers Planned: 2
+        ->  Partial Aggregate
+              ->  Parallel Append
+                    ->  Subquery Scan on "*SELECT* 1"
+                          ->  Index Only Scan using purchase_orders_owner_draft_po_number_idx on purchase_orders
+                                Index Cond: (owner_id = '884e6537-36f8-1205-cc4b-0dadeb0e3de1'::uuid)
+                                Filter: (strpos(po_number, 'X'::text) > 0)
+                    ->  Subquery Scan on "*SELECT* 2"
+                          ->  Parallel Index Only Scan using purchase_orders_nondraft_po_number_idx on purchase_orders purchase_orders_1
+                                Filter: (strpos(po_number, 'X'::text) > 0)

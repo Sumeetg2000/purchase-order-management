@@ -19,6 +19,8 @@ import {
 } from 'react-aria-components';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '../../api/app-client';
+import { useSectionBack, type Back } from '../../app/navigation-memory';
+import { BackLink } from '../../components/BackLink';
 import type { paths } from '../../api/schema';
 import { failureMessage, fieldFailure, type ApiFailure } from '../../api/submit';
 import { messageFor } from '../../errors/messages';
@@ -161,6 +163,8 @@ function formLevelMessage(failure: ApiFailure): string | undefined {
 }
 
 interface VendorEditorProps {
+  /** The back link above the heading; it goes through the unsaved-changes guard. */
+  back: Back;
   heading: string;
   submitLabel: string;
   initial: Draft;
@@ -179,6 +183,7 @@ interface VendorEditorProps {
  * submit, the unsaved-changes guard. Saves with no dialog.
  */
 function VendorEditor({
+  back,
   heading,
   submitLabel,
   initial,
@@ -265,6 +270,7 @@ function VendorEditor({
   return (
     <>
       <title>{`${heading} · Purchase Orders`}</title>
+      <BackLink {...back} />
       <h1>{heading}</h1>
       <form className={styles.form} onSubmit={(event) => void save(event)}>
         {text('name', 'Vendor name', { maxLength: VENDOR_NAME_MAX, autoComplete: 'off' })}
@@ -323,8 +329,10 @@ interface TextOptions {
 
 /** Add a vendor, Buyers only. */
 export function NewVendor() {
+  const back = useSectionBack('vendors');
   return (
     <VendorEditor
+      back={back}
       heading="Add vendor"
       submitLabel="Add vendor"
       initial={EMPTY}
@@ -350,6 +358,7 @@ export function EditVendor() {
     return (
       <>
         <title>Edit vendor · Purchase Orders</title>
+        <BackLink to={`/vendors/${id}`} label="Vendor" />
         <h1>Edit vendor</h1>
         {states.view}
       </>
@@ -361,6 +370,7 @@ export function EditVendor() {
   return (
     <VendorEditor
       key={current.version}
+      back={{ to: `/vendors/${id}`, label: current.name }}
       heading="Edit vendor"
       submitLabel="Save changes"
       initial={draftOf(current)}

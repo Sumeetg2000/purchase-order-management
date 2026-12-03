@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
+import { expectDialog } from './support/dialogs';
 import { fakeApi, json, ME, problem } from './support/fake-api';
 import { order, ORDER_ID, pendingOrder, pendingRound } from './support/orders';
 import { renderApp } from './support/render-app';
@@ -41,11 +42,18 @@ describe('[FR-APR-02] the Withdraw dialog', () => {
     const { user } = renderApp(`/orders/${ORDER_ID}`);
     await user.click(await screen.findByRole('button', { name: 'Withdraw' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveAccessibleName('Withdraw PO-2026-27-000123?');
-    expect(dialog).toHaveTextContent(
-      'It returns to Draft, and approval starts again when you resubmit.',
-    );
-    expect(within(dialog).getByRole('button', { name: 'Keep it pending' })).toHaveFocus();
+    expectDialog(dialog, {
+      title: 'Withdraw PO-2026-27-000123?',
+      summary: [
+        'Order: PO-2026-27-000123',
+        'Vendor: Acme Supplies (as submitted)',
+        'Total: ₹1,50,000.00',
+      ],
+      says: ['It returns to Draft, and approval starts again when you resubmit.'],
+      confirm: 'Withdraw order',
+      cancel: 'Cancel',
+      danger: false,
+    });
     expect(within(dialog).getByLabelText('Reason')).toBeRequired();
     expect(await axeViolations(document.body)).toEqual([]);
   });
@@ -59,7 +67,7 @@ describe('[FR-APR-02] the Withdraw dialog', () => {
     await user.click(await screen.findByRole('button', { name: 'Withdraw' }));
     const dialog = await screen.findByRole('alertdialog');
     const reason = within(dialog).getByLabelText('Reason');
-    await user.click(within(dialog).getByRole('button', { name: 'Withdraw' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw order' }));
     expect(reason).toBeRequired();
     expect(reason).toBeInvalid();
     expect(reason).toHaveAccessibleDescription('Enter a reason.');
@@ -83,7 +91,7 @@ describe('[FR-APR-02] the Withdraw dialog', () => {
     const dialog = await screen.findByRole('alertdialog');
     const reason = within(dialog).getByLabelText('Reason');
     await user.type(reason, 'x');
-    await user.click(within(dialog).getByRole('button', { name: 'Withdraw' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw order' }));
     await waitFor(() => expect(reason).toHaveAccessibleDescription('Enter a reason.'));
     expect(dialog).not.toHaveTextContent('This is too short.');
   });
@@ -99,7 +107,7 @@ describe('[FR-APR-02] the Withdraw dialog', () => {
     await user.click(await screen.findByRole('button', { name: 'Withdraw' }));
     const dialog = await screen.findByRole('alertdialog');
     await user.type(within(dialog).getByLabelText('Reason'), 'Wrong quantity');
-    await user.click(within(dialog).getByRole('button', { name: 'Withdraw' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw order' }));
     expect(
       await within(notifications()).findByText('PO-2026-27-000123 withdrawn. It is a draft again'),
     ).toBeInTheDocument();

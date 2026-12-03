@@ -10,8 +10,10 @@ import {
 import { Link } from 'react-router';
 import { useCan } from '../../auth/can';
 import { useCurrentUser } from '../../auth/current-user';
+import { DateField } from '../../components/DateField';
 import { Pager } from '../../components/Pager';
 import { SearchField } from '../../components/SearchField';
+import { VendorFilter } from '../../components/VendorFilter';
 import { formatShortDateTime } from '../../format/date';
 import { pickOne, TEXT, useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
@@ -87,7 +89,7 @@ export function OrdersList() {
     filters.createdTo !== undefined &&
     filters.createdFrom > filters.createdTo;
   const refused = badLink || reversed;
-  const rangeError = reversed ? { 'aria-invalid': true, 'aria-describedby': RANGE_ERROR_ID } : {};
+  const rangeError = reversed ? { isInvalid: true, 'aria-describedby': RANGE_ERROR_ID } : {};
   const canCreate = useCan('createOrder');
   const roles = useCurrentUser().data?.roles ?? [];
   const approverOnly = roles.includes('APPROVER') && !roles.includes('BUYER');
@@ -148,7 +150,7 @@ export function OrdersList() {
           </select>
         </label>
         <SearchField
-          label="PO number starts with"
+          label="PO number"
           className={styles.filter}
           value={filters.poNumber}
           maxLength={PO_NUMBER_PREFIX_MAX}
@@ -156,44 +158,39 @@ export function OrdersList() {
             show({ poNumber }, { replace: true });
           }}
         />
-        <label className={styles.filter}>
-          Created from
-          <input
-            type="date"
-            value={filters.createdFrom ?? ''}
-            {...rangeError}
-            onChange={(event) => {
-              show({ createdFrom: event.target.value || undefined });
-            }}
-          />
-        </label>
-        <label className={styles.filter}>
-          Created to
-          <input
-            type="date"
-            value={filters.createdTo ?? ''}
-            {...rangeError}
-            onChange={(event) => {
-              show({ createdTo: event.target.value || undefined });
-            }}
-          />
-        </label>
+        <VendorFilter
+          className={styles.filter}
+          vendorId={
+            filters.vendorId !== undefined &&
+            orderListQuery.shape.vendorId.safeParse(filters.vendorId).success
+              ? filters.vendorId
+              : undefined
+          }
+          onChange={(vendorId) => {
+            show({ vendorId });
+          }}
+        />
+        <DateField
+          label="Created from"
+          className={styles.filter}
+          value={filters.createdFrom}
+          {...rangeError}
+          onChange={(createdFrom) => {
+            show({ createdFrom });
+          }}
+        />
+        <DateField
+          label="Created to"
+          className={styles.filter}
+          value={filters.createdTo}
+          {...rangeError}
+          onChange={(createdTo) => {
+            show({ createdTo });
+          }}
+        />
         {reversed && (
           <p id={RANGE_ERROR_ID} className={styles.fieldError}>
             The start date is after the end date.
-          </p>
-        )}
-        {filters.vendorId && (
-          <p className={styles.hint}>
-            One vendor&apos;s orders.{' '}
-            <button
-              type="button"
-              onClick={() => {
-                show({ vendorId: undefined });
-              }}
-            >
-              Show every vendor
-            </button>
           </p>
         )}
       </form>

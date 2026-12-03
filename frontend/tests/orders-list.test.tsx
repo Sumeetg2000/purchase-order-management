@@ -26,6 +26,7 @@ function listApi(handlers: Record<string, Handler> = {}, roles = ['BUYER']) {
     'GET /me': () => json(200, { ...ME, roles }),
     'GET /orders': () => json(200, page([item()])),
     'GET /vendors': () => json(200, page([vendor()])),
+    [`GET /vendors/${ACME_ID}`]: () => json(200, vendor()),
     ...handlers,
   });
 }
@@ -66,8 +67,13 @@ describe('[FR-PO-01] the orders list', () => {
       page: '2',
     });
     expect(screen.getByLabelText('Status')).toHaveValue('DRAFT');
-    expect(screen.getByLabelText('PO number starts with')).toHaveValue('PO-2026');
-    expect(screen.getByLabelText('Created from')).toHaveValue('2026-04-01');
+    expect(screen.getByLabelText('PO number')).toHaveValue('PO-2026');
+    // Dates read dd/mm/yyyy (en-IN); the URL and the API keep ISO.
+    expect(screen.getByRole('group', { name: 'Created from' })).toHaveTextContent('01/04/2026');
+    expect(screen.getByRole('group', { name: 'Created to' })).toHaveTextContent('30/04/2026');
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Vendor' })).toHaveValue('Acme Supplies');
+    });
     expect(screen.getByText('Sorted by PO number, newest first.')).toBeVisible();
     await router.navigate('/orders?status=APPROVED');
     await waitFor(() => {
@@ -84,7 +90,9 @@ describe('[FR-PO-01] the orders list', () => {
     const { user, router } = renderApp('/orders?page=3');
     await user.selectOptions(await screen.findByLabelText('Status'), 'DRAFT');
     expect(router.state.location.search).toBe('?status=DRAFT');
-    await user.type(screen.getByLabelText('Created to'), '2026-05-31');
+    const createdTo = screen.getByRole('group', { name: 'Created to' });
+    await user.click(within(createdTo).getByRole('spinbutton', { name: /^day/ }));
+    await user.keyboard('31052026');
     await waitFor(() => {
       expect(router.state.location.search).toBe('?status=DRAFT&createdTo=2026-05-31');
     });
@@ -95,7 +103,7 @@ describe('[FR-PO-01] the orders list', () => {
     const { user, router } = renderApp('/orders');
     await screen.findByRole('table');
     const before = listCalls(seen).length;
-    await user.type(screen.getByLabelText('PO number starts with'), 'po-2026-27-00');
+    await user.type(screen.getByLabelText('PO number'), 'po-2026-27-00');
     await waitFor(() => {
       expect(router.state.location.search).toBe('?poNumber=po-2026-27-00');
     });
@@ -111,9 +119,11 @@ describe('[FR-PO-01] the orders list', () => {
     const message = await screen.findByText('The start date is after the end date.');
     expect(message).toBeVisible();
     for (const label of ['Created from', 'Created to']) {
-      const input = screen.getByLabelText(label);
-      expect(input).toHaveAttribute('aria-invalid', 'true');
-      expect(input).toHaveAccessibleDescription('The start date is after the end date.');
+      const group = screen.getByRole('group', { name: label });
+      for (const segment of within(group).getAllByRole('spinbutton')) {
+        expect(segment).toHaveAttribute('aria-invalid', 'true');
+        expect(segment).toHaveAccessibleDescription(/The start date is after the end date\./);
+      }
     }
     expect(screen.queryByText('No orders match')).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();

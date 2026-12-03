@@ -1,0 +1,6 @@
+-- SELECT count(*) AS total FROM users WHERE (strpos(lower(name), lower($1)) > 0 OR strpos(lower(email), lower($2)) > 0)
+-- values: ["zq","zq"]
+
+Aggregate
+  ->  Seq Scan on users
+        Filter: ((strpos(lower(name), 'zq'::text) > 0) OR (strpos(lower(email), 'zq'::text) > 0))

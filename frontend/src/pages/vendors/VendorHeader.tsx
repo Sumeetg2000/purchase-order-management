@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { failureMessage } from '../../api/submit';
+import { useSectionBack } from '../../app/navigation-memory';
 import { useCan } from '../../auth/can';
+import { BackLink } from '../../components/BackLink';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useApiForm } from '../../hooks/useApiForm';
 import { classes } from '../../styles/classes';
@@ -26,6 +28,7 @@ export function VendorHeader({ vendor, onReload }: { vendor: Vendor; onReload: (
   const canReactivate = useCan('reactivateVendor');
   const saved = useVendorSaved();
   const toast = useToast();
+  const back = useSectionBack('vendors');
   const reactivation = useApiForm();
   const [deactivating, setDeactivating] = useState(false);
 
@@ -50,6 +53,7 @@ export function VendorHeader({ vendor, onReload }: { vendor: Vendor; onReload: (
 
   return (
     <>
+      <BackLink {...back} />
       <div className={styles.detailHeader}>
         <h1>{vendor.name}</h1>
         <StatusBadge tone={VENDOR_STATUS_TONES[vendor.status]}>

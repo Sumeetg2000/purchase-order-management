@@ -9,6 +9,7 @@ import { useApprovalCount } from '../pages/approvals/queries';
 import { classes } from '../styles/classes';
 import controlsCss from '../styles/controls.module.css';
 import css from './Shell.module.css';
+import { NavigationMemoryProvider } from './navigation-memory';
 
 const styles = classes(
   css,
@@ -129,7 +130,9 @@ export function Shell() {
         </div>
       </header>
       <main id="main" tabIndex={-1} className={styles.main}>
-        <Outlet />
+        <NavigationMemoryProvider>
+          <Outlet />
+        </NavigationMemoryProvider>
       </main>
     </>
   );

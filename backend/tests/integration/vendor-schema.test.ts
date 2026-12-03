@@ -373,6 +373,10 @@ describe('[FR-VEN-01] vendor list and history indexes (0011, 0012)', () => {
     const admin = await (await database()).client('postgres');
     expect(await indexDef(admin, 'vendors_name_key_key')).toBe('UNIQUE (name_key)');
     expect(await indexDef(admin, 'vendors_status_name_key_idx')).toBe('(status, name_key)');
+    // Migration 0018: the contains search on the name key (ADR-0005, amended 2026-12-03).
+    expect(await indexDef(admin, 'vendors_name_key_trgm_idx')).toBe(
+      'CREATE INDEX vendors_name_key_trgm_idx ON public.vendors USING gin (name_key trgm.gin_trgm_ops)',
+    );
     expect(await indexDef(admin, 'audit_entries_entity_idx')).toBe(
       '(entity_type, entity_id, occurred_at DESC, id DESC)',
     );

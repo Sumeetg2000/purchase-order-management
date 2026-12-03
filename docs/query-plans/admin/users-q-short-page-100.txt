@@ -1,0 +1,6 @@
+-- SELECT id, name, email, roles, status, last_login_at AS "lastLoginAt", created_at AS "createdAt", version FROM users WHERE (strpos(lower(name), lower($1)) > 0 OR strpos(lower(email), lower($2)) > 0) ORDER BY name, id LIMIT $3 OFFSET $4
+-- values: ["zq","zq",20,1980]
+
+Limit
+  ->  Index Scan using users_name_id_idx on users
+        Filter: ((strpos(lower(name), 'zq'::text) > 0) OR (strpos(lower(email), 'zq'::text) > 0))

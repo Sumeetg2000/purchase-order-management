@@ -1,10 +1,11 @@
 import { useState, type SyntheticEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { api } from '../../api/app-client';
 import { failureMessage } from '../../api/submit';
 import { LOGIN_PATH } from '../../auth/return-to';
 import { messageForProblem } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
+import { BackLink } from '../../components/BackLink';
 import { AccountLayout } from '../../components/AccountLayout';
 import { FormField } from '../../components/FormField';
 import { useFailureToast } from '../../components/Toasts';
@@ -50,6 +51,7 @@ export function ForgotPassword() {
   return (
     <AccountLayout>
       <title>Reset your password · Purchase Orders</title>
+      <BackLink to={LOGIN_PATH} label="Back to log in" />
       <h1>Reset your password</h1>
       {sentTo ? (
         <p role="status" className={styles.notice}>
@@ -76,9 +78,6 @@ export function ForgotPassword() {
           </button>
         </form>
       )}
-      <p>
-        <Link to={LOGIN_PATH}>Back to log in</Link>
-      </p>
     </AccountLayout>
   );
 }

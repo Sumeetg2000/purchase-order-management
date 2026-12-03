@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { ORDER_OWNER_INACTIVE_DETAIL } from '@po/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
+import { expectDialog } from './support/dialogs';
 import { fakeApi, json, ME, problem, type Handler } from './support/fake-api';
 import { ORDER_ID, pendingOrder, pendingRound } from './support/orders';
 import { renderApp } from './support/render-app';
@@ -60,17 +61,22 @@ async function openDialog() {
 const notifications = () => screen.getByRole('status', { name: 'Notifications' });
 
 describe('[FR-APR-01] the Approve dialog', () => {
-  it('[NFR-FE-09] names the order, buyer, vendor and total, and what approving means', async () => {
+  it('[NFR-FE-09] names the order, vendor as submitted and total, and what approving means', async () => {
     approveApi(pendingOrder());
     const { dialog } = await openDialog();
-    expect(dialog).toHaveAccessibleName('Approve PO-2026-27-000123?');
-    expect(dialog).toHaveTextContent('Bea Buyer');
-    expect(dialog).toHaveTextContent('Acme Supplies (as submitted)');
-    expect(dialog).toHaveTextContent('₹1,50,000.00');
-    expect(dialog).toHaveTextContent(
-      "The buyer can then receive goods; the order can't be edited.",
-    );
-    expect(within(dialog).getByRole('button', { name: 'Not now' })).toHaveFocus();
+    expectDialog(dialog, {
+      title: 'Approve PO-2026-27-000123?',
+      summary: [
+        'Order: PO-2026-27-000123',
+        'Vendor: Acme Supplies (as submitted)',
+        'Total: ₹1,50,000.00',
+      ],
+      says: ['The buyer can then record deliveries.'],
+      confirm: 'Approve order',
+      cancel: 'Cancel',
+      danger: false,
+    });
+    expect(dialog).not.toHaveTextContent("can't be edited");
     expect(await axeViolations(document.body)).toEqual([]);
   });
 
@@ -78,7 +84,7 @@ describe('[FR-APR-01] the Approve dialog', () => {
     const seen = approveApi(pendingOrder());
     const { user, dialog } = await openDialog();
     const countsBefore = seen.filter((r) => new URL(r.url).pathname.endsWith('/approvals')).length;
-    await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Approve order' }));
     expect(
       await within(notifications()).findByText('PO-2026-27-000123 approved'),
     ).toBeInTheDocument();
@@ -104,7 +110,7 @@ describe('[FR-APR-01] the Approve dialog', () => {
       [APPROVE]: () => problem(409, 'ORDER_OWNER_INACTIVE'),
     });
     const { user, dialog } = await openDialog();
-    await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Approve order' }));
     expect(await within(dialog).findByText(ORDER_OWNER_INACTIVE_DETAIL)).toBeInTheDocument();
     // The dialog offers no other decision: Reject stays on the page.
     expect(within(dialog).queryByRole('button', { name: 'Reject' })).toBeNull();
@@ -120,9 +126,9 @@ describe('[FR-APR-01] the Approve dialog', () => {
       [APPROVE]: () => problem(409, 'ORDER_OWNER_INACTIVE'),
     });
     const { user, dialog } = await openDialog();
-    await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Approve order' }));
     await within(dialog).findByText(ORDER_OWNER_INACTIVE_DETAIL);
-    await user.click(within(dialog).getByRole('button', { name: 'Not now' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(await screen.findByText('Owner can no longer act on this order')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();

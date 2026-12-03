@@ -8,6 +8,8 @@ import {
   type OrderAuditAction,
 } from '@po/contracts';
 import { useNavigate, useParams } from 'react-router';
+import { useOrderBack } from '../../app/navigation-memory';
+import { BackLink } from '../../components/BackLink';
 import { PageHeader } from '../../components/PageHeader';
 import { Pager } from '../../components/Pager';
 import type { BadgeTone } from '../../components/StatusBadge';
@@ -101,6 +103,7 @@ function receiptOf({ action, details }: Item): string[] | undefined {
  */
 export function OrderTimeline() {
   const { id = '' } = useParams();
+  const back = useOrderBack();
   const {
     params: { page },
     setPage,
@@ -131,7 +134,7 @@ export function OrderTimeline() {
         />
       ) : (
         <>
-          <PageHeader title="Order timeline" />
+          <PageHeader back={<BackLink {...back} />} title="Order timeline" />
           <OrderTabs id={id} />
         </>
       )}

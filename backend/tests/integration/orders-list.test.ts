@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { CookieJar } from '../support/accounts.js';
 import { lineBody, ordersHarness, type OrdersHarness } from '../support/orders.js';
 import { plantCancelled, plantSubmitted } from '../support/orders-sql.js';
+import { orderListSql } from '../../src/orders/repository.js';
+
+const PAGE = { offset: 0, limit: 20 };
 
 // Order lists (spec US5; FR-015, FR-016, FR-024; research R7, R11): scoped in the database
 // to what the caller may read, filtered there, paginated newest first (by PO number,
@@ -156,12 +159,12 @@ describe('[FR-PO-01] order list filters', () => {
     }
   });
 
-  it('[FR-PO-01] by PO-number prefix, case-insensitive, sorted by PO number newest first', async () => {
+  it('[FR-PO-01] by PO number, case-insensitive, sorted by PO number newest first', async () => {
     const { h, a } = await setup();
     const fy = a[0]?.poNumber.slice(0, 'PO-2026-27-'.length) ?? '';
     const page = (await list(h, { poNumber: fy.toLowerCase() })).body;
     expect(page.items.map((i) => i.poNumber)).toEqual([a[2], a[1], a[0]].map((o) => o?.poNumber));
-    // Make creation order disagree with PO-number order: the prefix list keeps PO order.
+    // Make creation order disagree with PO-number order: the search keeps PO order.
     await plant(
       h,
       `UPDATE purchase_orders SET created_at = now() + interval '1 hour' WHERE id = $1`,
@@ -174,6 +177,45 @@ describe('[FR-PO-01] order list filters', () => {
     const exact = (await list(h, { poNumber: a[1]?.poNumber ?? '' })).body;
     expect(ids(exact)).toEqual([a[1]?.id]);
     expect((await list(h, { poNumber: 'PO-1999' })).body.total).toBe(0);
+  });
+
+  it('[FR-PO-01] the PO number matches anywhere in it: the sequence, its tail, the year', async () => {
+    const { h, a, b } = await setup();
+    const admin = await h.loggedIn(await h.seedUser({ roles: '{ADMIN}' }));
+    const every = [...a, ...b].map((o) => o.poNumber);
+    const numbers = async (poNumber: string) =>
+      (await list(h, { poNumber }, admin)).body.items.map((i) => i.poNumber);
+    const matching = (text: string) =>
+      every
+        .filter((n) => n.includes(text.toUpperCase()))
+        .sort()
+        .reverse();
+    // PO-2026-27-000004 is found by "4", "000004", "27-000004" and "2026".
+    const target = b[0]?.poNumber ?? '';
+    const sequence = target.slice(-6);
+    expect(await numbers(sequence)).toEqual([target]);
+    expect(await numbers(target.slice(-9))).toEqual([target]);
+    expect(await numbers(target.slice(3, 7))).toEqual([...every].sort().reverse());
+    expect(await numbers(target.slice(-1))).toEqual(matching(target.slice(-1)));
+    expect(await numbers(target.slice(-1))).toContain(target);
+    expect(await numbers(`o-${target.slice(3, 7)}-`)).toEqual(matching('O-2026-'));
+    expect(await numbers(target.toLowerCase())).toEqual([target]);
+    // The search applies within the caller's scope: Buyer A doesn't find Buyer B's order.
+    expect((await list(h, { poNumber: sequence })).body).toMatchObject({ items: [], total: 0 });
+  });
+
+  it('[FR-PO-01] a PO-number search takes no wildcards: refused by the contract and below it', async () => {
+    const { h, a } = await setup();
+    for (const poNumber of ['%', '_', 'PO_2026', '\\']) {
+      expect((await list(h, { poNumber })).res.status, poNumber).toBe(400);
+    }
+    const scope = { kind: 'own', userId: h.buyer.id } as const;
+    const sql = orderListSql(scope, { poNumber: 'PO-2026' }, PAGE);
+    expect(await h.query(sql.page.text, sql.page.values)).toHaveLength(a.length);
+    // Below the contract, anything but letters, digits and hyphens never reaches SQL.
+    for (const poNumber of ['PO_2026', '%', '_', '\\', "PO'", 'po-2026']) {
+      expect(() => orderListSql(scope, { poNumber }, PAGE), poNumber).toThrow(TypeError);
+    }
   });
 
   it('[FR-PO-01] by created date, inclusive calendar days in India, at both day edges', async () => {

@@ -8,6 +8,8 @@ import { failureMessage } from '../../api/submit';
 import { useFragmentToken } from '../../auth/fragment-token';
 import { messageForProblem, sentenceFor, type FailureLike } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
+import { LOGIN_PATH } from '../../auth/return-to';
+import { BackLink } from '../../components/BackLink';
 import { AccountLayout } from '../../components/AccountLayout';
 import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordFields';
 import { useFinishLogin } from '../../auth/finish-login';
@@ -88,6 +90,7 @@ export function VerifyEmail() {
   return (
     <AccountLayout>
       <title>Choose your password · Purchase Orders</title>
+      <BackLink to={LOGIN_PATH} label="Back to log in" />
       <h1>Choose your password</h1>
       {body}
     </AccountLayout>

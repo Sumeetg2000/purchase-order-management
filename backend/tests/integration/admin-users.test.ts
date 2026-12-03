@@ -118,31 +118,46 @@ describe('[FR-ADM-01] admin user list', () => {
     expect(unverified.body).toMatchObject({ items: [{ id: fresh.id }] });
   });
 
-  it('[FR-ADM-01] q is a case-insensitive prefix of the name or the email, never a substring', async () => {
+  it('[FR-ADM-01] q is a case-insensitive match anywhere in the name or the email', async () => {
     const { h, jar } = await asAdmin();
-    const priya = await h.seedUser({ name: 'Priya Shah' });
-    await h.seedUser({ name: 'Anand Priyadarshi' });
+    await h.seedUser({ name: 'Priya Shah', email: 'priya.s@acme.example' });
+    await h.seedUser({ name: 'Anand Priyadarshi', email: 'anand@globex.example' });
+    await h.seedUser({ name: 'Cal Mehta', email: 'cal@acme.example' });
     const names = async (q: string) =>
       (
         (await h.get(`/admin/users?q=${encodeURIComponent(q)}`, jar)).body as {
           items: { name: string }[];
         }
       ).items.map((u) => u.name);
-    expect(await names('pRiY')).toEqual(['Priya Shah']);
-    expect(await names(priya.email.slice(0, 5).toUpperCase())).toEqual(['Priya Shah']);
-    expect(await names('shah')).toEqual([]);
+    expect(await names('pRiY')).toEqual(['Anand Priyadarshi', 'Priya Shah']);
+    expect(await names('Shah')).toEqual(['Priya Shah']);
+    expect(await names('DARSH')).toEqual(['Anand Priyadarshi']);
+    expect(await names('Priya Shah')).toEqual(['Priya Shah']);
+    expect(await names('@ACME.example')).toEqual(['Cal Mehta', 'Priya Shah']);
+    expect(await names('priya.s@acme.example')).toEqual(['Priya Shah']);
+    expect(await names('glob')).toEqual(['Anand Priyadarshi']);
+    // Short queries match too.
+    expect(await names('ht')).toEqual(['Cal Mehta']);
+    expect(await names('zz')).toEqual([]);
   });
 
-  it('[FR-ADM-01] q matches % and _ literally', async () => {
+  it('[FR-ADM-01] q matches %, _ and the escape character literally', async () => {
     const { h, jar } = await asAdmin();
     await h.seedUser({ name: '100% Bea' });
     await h.seedUser({ name: '1000 Cal' });
-    const res = await h.get(`/admin/users?q=${encodeURIComponent('100%')}`, jar);
-    expect((res.body as { items: { name: string }[] }).items.map((u) => u.name)).toEqual([
-      '100% Bea',
-    ]);
-    const underscore = await h.get('/admin/users?q=1_0', jar);
-    expect((underscore.body as { total: number }).total).toBe(0);
+    await h.seedUser({ name: 'Dee A_B' });
+    await h.seedUser({ name: 'Eve Back\\slash' });
+    const names = async (q: string) =>
+      (
+        (await h.get(`/admin/users?q=${encodeURIComponent(q)}`, jar)).body as {
+          items: { name: string }[];
+        }
+      ).items.map((u) => u.name);
+    expect(await names('100%')).toEqual(['100% Bea']);
+    expect(await names('%')).toEqual(['100% Bea']);
+    expect(await names('1_0')).toEqual([]);
+    expect(await names('_')).toEqual(['Dee A_B']);
+    expect(await names('\\')).toEqual(['Eve Back\\slash']);
   });
 
   it('[FR-ADM-01] pages are stable across equal names, and the total counts every match', async () => {

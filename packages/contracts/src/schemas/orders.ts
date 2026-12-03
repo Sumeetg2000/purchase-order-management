@@ -139,7 +139,7 @@ export const orderListQuery = z
     ...pageQueryShape,
     status: z.enum(ORDER_STATUSES).optional(),
     vendorId: z.uuid().optional(),
-    /** A PO-number prefix, case-insensitive: upper-cased before matching. */
+    /** Text anywhere in the PO number, case-insensitive: upper-cased before matching. */
     poNumber: poNumberPrefix.optional(),
     /** Inclusive calendar dates in Asia/Kolkata. */
     createdFrom: z.iso.date().optional(),

@@ -17,17 +17,37 @@ import controlsCss from '../styles/controls.module.css';
 import css from './ConfirmDialog.module.css';
 import { ErrorState } from './ErrorState';
 
-const styles = classes(css, 'overlay', 'modal', 'dialog', 'body', 'reason', 'actions');
+const styles = classes(
+  css,
+  'overlay',
+  'modal',
+  'dialog',
+  'summary',
+  'body',
+  'warning',
+  'reason',
+  'actions',
+);
 const controls = classes(controlsCss, 'button', 'primary', 'danger');
 
+/** One fact in the summary block: what it is, and its value (shown in bold). */
+export interface SummaryItem {
+  label: string;
+  value: ReactNode;
+}
+
 export interface ConfirmDialogProps {
-  /** Names the action and the object: "Cancel order PO-2026-27-000123?" */
+  /** A question naming the action and its subject: "Cancel PO-2026-27-000123?" */
   title: string;
-  /** The consequence in plain words, plus the key facts. */
-  children: ReactNode;
+  /** The subject's key facts, in an inset block above the consequence. */
+  summary?: readonly SummaryItem[];
+  /** The consequence: one short line, unless the action needs a little more. */
+  children?: ReactNode;
+  /** A warning the user must see before confirming, in a warning box. */
+  warning?: ReactNode;
   /** The action, e.g. "Cancel order". Never "OK" or "Yes" (a lint rule checks literals). */
   confirmLabel: string;
-  /** The safe button, which closes the dialog and has the initial focus. */
+  /** The safe button, which closes the dialog and has the initial focus: "Cancel". */
   cancelLabel?: string;
   tone?: 'default' | 'danger';
   /**
@@ -67,6 +87,10 @@ export interface ConfirmDialogProps {
   errorActions?: readonly { label: string; onPress: () => void }[];
 }
 
+/** Whether a slot has something to show: `{cond && <p/>}` gives false when it hasn't. */
+const shown = (node: ReactNode): boolean =>
+  node !== undefined && node !== null && node !== false && node !== '';
+
 /**
  * The one confirmation dialog (ADR-0018, contracts/ui-components.md). Render it to open
  * it; the caller unmounts it on close. Focus starts on the safe button, is trapped inside
@@ -74,9 +98,11 @@ export interface ConfirmDialogProps {
  */
 export function ConfirmDialog({
   title,
+  summary = [],
   children,
+  warning,
   confirmLabel,
-  cancelLabel = 'Go back',
+  cancelLabel = 'Cancel',
   tone = 'default',
   reason,
   confirmDisabled = false,
@@ -88,7 +114,15 @@ export function ConfirmDialog({
   errorFieldText,
   errorActions = [],
 }: ConfirmDialogProps) {
-  const bodyId = useId();
+  const id = useId();
+  const summaryId = `${id}-summary`;
+  const bodyId = `${id}-body`;
+  const warningId = `${id}-warning`;
+  const hasBody = shown(children);
+  const hasWarning = shown(warning);
+  const describedBy = [summary.length > 0 && summaryId, hasBody && bodyId, hasWarning && warningId]
+    .filter(Boolean)
+    .join(' ');
   const [reasonText, setReasonText] = useState('');
   const [pending, setPending] = useState(false);
   // A rejected onConfirm, shown inside the dialog until the next attempt.
@@ -156,11 +190,32 @@ export function ConfirmDialog({
       className={styles.overlay}
     >
       <Modal className={styles.modal}>
-        <Dialog role="alertdialog" aria-describedby={bodyId} className={styles.dialog}>
+        <Dialog
+          role="alertdialog"
+          {...(describedBy ? { 'aria-describedby': describedBy } : {})}
+          className={styles.dialog}
+        >
           <Heading slot="title">{title}</Heading>
-          <div id={bodyId} className={styles.body}>
-            {children}
-          </div>
+          {summary.length > 0 && (
+            <dl id={summaryId} className={styles.summary}>
+              {summary.map((item) => (
+                <div key={item.label}>
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {hasBody && (
+            <div id={bodyId} className={styles.body}>
+              {children}
+            </div>
+          )}
+          {hasWarning && (
+            <div id={warningId} role="note" className={styles.warning}>
+              {warning}
+            </div>
+          )}
           {reason && (
             <TextField
               className={styles.reason}

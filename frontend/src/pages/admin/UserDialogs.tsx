@@ -6,6 +6,7 @@ import { failureFrom } from '../../errors/problem';
 import { useAdminDialogAction } from './dialog-action';
 import { useUserDetail } from './queries';
 import { OpenOrdersNote } from './OpenOrdersNote';
+import { userSummary } from './user-summary';
 
 // Deactivate, reactivate and send a reset (ADR-0018's admin dialogs).
 
@@ -50,6 +51,7 @@ export function ActivationDialog({
     <ConfirmDialog
       title={isActive ? `Reactivate ${user.name}?` : `Deactivate ${user.name}?`}
       confirmLabel={isActive ? 'Reactivate user' : 'Deactivate user'}
+      summary={userSummary(user)}
       tone={isActive ? 'default' : 'danger'}
       confirmDisabled={!current}
       onConfirm={confirm}
@@ -83,6 +85,7 @@ export function ResetDialog({ user, onDone, onClose }: UserDialogProps) {
   return (
     <ConfirmDialog
       title={`Send a password reset to ${user.name}?`}
+      summary={userSummary(user)}
       confirmLabel="Send reset email"
       onConfirm={confirm}
       onClose={onClose}

@@ -18,12 +18,42 @@ const OWNER = { ...ME, id: order().owner.id, roles: ['BUYER'] };
 const APPROVER = { ...ME, id: '0192e4a0-0000-7000-8000-00000000aaaa', roles: ['APPROVER'] };
 
 const DIALOGS = [
-  { name: 'Submit', user: OWNER, shown: order({ total: '150000.0000' }), request: 'POST submit' },
-  { name: 'Approve', user: APPROVER, shown: pendingOrder(), request: 'POST approve' },
-  { name: 'Reject', user: APPROVER, shown: pendingOrder(), request: 'POST reject' },
-  { name: 'Withdraw', user: OWNER, shown: pendingOrder(), request: 'POST withdraw' },
-  { name: 'Delete draft', user: OWNER, shown: order(), request: 'DELETE' },
-  { name: 'Cancel order', user: APPROVER, shown: approvedOrder(), request: 'POST cancel' },
+  {
+    name: 'Submit',
+    confirm: 'Submit order',
+    user: OWNER,
+    shown: order({ total: '150000.0000' }),
+    request: 'POST submit',
+  },
+  {
+    name: 'Approve',
+    confirm: 'Approve order',
+    user: APPROVER,
+    shown: pendingOrder(),
+    request: 'POST approve',
+  },
+  {
+    name: 'Reject',
+    confirm: 'Reject order',
+    user: APPROVER,
+    shown: pendingOrder(),
+    request: 'POST reject',
+  },
+  {
+    name: 'Withdraw',
+    confirm: 'Withdraw order',
+    user: OWNER,
+    shown: pendingOrder(),
+    request: 'POST withdraw',
+  },
+  { name: 'Delete draft', confirm: 'Delete draft', user: OWNER, shown: order(), request: 'DELETE' },
+  {
+    name: 'Cancel order',
+    confirm: 'Cancel order',
+    user: APPROVER,
+    shown: approvedOrder(),
+    request: 'POST cancel',
+  },
 ] as const;
 
 /** The fake API's key for a dialog's request: `POST /orders/:id/submit`, `DELETE /orders/:id`. */
@@ -55,7 +85,7 @@ describe('[NFR-FE-09] Reload order when the order behind a dialog changed', () =
         const box = await screen.findByRole('alertdialog');
         const reason = within(box).queryByLabelText('Reason');
         if (reason) await user.type(reason, 'Not needed any more');
-        await user.click(within(box).getByRole('button', { name: dialog.name }));
+        await user.click(within(box).getByRole('button', { name: dialog.confirm }));
         let reload: HTMLElement;
         if (code === 'VERSION_CONFLICT') {
           await waitFor(() => {

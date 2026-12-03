@@ -1,4 +1,4 @@
-import { lineNumber, type OrderStatus, type ReceiptProgress } from '@po/contracts';
+import { type OrderStatus, type ReceiptProgress } from '@po/contracts';
 
 // The receipt words, in one place (specs/007-goods-receipt/research.md R8, R12,
 // contracts/ui.md): the received summary, the badges, the fully-received warning and the
@@ -51,11 +51,6 @@ export function receiptBadge(status: OrderStatus, progress: ReceiptProgress): st
     return 'Cancelled · partly received';
   }
   return undefined;
-}
-
-/** The receipt dialog's warning for each line the receipt would fully receive. */
-export function fullyReceivedWarning(position: number): string {
-  return `This marks line ${String(lineNumber(position))} as fully received. Receipts can't be changed or undone.`;
 }
 
 /** A user's open orders, as the Admin's dialogs show them. */

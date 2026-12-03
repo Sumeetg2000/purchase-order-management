@@ -4,7 +4,8 @@
   decisions**: one contact person; list defaults to active vendors; the duplicate-name
   `409` names the existing vendor) · amended 2026-11-11 (name key folds case with
   PostgreSQL's builtin collation; the upgrade step below, **owner decision**) · amended
-  2026-11-12 (the upgrade step rewrites only stale keys, **owner decision**)
+  2026-11-12 (the upgrade step rewrites only stale keys, **owner decision**) · amended
+  2026-12-03 (contains search on the name, **owner decision**)
 - **Brief:** §3.1, §3.5 · Q3c, private-orders decision
 - **Principles:** III, IV, VII
 
@@ -37,6 +38,16 @@
   unique) and an optional `contactPhone` (`null` when absent). No address: the brief has
   no use for one. Field limits are in ADR-0007.
 - The vendor list shows active vendors by default; inactive and all are filter choices.
+- *Amended 2026-12-03 (owner decision): contains search.* `GET /vendors?q=` matches text
+  anywhere in the name, not only at its start: `q` is keyed by `vendor_name_key` like the
+  name, so case and spacing don't matter, and `%`, `_` and `\` are taken literally. The
+  order editor's vendor picker reads the same endpoint. A trigram GIN index on `name_key`
+  (`vendors_name_key_trgm_idx`, migration `0018_contains_search`) serves a search of 3 or
+  more characters once the list is large enough for it to pay: at ADR-0012's 2,000 vendors
+  the planner still prefers the name order or the table itself (about 30 pages), which
+  the plan tests accept. A 1–2 character search is matched with `strpos`, walks the name
+  order and filters. `vendors_status_name_key_idx`
+  stays: it gives the list its order. Plan rules: ADR-0012.
 - Deactivate and reactivate are separate actions from editing, each valid only from the
   other state (`409 INVALID_STATE_TRANSITION`). An inactive vendor can still be edited.
   Every change requires `If-Match` (ADR-0006).

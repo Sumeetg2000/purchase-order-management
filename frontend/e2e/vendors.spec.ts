@@ -87,7 +87,7 @@ test.describe('[FR-VEN-01] vendors end to end', () => {
 
     // Buyer B finds it by a prefix, typed in another case.
     await buyerB.goto('/vendors');
-    await buyerB.getByLabel('Name starts with').fill(name.toUpperCase());
+    await buyerB.getByLabel('Name', { exact: true }).fill(name.toUpperCase());
     await expect(buyerB.getByText('1 vendor', { exact: true })).toBeVisible();
     const row = buyerB.getByRole('row').filter({ has: buyerB.getByRole('link', { name }) });
     await expect(row.getByRole('cell', { name: 'Net 30' })).toBeVisible();
@@ -144,7 +144,7 @@ test.describe('[FR-VEN-01] vendors end to end', () => {
     await expect(
       dialog.getByText("Orders using it can't be submitted or approved until it's reactivated."),
     ).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Keep active' })).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
     expect(await axe(buyerA), 'deactivate dialog').toEqual([]);
     await buyerA.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
@@ -185,7 +185,7 @@ test.describe('[FR-VEN-01] vendors end to end', () => {
     const path = await addVendor(buyerA, name);
 
     await approver.goto('/vendors');
-    await approver.getByLabel('Name starts with').fill(name);
+    await approver.getByLabel('Name', { exact: true }).fill(name);
     await expect(approver.getByRole('link', { name })).toBeVisible();
     await expect(approver.getByRole('link', { name: 'Add vendor' })).toHaveCount(0);
     expect(await axe(approver), '/vendors as Approver').toEqual([]);

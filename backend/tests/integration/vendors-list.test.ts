@@ -109,11 +109,40 @@ describe('[FR-VEN-01] vendor list', () => {
     ]);
   });
 
-  it('[FR-VEN-01] % and _ in the prefix are taken literally', async () => {
+  it('[FR-VEN-01] the name matches anywhere in it: the middle, the end, the whole name', async () => {
+    const h = await seeded();
+    expect(names((await list(h, '?q=TRADER')).body)).toEqual(['A_B Traders', 'beta Traders']);
+    expect(names((await list(h, '?q=tools')).body)).toEqual(['acme tools']);
+    expect(names((await list(h, `?q=${encodeURIComponent('  me   SUP')}`)).body)).toEqual([
+      'Acme Supplies',
+    ]);
+    expect(names((await list(h, `?q=${encodeURIComponent('Beta Traders')}`)).body)).toEqual([
+      'beta Traders',
+    ]);
+    // One and two characters match too (no index serves them: research R2, ADR-0005).
+    expect(names((await list(h, '?q=ls')).body)).toEqual(['ABC Metals', 'acme tools']);
+    expect(names((await list(h, '?q=M')).body)).toEqual([
+      'ABC Metals',
+      'Acme Supplies',
+      'acme tools',
+    ]);
+    // Within the status filter: an inactive vendor only with status ALL.
+    expect(names((await list(h, '?q=orn')).body)).toEqual([]);
+    expect(names((await list(h, '?q=orn&status=ALL')).body)).toEqual(['Acorn Ltd']);
+  });
+
+  it('[FR-VEN-01] % and _ in the search are taken literally', async () => {
     const h = await seeded();
     expect(names((await list(h, `?q=${encodeURIComponent('100%')}`)).body)).toEqual(['100% Steel']);
+    expect(names((await list(h, `?q=${encodeURIComponent('%')}`)).body)).toEqual(['100% Steel']);
+    expect(names((await list(h, `?q=${encodeURIComponent('0% s')}`)).body)).toEqual(['100% Steel']);
     expect(names((await list(h, '?q=a_')).body)).toEqual(['A_B Traders']);
+    expect(names((await list(h, '?q=_')).body)).toEqual(['A_B Traders']);
     expect(names((await list(h, `?q=${encodeURIComponent('\\')}`)).body)).toEqual([]);
+    await h.seedVendor({ name: 'Back\\slash Co' });
+    expect(names((await list(h, `?q=${encodeURIComponent('k\\s')}`)).body)).toEqual([
+      'Back\\slash Co',
+    ]);
   });
 
   it('[FR-VEN-01] pages through the list, and a page past the end is empty', async () => {

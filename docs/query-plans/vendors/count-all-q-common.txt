@@ -1,0 +1,6 @@
+-- SELECT count(*) AS total FROM vendors WHERE name_key LIKE '%' || vendor_name_key($1) || '%'
+-- values: ["supplies"]
+
+Aggregate
+  ->  Seq Scan on vendors
+        Filter: (name_key ~~ '%supplies%'::text)

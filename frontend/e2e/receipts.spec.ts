@@ -62,7 +62,7 @@ const cell = (page: Page, label: string, line: number) =>
   page.getByLabel(`${label}, line ${String(line)}`, { exact: true });
 
 /** A submitted one-line order of `ordered` units; returns its path and PO number. */
-async function submittedOrder(unitPrice: string, expected: string) {
+async function submittedOrder(unitPrice: string, expected: string | RegExp) {
   await buyer.goto('/orders/new');
   await buyer.getByRole('combobox', { name: 'Vendor' }).fill('Acme');
   await buyer.getByRole('option', { name: 'Acme Supplies', exact: true }).click();
@@ -76,7 +76,7 @@ async function submittedOrder(unitPrice: string, expected: string) {
   await buyer.getByRole('button', { name: 'Submit', exact: true }).click();
   const dialog = buyer.getByRole('alertdialog', { name: `Submit ${poNumber}?` });
   await expect(dialog.getByText(expected)).toBeVisible();
-  await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Submit order', exact: true }).click();
   return { path: new URL(buyer.url()).pathname, poNumber };
 }
 
@@ -91,9 +91,15 @@ async function receive(poNumber: string, quantity: number, checkAxe = false) {
   await expect(dialog.getByRole('button', { name: 'Record receipt' })).toBeVisible();
   if (checkAxe) expect(await axe(buyer), 'receipt dialog').toEqual([]);
   const text = (await dialog.textContent()) ?? '';
+  // Each line's row: line, receiving, outstanding after (with its "Fully received" pill).
+  const rows = await dialog
+    .locator('tbody tr')
+    .evaluateAll((trs) =>
+      trs.map((tr) => [...tr.querySelectorAll('th, td')].map((cell) => cell.textContent.trim())),
+    );
   await dialog.getByRole('button', { name: 'Record receipt' }).click();
   await expect(successToast(buyer)).toHaveText(/^Receipt recorded on PO-\S+$/);
-  return text;
+  return { text, rows };
 }
 
 /** The status cell of `poNumber`'s row in the Buyer's order list. */
@@ -108,28 +114,31 @@ let full = { path: '', poNumber: '' };
 let partly = { path: '', poNumber: '' };
 
 test.describe('[NFR-FE-07] goods receipt end to end', () => {
-  test('[FR-RCV-01] an approved order received in part, then in full: the warning only on the receipt that completes the line', async () => {
-    full = await submittedOrder('15000', 'Will go to the Approver for approval');
+  test('[FR-RCV-01] an approved order received in part, then in full: Fully received only on the receipt that completes the line', async () => {
+    full = await submittedOrder(
+      '15000',
+      "Goes to approval. You can withdraw it while it's pending.",
+    );
     await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted\. It is waiting for approval$/);
     await approver.goto(full.path);
     await approver.getByRole('button', { name: 'Approve', exact: true }).click();
     await approver
       .getByRole('alertdialog', { name: `Approve ${full.poNumber}?` })
-      .getByRole('button', { name: 'Approve', exact: true })
+      .getByRole('button', { name: 'Approve order', exact: true })
       .click();
     await expect(successToast(approver)).toHaveText(/^PO-\S+ approved$/);
 
     await buyer.goto(full.path);
     const first = await receive(full.poNumber, 4, true);
-    expect(first).toContain('receiving 4, received so far 0, outstanding after 6');
-    expect(first).not.toContain('as fully received');
+    expect(first.rows).toEqual([['1 · Pallet racking', '4', '6']]);
+    expect(first.text).not.toContain('Fully received');
+    expect(first.text).toContain("Receipts can't be changed.");
     await expect(buyer.getByText('Partly received', { exact: true }).first()).toBeVisible();
 
     const second = await receive(full.poNumber, 6);
-    expect(second).toContain('receiving 6, received so far 4, outstanding after 0');
-    expect(second).toContain(
-      "This marks line 1 as fully received. Receipts can't be changed or undone.",
-    );
+    expect(second.rows).toEqual([['1 · Pallet racking', '6', '0 Fully received']]);
+    // Said once, in the footer: no per-line repeat.
+    expect(second.text.match(/can't be changed/g)).toHaveLength(1);
     await expect(buyer.getByText('Fully received', { exact: true }).first()).toBeVisible();
     await expect(buyer.getByRole('button', { name: 'Record receipt', exact: true })).toHaveCount(0);
     await expect(buyer.getByRole('region', { name: 'Receipts' })).toContainText('Received on');
@@ -137,10 +146,7 @@ test.describe('[NFR-FE-07] goods receipt end to end', () => {
   });
 
   test('[FR-RCV-01] the list badges say how much of each order arrived', async () => {
-    partly = await submittedOrder(
-      '5000',
-      'Within your approval limit, so it will be approved automatically.',
-    );
+    partly = await submittedOrder('5000', /^Approved automatically: at or below ₹[\d,]+\.\d{2}\.$/);
     await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted and approved automatically$/);
     await receive(partly.poNumber, 3);
 

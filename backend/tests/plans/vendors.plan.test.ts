@@ -7,6 +7,7 @@ import {
   VENDOR_ENTRY_COUNT,
   hotVendorId,
   literals,
+  searchProblems,
   seedVendorPlanData,
   vendorPlanQueries,
   type PlanQuery,
@@ -38,11 +39,19 @@ const SORTS = new Set(['Sort', 'Incremental Sort']);
  * a Seq Scan and a Sort over more than page plus offset rows, an index scan that throws
  * away more rows than that is a whole-table walk in another form.
  */
-function pageProblems(root: PlanNode, rowsBound: number): string[] {
+function pageProblems(root: PlanNode, rowsBound: number, search = false): string[] {
   return nodes(root).flatMap((node) => {
     const loops = node['Actual Loops'] ?? 1;
     const table = node['Relation Name'];
-    if (node['Node Type'] === 'Seq Scan' && table !== undefined && TABLES.has(table)) {
+    // A contains search may read the 2,000 vendors (about 30 pages) straight through: the
+    // planner's cheapest read when it can't stop at the page (ADR-0012, amended 2026-12-03).
+    const searchOfVendors = search && table === 'vendors';
+    if (
+      node['Node Type'] === 'Seq Scan' &&
+      table !== undefined &&
+      TABLES.has(table) &&
+      !searchOfVendors
+    ) {
       return [`Seq Scan on ${table}`];
     }
     const removed = (node['Rows Removed by Filter'] ?? 0) * loops;
@@ -110,7 +119,11 @@ describe('[FR-VEN-01] vendor query plans at the ADR-0012 sizes', () => {
     const started = performance.now();
     const problems: Record<string, string[]> = {};
     for (const query of queries.filter((q) => q.page)) {
-      const found = pageProblems(await explain(query.sql.text, query.sql.values), query.rowsBound);
+      const plan = await explain(query.sql.text, query.sql.values);
+      const found = [
+        ...pageProblems(plan, query.rowsBound, query.search === true),
+        ...searchProblems(plan, query),
+      ];
       if (found.length > 0) problems[query.name] = found;
     }
     timings.customPlansMs = Math.round(performance.now() - started);
@@ -125,10 +138,11 @@ describe('[FR-VEN-01] vendor query plans at the ADR-0012 sizes', () => {
       for (const query of queries.filter((q) => q.page)) {
         await app.query(`PREPARE plan_check AS ${query.sql.text}`);
         try {
-          const found = pageProblems(
-            await explain(`EXECUTE plan_check(${literals(app, query.sql)})`),
-            query.rowsBound,
-          );
+          const plan = await explain(`EXECUTE plan_check(${literals(app, query.sql)})`);
+          const found = [
+            ...pageProblems(plan, query.rowsBound, query.search === true),
+            ...searchProblems(plan, query),
+          ];
           if (found.length > 0) problems[query.name] = found;
         } finally {
           await app.query('DEALLOCATE plan_check');

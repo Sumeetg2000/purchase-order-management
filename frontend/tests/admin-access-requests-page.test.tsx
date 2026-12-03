@@ -2,6 +2,7 @@ import { API_PATH_PREFIX } from '@po/contracts';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
+import { expectDialog } from './support/dialogs';
 import { fakeApi, json, ME, problem, type Handler } from './support/fake-api';
 import { renderApp } from './support/render-app';
 
@@ -111,6 +112,14 @@ describe('[NFR-FE-08] admin Access requests tab', () => {
     await user.click(await screen.findByRole('button', { name: 'Dismiss request from Nia New' }));
     const dialog = await screen.findByRole('alertdialog', {
       name: 'Dismiss the request from Nia New?',
+    });
+    expectDialog(dialog, {
+      title: 'Dismiss the request from Nia New?',
+      summary: ['Name: Nia New', 'Email: nia@example.local'],
+      says: ["They'll see that their request was dismissed, with your note if you add one."],
+      confirm: 'Dismiss request',
+      cancel: 'Cancel',
+      danger: false,
     });
     await user.type(within(dialog).getByLabelText('Note for Nia New (optional)'), '  Not yet ');
     await user.click(within(dialog).getByRole('button', { name: 'Dismiss request' }));

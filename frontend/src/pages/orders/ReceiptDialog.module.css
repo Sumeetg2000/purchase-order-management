@@ -1,0 +1,39 @@
+/* The receipt dialog's table: each line received and what stays outstanding (ADR-0018). */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-2);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 0;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 0;
+}
+
+.table thead th {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.table tbody th {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.table .number {
+  text-align: right;
+  white-space: nowrap;
+}

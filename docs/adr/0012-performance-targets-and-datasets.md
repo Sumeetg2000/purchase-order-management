@@ -5,7 +5,8 @@
   ADR-0021) · amended 2026-11-06 (audit-entry volume recorded, slice 2 analysis) ·
   amended 2026-11-17 (order status mix and the approver-queue plans, slice 4 plan) · amended 2026-11-20 (1,000 cancelled orders in the status mix, slice 5 plan) · amended 2026-11-24 (a 500-line receipt p95 500 ms; owner decision; slice 6) · amended 2026-11-24 (the
   receipt mix; slice 6 plan, **owner sign-off** 2026-11-24) · amended 2026-11-25 (receipt mix counted in receipt lines; ADR-0011) · amended 2026-11-26 (slice 7 plan, **owner sign-off**: the load test,
-  its recorded run, the vendor summary's group sort)
+  its recorded run, the vendor summary's group sort) · amended 2026-12-03 (contains search:
+  plan rules for searches, **owner decision**)
 - **Brief:** §3.7, §6, §8 · Gaps G5, G13, G14, Q6, Q7
 - **Principles:** VII
 
@@ -33,7 +34,7 @@
   - **Order lists at this mix** (amended 2026-11-18, owner decision): the non-draft
     scopes walk partial indexes on `status <> 'DRAFT'`, and status with vendor has its own
     indexes (slice 4 research R7). Every list and count plan stops at its page; no
-    combined-filter exception is needed.
+    combined-filter exception is needed (searches: "Contains search" below).
   - **Audit entries**: about **2M**, matching the production dataset above (about 100k
     orders × their lifecycle events, plus about 1.5M receipt events and the vendor and user
     events); for vendor history, about 10,000 vendor entries across the 2,000 vendors.
@@ -75,7 +76,8 @@
   - users with no role, pages 1 and 100: filtered out of name order (no index on
     `roles`); page 1 0.5 ms, count 1.3 ms
   - users by name-or-email prefix, pages 1 and 100: filtered out of name order (the `OR`
-    defeats both prefix indexes); page 1 7.5 ms, count 2.5 ms
+    defeats both prefix indexes); page 1 7.5 ms, count 2.5 ms. *Superseded 2026-12-03*:
+    the search is now a contains search (below) and these two are no longer exceptions.
   - users-by-role count: 3.4 ms; active-users count (about 90% of users, a scan beats
     the index): 0.8 ms
   - open and dismissed access requests, page 100: past or at the end of 1,500 and 2,000
@@ -83,6 +85,30 @@
 
   Every other admin list first page and count is at most 1.3 ms. Revisit if an admin list
   grows past 10,000 rows or a first page passes 50 ms.
+- **Contains search** (*amended 2026-12-03, owner decision*): the PO number (order lists
+  and the approval queue), the vendor name and a user's name or email match anywhere in
+  the text (ADR-0005, ADR-0016). No index holds both a list's order and a substring, so a
+  search stops at its page only when most rows match. Migration `0018_contains_search`
+  adds `pg_trgm` (in its own schema `trgm`, which only `po_owner` may use: its functions
+  grant EXECUTE to PUBLIC, which `public` forbids) and GIN trigram indexes (`po_number`, vendor `name_key`, `lower(name)`,
+  `lower(email)`). The plan tests check each search at three kinds of value:
+  - **selective** (3+ characters few rows hold: `27-0012`, 100 orders; `illow`; `wil`):
+    reads its matches through the trigram index and sorts them, bounded by the matches
+    (a list holding a Buyer's own orders, or the queue, may walk those in PO-number order
+    instead, bounded by them); outside a Buyer's own list the order plans must read a
+    trigram index;
+  - **common** (every row holds it: `2026`; `supplies`; `@example`): walks the list order
+    and stops at the page;
+  - **short** (1–2 characters, no trigram: `X`; `zq`): matched with `strpos`, never
+    through the trigram index; it walks the list's own indexes and filters, so a short
+    value that few rows hold reads the whole scope (100,000 orders at most).
+  Vendor and user searches of every kind may read every vendor (2,000) or user (10,000).
+  The PO-number search is an SQL literal (the contract allows only letters, digits and
+  hyphens, rechecked in the repository), so its generic plan is the custom one. Vendor and
+  user searches stay parameters (free text), so their generic plans may differ; the same
+  bounds apply, and a vendor search may read the 2,000 vendors straight through.
+  p95 targets are unchanged (list 150 ms, admin lists 200 ms) and checked by the timing
+  tests at these sizes, the worst short search included.
 - Page 100 (offset about 5,000) is measured and recorded with no target.
 - **Frontend targets** (Playwright, 4× CPU throttling, production build):
   - 500-line editor: keystroke in a cell → next paint p95 ≤ 50 ms; add or remove a line

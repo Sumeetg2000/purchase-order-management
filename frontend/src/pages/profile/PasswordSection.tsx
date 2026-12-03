@@ -2,40 +2,44 @@ import { PASSWORD_MAX_LENGTH } from '@po/contracts';
 import { useState, type SyntheticEvent } from 'react';
 import { FieldError, Input, Label, TextField } from 'react-aria-components';
 import { api } from '../../api/app-client';
-import { fieldFailure } from '../../api/submit';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { failureMessage, fieldFailure } from '../../api/submit';
 import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordFields';
-import { useToast } from '../../components/Toasts';
+import { useFailureToast, useToast } from '../../components/Toasts';
 import { useApiForm } from '../../hooks/useApiForm';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import css from './profile.module.css';
 
-const styles = classes(css, 'section', 'form', 'field', 'fieldError');
+const styles = classes(css, 'section', 'form', 'field', 'fieldError', 'hint');
 const controls = classes(controlsCss, 'primary');
 
 const FIELDS = { current: 'body.currentPassword', next: 'body.newPassword' } as const;
 
-/** Change password (ADR-0018): confirmed, since the user's other sessions end. */
+/**
+ * Change password (ADR-0018): sent with no confirmation dialog; a hint under the form says
+ * the user's other sessions end. A field's error shows at the field; any other failure in
+ * an error toast.
+ */
 export function PasswordSection() {
   const [current, setCurrent] = useState('');
   const next = useNewPassword();
-  const [confirming, setConfirming] = useState(false);
   const form = useApiForm();
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<keyof typeof FIELDS, string | undefined>>
   >({});
   const toast = useToast();
+  const onField =
+    form.failure !== undefined &&
+    (fieldFailure(form.failure, FIELDS.current) !== undefined ||
+      fieldFailure(form.failure, FIELDS.next) !== undefined);
+  useFailureToast(onField ? undefined : form.failure, (shown) => ({
+    message: failureMessage(shown),
+  }));
 
-  function ask(event: SyntheticEvent<HTMLFormElement>) {
+  async function change(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!next.matches()) return;
-    form.clearFailure();
     setFieldErrors({});
-    setConfirming(true);
-  }
-
-  async function change() {
     const outcome = await form.send(() =>
       api.POST('/auth/change-password', {
         body: { currentPassword: current, newPassword: next.password },
@@ -50,11 +54,9 @@ export function PasswordSection() {
       if (errors.current || errors.next) {
         // A field's own error belongs on the form, next to the field.
         setFieldErrors(errors);
-        setConfirming(false);
       }
       return;
     }
-    setConfirming(false);
     setFieldErrors({});
     setCurrent('');
     next.clear();
@@ -64,7 +66,7 @@ export function PasswordSection() {
   return (
     <section className={styles.section} aria-labelledby="profile-password">
       <h2 id="profile-password">Change password</h2>
-      <form className={styles.form} onSubmit={ask}>
+      <form className={styles.form} onSubmit={(event) => void change(event)}>
         <TextField
           className={styles.field}
           type="password"
@@ -90,24 +92,18 @@ export function PasswordSection() {
           }}
         />
         <div>
-          <button type="submit" className={controls.primary}>
+          <button
+            type="submit"
+            className={controls.primary}
+            aria-describedby="profile-password-hint"
+          >
             Change password
           </button>
         </div>
+        <p id="profile-password-hint" className={styles.hint}>
+          Changing it logs out your other sessions.
+        </p>
       </form>
-      {confirming && (
-        <ConfirmDialog
-          title="Change your password?"
-          confirmLabel="Change password"
-          onConfirm={change}
-          onClose={() => {
-            setConfirming(false);
-          }}
-          error={form.failure}
-        >
-          <p>Your other sessions will be logged out.</p>
-        </ConfirmDialog>
-      )}
     </section>
   );
 }

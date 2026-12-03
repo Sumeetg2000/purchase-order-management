@@ -13,7 +13,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import type { PageArgs } from '../lib/pagination.js';
 import type { AppPrismaClient } from '../db/client.js';
 import type { AuditedTransaction } from '../db/transaction.js';
-import { MAX_CODE_POINT } from '../db/prefix-range.js';
+import { poNumberContainsSql } from '../db/contains.js';
 
 // Purchase orders and their lines (data-model.md). Money columns are read as text, so no
 // decimal object or JavaScript number ever holds an amount (ADR-0010); the service turns the
@@ -273,7 +273,7 @@ export type OrderListScope =
 export interface OrderListFilter {
   status?: OrderStatus | undefined;
   vendorId?: string | undefined;
-  /** A PO-number prefix, upper-cased by the contract. */
+  /** Text anywhere in the PO number, upper-cased by the contract. */
   poNumber?: string | undefined;
   /** Inclusive calendar dates (YYYY-MM-DD) in PO_NUMBER_TIME_ZONE. */
   createdFrom?: string | undefined;
@@ -326,9 +326,8 @@ function filterConditions(filter: OrderListFilter): Prisma.Sql[] {
   if (filter.vendorId !== undefined)
     conditions.push(Prisma.sql`vendor_id = ${filter.vendorId}::uuid`);
   if (filter.poNumber !== undefined) {
-    // A range on the "C"-collated column, so the index serves it under a generic plan too.
-    conditions.push(Prisma.sql`po_number >= ${filter.poNumber}
-      AND po_number < ${filter.poNumber} || chr(${MAX_CODE_POINT}::int)`);
+    // Anywhere in the number: the trigram index serves 3 or more characters.
+    conditions.push(poNumberContainsSql(filter.poNumber));
   }
   if (filter.createdFrom !== undefined) {
     conditions.push(

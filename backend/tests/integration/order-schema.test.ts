@@ -377,6 +377,9 @@ describe('[FR-PO-01] migration 0013: order tables', () => {
         '(owner_id, vendor_id, status, created_at DESC, id DESC)',
       purchase_orders_pkey: '(id)',
       purchase_orders_po_number_key: '(po_number)',
+      // Migration 0018: the contains search on the PO number (ADR-0012, amended 2026-12-03).
+      purchase_orders_po_number_trgm_idx:
+        'CREATE INDEX purchase_orders_po_number_trgm_idx ON public.purchase_orders USING gin (po_number trgm.gin_trgm_ops)',
       purchase_orders_status_created_idx: '(status, created_at DESC, id DESC)',
       purchase_orders_vendor_created_idx: '(vendor_id, created_at DESC, id DESC)',
       // Migration 0017: the outstanding report (ADR-0015, amended 2026-11-26).

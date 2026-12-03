@@ -140,8 +140,10 @@ test.describe('[FR-PO-01] draft orders end to end', () => {
     await buyerA.goto(orderPath);
     await buyerA.getByRole('button', { name: 'Delete draft' }).click();
     const dialog = buyerA.getByRole('alertdialog', { name: `Delete draft ${poNumber}?` });
-    await expect(dialog.getByText('This permanently deletes the draft.')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Keep draft' })).toBeFocused();
+    await expect(
+      dialog.getByText('This permanently deletes the draft and its history.'),
+    ).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
     expect(await axe(buyerA), 'delete dialog').toEqual([]);
     await dialog.getByLabel('Reason (optional)').fill('Raised twice');
     await dialog.getByRole('button', { name: 'Delete draft' }).click();

@@ -1,5 +1,6 @@
 import type { ApprovalQueueItem, Page } from '@po/contracts';
 import { describe, expect, it } from 'vitest';
+import { approvalQueueSql } from '../../src/approvals/repository.js';
 import { ordersHarness } from '../support/orders.js';
 
 // The approval queue (FR-014, ADR-0004 S1, research R7): pending orders the caller may
@@ -66,6 +67,30 @@ describe('[FR-OWN-01] the approval queue', () => {
     const byNumber = (await h.listQueue(priya.jar, { poNumber: prefix.toLowerCase() }))
       .body as Queue;
     expect(byNumber.items.map((i) => i.id)).toEqual([b, a]);
+  });
+
+  it('[FR-OWN-01] the PO-number search matches anywhere in it, case-insensitive, and takes no wildcards', async () => {
+    const { h, submit } = await setup();
+    const a = await submit('150000');
+    const b = await submit('150000');
+    const priya = await h.approver();
+    const numberOf = async (id: string) =>
+      ((await h.getOrder(id)).body as { poNumber: string }).poNumber;
+    const [na, nb] = [await numberOf(a), await numberOf(b)];
+    const found = async (poNumber: string) =>
+      ((await h.listQueue(priya.jar, { poNumber })).body as Queue).items.map((i) => i.id);
+    expect(await found(na.slice(-6))).toEqual([a]);
+    expect(await found(nb.slice(-9))).toEqual([b]);
+    expect(await found(na.slice(3, 7))).toEqual([b, a]);
+    expect(await found(na.toLowerCase())).toEqual([a]);
+    expect(await found('PO-1999')).toEqual([]);
+    expect((await h.listQueue(priya.jar, { poNumber: '%' })).status).toBe(400);
+    // Below the contract, anything but letters, digits and hyphens never reaches SQL.
+    for (const poNumber of ['PO_2026', '%', '_', '\\', "PO'"]) {
+      expect(() => approvalQueueSql(priya.id, { poNumber }, { offset: 0, limit: 20 })).toThrow(
+        TypeError,
+      );
+    }
   });
 
   it('[FR-APR-01] marks an order whose owner can no longer act', async () => {

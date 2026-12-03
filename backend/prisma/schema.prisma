@@ -10,8 +10,8 @@ datasource db {
   provider = "postgresql"
 }
 
-// Users (migrations 0002_users and 0007_user_accounts). Never deleted: po_app has no
-// DELETE. The lower(name) and lower(email) prefix indexes are expression indexes, which
+// Users (migrations 0002_users, 0007_user_accounts and 0018_contains_search). Never deleted: po_app has no
+// DELETE. The lower(name) and lower(email) trigram indexes are expression indexes, which
 // Prisma can't express; tests/integration/accounts-schema.test.ts pins them.
 model User {
   id                    String           @id @db.Uuid
@@ -177,6 +177,9 @@ model Vendor {
   orders          PurchaseOrder[]
 
   @@index([status, nameKey], map: "vendors_status_name_key_idx")
+  // Migration 0018: the contains search on the name key (pg_trgm, in schema trgm; Prisma
+  // compares the operator class by its bare name).
+  @@index([nameKey(ops: raw("gin_trgm_ops"))], type: Gin, map: "vendors_name_key_trgm_idx")
   @@map("vendors")
 }
 
@@ -223,6 +226,8 @@ model PurchaseOrder {
   @@index([ownerId, poNumber], map: "purchase_orders_owner_po_number_idx")
   @@index([vendorId, status, createdAt(sort: Desc), id(sort: Desc)], map: "purchase_orders_vendor_status_created_idx")
   @@index([ownerId, vendorId, status, createdAt(sort: Desc), id(sort: Desc)], map: "purchase_orders_owner_vendor_status_created_idx")
+  // Migration 0018: the contains search on the PO number (pg_trgm, in schema trgm).
+  @@index([poNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "purchase_orders_po_number_trgm_idx")
   @@map("purchase_orders")
 }
 

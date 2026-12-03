@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { errorMessages } from '../src/errors/messages';
 import { axeViolations } from './support/axe';
+import { expectDialog } from './support/dialogs';
 import { fakeApi, json, ME, problem, type Handler } from './support/fake-api';
 import { renderApp } from './support/render-app';
 import { ACME_ID, vendor } from './support/vendors';
@@ -73,35 +74,49 @@ describe('[FR-VEN-02] the draft count in the deactivate dialog', () => {
     ).toBeVisible();
   });
 
-  it("[FR-VEN-02] a count that can't be read is said, and doesn't block deactivating", async () => {
-    dialogApi({ 'GET /orders': () => problem(500, 'INTERNAL_ERROR') });
+  it("[FR-VEN-02] a count that can't be read is left out, and doesn't block deactivating", async () => {
+    const seen = dialogApi({ 'GET /orders': () => problem(500, 'INTERNAL_ERROR') });
     const { dialog } = await openDialog();
-    expect(await within(dialog).findByText("Couldn't load your draft count.")).toBeVisible();
+    await waitFor(() => {
+      expect(seen.some((r) => new URL(r.url).pathname.endsWith('/orders'))).toBe(true);
+    });
+    // Let the fake API's answer (it answers at once) and its render settle: the dialog
+    // still says only the consequence.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(dialog).not.toHaveTextContent('draft');
+    expect(dialog).toHaveAccessibleDescription(
+      "Vendor Acme Supplies Orders using it can't be submitted or approved until it's reactivated.",
+    );
     expect(within(dialog).getByRole('button', { name: 'Deactivate vendor' })).toBeEnabled();
   });
 });
 
 describe('[FR-VEN-01] deactivate vendor dialog', () => {
-  it('[FR-VEN-01] names the vendor and the consequence, with focus on "Keep active"', async () => {
+  it('[FR-VEN-01] names the vendor and the consequence, with focus on Cancel', async () => {
     dialogApi();
     const { dialog } = await openDialog();
-    expect(dialog).toHaveAccessibleName('Deactivate Acme Supplies?');
-    expect(dialog).toHaveAccessibleDescription(
-      "Orders using it can't be submitted or approved until it's reactivated.",
-    );
-    expect(within(dialog).getByRole('button', { name: 'Keep active' })).toHaveFocus();
+    expectDialog(dialog, {
+      title: 'Deactivate Acme Supplies?',
+      summary: ['Vendor: Acme Supplies'],
+      says: ["Orders using it can't be submitted or approved until it's reactivated."],
+      confirm: 'Deactivate vendor',
+      cancel: 'Cancel',
+      danger: true,
+    });
     expect(within(dialog).getByRole('button', { name: 'Deactivate vendor' })).toBeEnabled();
     expect(await axeViolations(document.body)).toEqual([]);
   });
 
-  it('[FR-VEN-01] Escape and "Keep active" close it without a request', async () => {
+  it('[FR-VEN-01] Escape and Cancel close it without a request', async () => {
     const seen = dialogApi();
     const { user } = await openDialog();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('alertdialog')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Deactivate' }));
-    await user.click(await screen.findByRole('button', { name: 'Keep active' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(posts(seen)).toEqual([]);
   });
@@ -120,7 +135,7 @@ describe('[FR-VEN-01] deactivate vendor dialog', () => {
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole('button', { name: 'Deactivate vendor' }));
     expect(within(dialog).getByRole('button', { name: /Deactivate vendor/ })).toBeDisabled();
-    expect(within(dialog).getByRole('button', { name: 'Keep active' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled();
 
     finish();
     await waitFor(() => {

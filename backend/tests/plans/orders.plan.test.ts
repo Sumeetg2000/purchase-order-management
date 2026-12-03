@@ -12,7 +12,7 @@ import {
   reportPlanQueries,
   seedOrderPlanData,
 } from './orders-fixture.js';
-import { literals, type PlanQuery } from './vendors-fixture.js';
+import { literals, searchProblems, type PlanQuery } from './vendors-fixture.js';
 
 // Order list and timeline plans at the ADR-0012 sizes (research R7, FR-022): every scope ×
 // every filter reads through its index and stops at the page, both with the values bound
@@ -175,7 +175,8 @@ describe('[NFR-PERF-01] order query plans at the ADR-0012 sizes', () => {
     const started = performance.now();
     const problems: Record<string, string[]> = {};
     for (const query of queries.filter((q) => q.page)) {
-      const found = pageProblems(await explain(query.sql.text, query.sql.values), query.rowsBound);
+      const plan = await explain(query.sql.text, query.sql.values);
+      const found = [...pageProblems(plan, query.rowsBound), ...searchProblems(plan, query)];
       if (found.length > 0) problems[query.name] = found;
     }
     timings.customPlansMs = Math.round(performance.now() - started);
@@ -221,7 +222,7 @@ describe('[NFR-PERF-01] order query plans at the ADR-0012 sizes', () => {
       const found = nodes(plan).flatMap((n) => {
         const table = n['Relation Name'];
         const removed = (n['Rows Removed by Filter'] ?? 0) * (n['Actual Loops'] ?? 1);
-        return table !== undefined && TABLES.has(table) && removed > 0
+        return table !== undefined && TABLES.has(table) && removed > query.rowsBound
           ? [`${n['Node Type']} on ${table} reads ${String(removed)} rows it doesn't count`]
           : [];
       });

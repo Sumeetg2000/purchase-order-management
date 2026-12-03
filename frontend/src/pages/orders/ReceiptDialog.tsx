@@ -6,7 +6,12 @@ import { formatDate } from '../../format/date';
 import { dateBeforeApprovalMessage, messageForOrderAction } from '../../errors/messages';
 import { reloadAction, useDialogAction } from '../../hooks/useDialogAction';
 import { recordReceipt, type Order, type RecordReceiptBody } from './queries';
-import { fullyReceivedWarning } from './receipt-progress';
+import { StatusBadge } from '../../components/StatusBadge';
+import { classes } from '../../styles/classes';
+import { orderSummary } from './order-summary';
+import css from './ReceiptDialog.module.css';
+
+const styles = classes(css, 'table', 'number');
 
 /** One line of the receipt, as the dialog states it. */
 export interface ReceiptLinePlan {
@@ -38,10 +43,10 @@ export interface ReceiptDialogProps {
 }
 
 /**
- * The receipt dialog (ADR-0018, contracts/ui.md): per line what it receives, what was
- * received so far and what stays outstanding, and a warning for each line it completes,
- * since receipts can't be changed. Focus starts on "Go back". One Idempotency-Key per
- * opening, reused on a retry; a double click sends one request.
+ * The receipt dialog (ADR-0018, contracts/ui.md): the order, then a table of each line it
+ * receives and what stays outstanding, with a "Fully received" pill on each line it
+ * completes, and once, that receipts can't be changed. Focus starts on Cancel. One
+ * Idempotency-Key per opening, reused on a retry; a double click sends one request.
  */
 export function ReceiptDialog({
   order,
@@ -56,6 +61,7 @@ export function ReceiptDialog({
   const action = useDialogAction();
   const roles = useCurrentUser().data?.roles ?? [];
   const problem = action.error?.problem;
+  const descriptions = new Map(order.lines.map((line) => [line.id, line.description]));
   // The form passes a new callback each render, and calling it re-renders the form: run
   // this once per problem, with the latest callback, or the two would loop.
   const exceeded = useRef(onExceeded);
@@ -70,8 +76,8 @@ export function ReceiptDialog({
   return (
     <ConfirmDialog
       title={`Record receipt for ${order.poNumber}?`}
+      summary={orderSummary(order)}
       confirmLabel="Record receipt"
-      cancelLabel="Go back"
       onConfirm={() => action.run(() => recordReceipt(order.id, body, idempotencyKey), onRecorded)}
       onClose={onClose}
       error={action.error}
@@ -87,16 +93,39 @@ export function ReceiptDialog({
         onClose,
       })}
     >
-      <ul>
-        {plan.map((line) => (
-          <li key={line.lineId}>
-            Line {lineNumber(line.position)}: receiving {line.quantity}, received so far{' '}
-            {line.receivedSoFar}, outstanding after {line.outstandingAfter}
-            {line.outstandingAfter === 0 && <p>{fullyReceivedWarning(line.position)}</p>}
-          </li>
-        ))}
-      </ul>
-      <p>Received on {formatDate(body.receivedOn)}. Receipts can&apos;t be changed or undone.</p>
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            <th scope="col">Line</th>
+            <th scope="col" className={styles.number}>
+              Receiving
+            </th>
+            <th scope="col" className={styles.number}>
+              Outstanding after
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {plan.map((line) => (
+            <tr key={line.lineId}>
+              <th scope="row">
+                {lineNumber(line.position)} · {descriptions.get(line.lineId)}
+              </th>
+              <td className={styles.number}>{line.quantity}</td>
+              <td className={styles.number}>
+                {line.outstandingAfter}
+                {line.outstandingAfter === 0 && (
+                  <>
+                    {' '}
+                    <StatusBadge tone="success">Fully received</StatusBadge>
+                  </>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>Received on {formatDate(body.receivedOn)}. Receipts can&apos;t be changed.</p>
     </ConfirmDialog>
   );
 }

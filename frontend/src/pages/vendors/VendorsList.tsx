@@ -52,7 +52,7 @@ export function VendorsList() {
     loadingLabel: 'Loading vendors',
     isEmpty: (page) => page.items.length === 0,
     empty: filters.q
-      ? { title: `No ${noun}s match`, description: `No ${noun} name starts with “${filters.q}”.` }
+      ? { title: `No ${noun}s match`, description: `No ${noun} name contains “${filters.q}”.` }
       : {
           title: `No ${noun}s`,
           description:
@@ -97,7 +97,7 @@ export function VendorsList() {
           </select>
         </label>
         <SearchField
-          label="Name starts with"
+          label="Name"
           className={styles.filter}
           value={filters.q}
           maxLength={VENDOR_NAME_MAX}

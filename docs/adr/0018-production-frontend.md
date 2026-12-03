@@ -193,6 +193,38 @@ Everyone:
   your unsaved changes?"]. It uses the router's navigation blocker for in-app navigation,
   and `beforeunload` for reloads and tab closes. The browser shows its own text there.
 
+*Amended 2026-12-03, owner decision: one layout and shorter wording.* Where this and the
+lists above differ, this wins.
+- **Layout**: the title is a question naming the subject ("Submit PO-…?"). Below it, a light
+  inset summary block with the values in bold: an order's PO number, vendor (as submitted,
+  once submitted) and total; a user's name and email; a vendor's name; a session's device
+  and last use. Then one short consequence line, never repeating the summary. A warning
+  sits in a warning box, not plain text. About 440px wide; at 360px, the full width less
+  the gutters.
+- **Buttons**: the primary names the action: "Submit order", "Approve order", "Reject
+  order", "Withdraw order", "Record receipt", "Delete draft", "Deactivate vendor".
+  Destructive actions keep the danger style. The safe button is "Cancel" everywhere,
+  except Cancel order ("Keep order") and unsaved changes ("Keep editing"). The page
+  buttons that open the dialogs keep their labels.
+- **Submit order**: "Approved automatically: at or below ₹<lowest threshold>." or "Goes to
+  approval. You can withdraw it while it's pending."; until the policy is read, or when it
+  can't be, "Approval is decided when you submit." No "expected" wording.
+- **Approve**: "The buyer can then record deliveries."
+- **Delete draft**: "This permanently deletes the draft and its history." (no line count).
+- **Record receipt**: a table (Line · Receiving · Outstanding after) with a "Fully
+  received" pill on each line the receipt completes, and one footer: "Received on <date>.
+  Receipts can't be changed." No per-line warning.
+- **Cancel approved order**: the summary, what was received, then "Cancelling is final. No
+  more goods can be received."
+- **Deactivate vendor**: when the draft count can't be read, its line is left out.
+- **Change role**: the user, old → new, the open-order counts, and the only-Approver
+  warning in the warning box; "Their sessions will end…" only once a different role set
+  is chosen.
+- **Change password**: no dialog. A hint under the form says "Changing it logs out your
+  other sessions."; a field's error shows at the field and any other failure in an error
+  toast.
+- The other dialogs keep their wording in the new layout.
+
 ### Screens
 - **Account pages** (public): signup, verify-email, forgot-password and reset-password.
   - Signup asks for name and work email only. The verification link opens "Choose your
@@ -239,6 +271,14 @@ Everyone:
     `pageSize=1`.
   - Admins see an open access-request count badge on Users (`status=OPEN&pageSize=1`).
   - Both refresh every 60 s, on window focus and after each related action.
+- **Back links** (amended 2026-12-03, owner decision): sub-pages show one shared "← Label"
+  link above the title, small and muted; top-level nav pages have none. An order (both
+  tabs) goes back to the list it was opened from (Orders, Approvals, Outstanding, Home;
+  Orders by default); Edit order to its PO; New order to Orders; vendor pages, Add vendor
+  to Vendors; Edit vendor to the vendor; signup, verify-email, reset-password and
+  forgot-password to log in. A list comes back with the query it was left with (filters,
+  page), remembered by the logged-in layout. An editor's back link goes through the
+  unsaved-changes guard.
 - **All screens**: login, signup, verify-email, forgot-password, reset-password, access
   pending, profile, my orders, order editor, order detail with audit timeline, approver
   queue, vendors, outstanding report, admin audit log, admin users (with access requests).

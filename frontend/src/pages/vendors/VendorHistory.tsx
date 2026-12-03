@@ -1,5 +1,7 @@
 import type { VendorAuditAction, VendorHistoryItem, VendorSnapshot } from '@po/contracts';
 import { useParams } from 'react-router';
+import { useSectionBack } from '../../app/navigation-memory';
+import { BackLink } from '../../components/BackLink';
 import { Pager } from '../../components/Pager';
 import { formatDateTime } from '../../format/date';
 import { ACTING_ROLE_LABELS } from '../../format/roles';
@@ -62,6 +64,7 @@ export function VendorHistory() {
     setPage,
   } = useListParams({});
   const vendor = useVendor(id);
+  const back = useSectionBack('vendors');
   const name = vendor.data?.name;
   const states = useQueryStates(useVendorHistory(id, page), {
     loadingLabel: 'Loading the history',
@@ -82,6 +85,7 @@ export function VendorHistory() {
         />
       ) : (
         <>
+          <BackLink {...back} />
           <h1>Vendor history</h1>
           <VendorTabs id={id} />
         </>
