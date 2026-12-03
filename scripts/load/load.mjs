@@ -177,15 +177,10 @@ async function admin() {
 async function member(adminClient, name, roles) {
   const email = `${name.toLowerCase().replaceAll(' ', '-')}-${randomUUID().slice(0, 6)}@${SIGNUP_DOMAIN}`;
   const secret = password();
-  await new Client().ok(
-    'POST',
-    '/auth/signup',
-    { name, email, password: secret },
-    {},
-    [200, 201, 202, 204],
-  );
+  await new Client().ok('POST', '/auth/signup', { name, email }, {}, [200, 201, 202, 204]);
   const token = await mailToken(email, '/verify-email');
-  await new Client().ok('POST', '/auth/verify-email', { token, password: secret });
+  // Signup takes no password: the link's owner chooses it, and confirms the name (ADR-0017).
+  await new Client().ok('POST', '/auth/verify-email', { token, name, newPassword: secret });
   const users = await adminClient.ok(
     'GET',
     `/admin/users?q=${encodeURIComponent(email)}&pageSize=5`,
