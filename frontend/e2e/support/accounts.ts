@@ -49,7 +49,7 @@ export async function setPassword(page: Page, admin: NewAdmin, password = E2E_PA
   await page.getByLabel('New password').fill(password);
   await page.getByLabel('Confirm password').fill(password);
   await page.getByRole('button', { name: 'Set password' }).click();
-  await expect(page.getByRole('status')).toContainText('Your password is set.');
+  await expect(page.getByText('Your password is set.')).toBeVisible();
 }
 
 export async function logIn(page: Page, email: string, password = E2E_PASSWORD) {

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
@@ -150,7 +150,8 @@ describe('[NFR-FE-08] choose-your-password page', () => {
     });
     const { user } = renderApp(`/verify-email#token=${TOKEN}`);
     await choose(user, PASSWORD);
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    // The page's own outcome, not the toast (whose region is named Notifications).
+    expect(await screen.findByRole('status', { name: '' })).toHaveTextContent(
       'Your email is confirmed and your password is set.',
     );
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
@@ -229,10 +230,14 @@ describe('[NFR-FE-08] choose-your-password page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/^This link has expired\.$/);
     await user.type(screen.getByLabelText('Work email'), EMAIL);
     await user.click(screen.getByRole('button', { name: 'Send a new link' }));
-    expect(await screen.findByText(/We sent a new verification link/)).toHaveTextContent(
-      'We sent a new verification link to ravi@example.local.',
-    );
+    expect(
+      await within(screen.getByRole('status', { name: 'Notifications' })).findByText(
+        'New verification link sent to ravi@example.local',
+      ),
+    ).toBeInTheDocument();
     expect(await seen[1]?.json()).toEqual({ email: EMAIL });
+    // The form stays, emptied, for another address.
+    expect(screen.getByLabelText('Work email')).toHaveValue('');
   });
 
   it('[NFR-FE-08] without a token in the link, says the link is invalid', async () => {

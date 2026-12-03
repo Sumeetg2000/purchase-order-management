@@ -1,5 +1,6 @@
 import { expect, test } from './support/test';
 import { adminPage, askForAccess, chooseRadio, logInAs, signUpAndVerify } from './support/signup';
+import { successToast, alertToast } from './support/toasts';
 
 // Spec US2's and US3's independent tests (SC-001, SC-002): a new employee signs up,
 // verifies from the email, logs in to Access pending and asks for access; an admin assigns
@@ -25,14 +26,14 @@ test.describe('[FR-ACC-01] signup to Buyer', () => {
     await expect(dialog.getByText('This also resolves their access request.')).toBeVisible();
     await chooseRadio(dialog, 'Buyer');
     await dialog.getByRole('button', { name: 'Change role' }).click();
-    await expect(admin.getByRole('status')).toContainText(`${user.name}'s role is now Buyer.`);
+    await expect(successToast(admin)).toHaveText(`${user.name}'s role is now Buyer`);
 
     // The employee's session ended with the role change: their next request says why.
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Log in' })).toBeVisible();
-    await expect(page.getByRole('status')).toContainText(
-      'You were logged out because your roles were changed.',
-    );
+    await expect(
+      alertToast(page, 'You were logged out because your roles were changed.'),
+    ).toBeVisible();
     await logInAs(page, user.email, 'Welcome');
     await expect(page).toHaveURL(/\/$/);
   });

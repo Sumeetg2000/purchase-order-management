@@ -20,7 +20,9 @@ export interface ApproveDialogProps {
  * (contracts/ui.md); the dialog itself offers no other decision.
  */
 export function ApproveDialog({ order, onClose, onReload, onApproved }: ApproveDialogProps) {
-  const action = useDialogAction();
+  const action = useDialogAction({
+    conflict: { close: onClose, reload: onReload, label: 'Reload order' },
+  });
   const close = () => {
     if (action.error?.problem.code === ('ORDER_OWNER_INACTIVE' satisfies ErrorCode)) onReload();
     onClose();

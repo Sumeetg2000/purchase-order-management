@@ -29,7 +29,8 @@ describe('[NFR-FE-08] signup page', () => {
     const seen = fakeApi({ 'POST /auth/signup': () => new Response(null, { status: 202 }) });
     const { user } = renderApp('/signup');
     await fill(user);
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    // The page's own outcome, not the toast (whose region is named Notifications).
+    expect(await screen.findByRole('status', { name: '' })).toHaveTextContent(
       'Check your email. We sent a verification link to ravi@example.local. Open it to choose your password.',
     );
     expect(await seen[0]?.json()).toEqual({ name: 'Ravi Kumar', email: 'ravi@example.local' });

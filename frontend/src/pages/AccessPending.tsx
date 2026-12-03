@@ -13,11 +13,12 @@ import { failureFrom, problemFrom } from '../errors/problem';
 import { formatDate } from '../format/date';
 import { useApiForm } from '../hooks/useApiForm';
 import { FormField } from '../components/FormField';
+import { useFailureToast } from '../components/Toasts';
 import { classes } from '../styles/classes';
 import controlsCss from '../styles/controls.module.css';
 import css from '../components/FormField.module.css';
 
-const styles = classes(css, 'form', 'notice', 'alert', 'narrow');
+const styles = classes(css, 'form', 'notice', 'narrow');
 const controls = classes(controlsCss, 'primary');
 
 const ACCESS_REQUEST_KEY = ['own-access-request'] as const;
@@ -94,8 +95,9 @@ function MessageForm() {
   const queryClient = useQueryClient();
   const [message, setMessage] = useState('');
   const form = useApiForm();
-  const failure =
-    form.failure && failureMessage(form.failure, { labels: { 'body.message': 'Message' } });
+  useFailureToast(form.failure, (shown) => ({
+    message: failureMessage(shown, { labels: { 'body.message': 'Message' } }),
+  }));
 
   async function send(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -115,11 +117,6 @@ function MessageForm() {
         maxLength={ACCESS_REQUEST_MESSAGE_MAX_LENGTH}
         isRequired
       />
-      {failure && (
-        <p role="alert" className={styles.alert}>
-          {failure}
-        </p>
-      )}
       <button type="submit" className={controls.primary} disabled={form.pending}>
         Send
       </button>

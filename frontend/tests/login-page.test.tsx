@@ -1,10 +1,11 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AppProviders, createQueryClient } from '../src/app/providers';
 import { buildRoutes } from '../src/app/router';
+import { ToastProvider } from '../src/components/Toasts';
 import { axeViolations } from './support/axe';
 import { fakeApi, json, ME, problem } from './support/fake-api';
 
@@ -32,6 +33,13 @@ function renderAt(path: string, state?: unknown) {
     </AppProviders>,
   );
   return { user: userEvent.setup(), router };
+}
+
+/** A toast's message and its action, which sits beside the alert in the toast. */
+function toastOf(alert: HTMLElement) {
+  const body = alert.parentElement;
+  if (!body) throw new Error('the alert is not in a toast');
+  return within(body);
 }
 
 async function submit(
@@ -87,7 +95,9 @@ describe('[NFR-FE-08] login page', () => {
     });
     render(
       <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </QueryClientProvider>,
     );
     await submit(userEvent.setup());
@@ -142,17 +152,24 @@ describe('[NFR-FE-08] login page', () => {
       '/forgot-password',
       'Use your set-password link, or reset your password.',
     ],
-  ])('[NFR-FE-08] %s links to its next step', async (code, status, link, href, action) => {
+  ])('[NFR-FE-08] %s offers its next step', async (code, status, label, path, action) => {
     fakeApi({
       'GET /me': () => problem(401, 'UNAUTHENTICATED'),
       'POST /auth/login': () => problem(status, code),
     });
-    const { user } = renderAt('/login');
+    const { user, router } = renderAt('/login');
     await submit(user, 'a wrong password');
     const alert = await screen.findByRole('alert');
-    expect(within(alert).getByRole('link', { name: link })).toHaveAttribute('href', href);
-    // The link is the next step, in place of the message's own.
+    // The toast's action is the next step, in place of the message's own.
     if (action) expect(alert).not.toHaveTextContent(action);
+    await user.click(toastOf(alert).getByRole('button', { name: label }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(path);
+    });
+    // Forgot password starts from the email typed here.
+    if (path === '/forgot-password') {
+      expect(router.state.location.state).toEqual({ email: 'asha@example.local' });
+    }
   });
 
   it('[FR-ACC-02] an unverified account can send a new verification email from the login', async () => {
@@ -165,10 +182,14 @@ describe('[NFR-FE-08] login page', () => {
     await submit(user);
     const alert = await screen.findByRole('alert');
     expect(alert).not.toHaveTextContent('Send a new verification email if you need one.');
-    await user.click(within(alert).getByRole('button', { name: 'Send a new verification email' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'We sent a new verification link to asha@example.local.',
-    );
+    await user.click(toastOf(alert).getByRole('button', { name: 'Send a new verification email' }));
+    expect(
+      await within(screen.getByRole('status', { name: 'Notifications' })).findByText(
+        'New verification link sent to asha@example.local',
+      ),
+    ).toBeInTheDocument();
+    // The refusal it answered is gone.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     const resend = seen.find((r) => r.url.endsWith('/auth/resend-verification'));
     expect(await resend?.json()).toEqual({ email: 'asha@example.local' });
   });
@@ -206,7 +227,8 @@ describe('[NFR-FE-08] login page', () => {
   it('[NFR-FE-02] shows why the session ended when sent here after a refresh failed', async () => {
     fakeApi({ 'GET /me': () => problem(401, 'UNAUTHENTICATED') });
     renderAt('/login', { ended: { code: 'SESSION_REVOKED', reason: 'PASSWORD_CHANGED' } });
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    // A warning toast, until the page is left.
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'You were logged out because your password was changed. Please log in again.',
     );
   });
@@ -217,7 +239,7 @@ describe('[NFR-FE-08] login page', () => {
     });
     renderAt('/admin/users');
     expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument();
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'You were logged out because your roles were changed. Please log in again.',
     );
   });

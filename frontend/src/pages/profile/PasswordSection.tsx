@@ -5,12 +5,13 @@ import { api } from '../../api/app-client';
 import { fieldFailure } from '../../api/submit';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordFields';
+import { useToast } from '../../components/Toasts';
 import { useApiForm } from '../../hooks/useApiForm';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import css from './profile.module.css';
 
-const styles = classes(css, 'section', 'form', 'field', 'fieldError', 'notice');
+const styles = classes(css, 'section', 'form', 'field', 'fieldError');
 const controls = classes(controlsCss, 'primary');
 
 const FIELDS = { current: 'body.currentPassword', next: 'body.newPassword' } as const;
@@ -24,11 +25,10 @@ export function PasswordSection() {
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<keyof typeof FIELDS, string | undefined>>
   >({});
-  const [changed, setChanged] = useState(false);
+  const toast = useToast();
 
   function ask(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    setChanged(false);
     if (!next.matches()) return;
     form.clearFailure();
     setFieldErrors({});
@@ -58,17 +58,12 @@ export function PasswordSection() {
     setFieldErrors({});
     setCurrent('');
     next.clear();
-    setChanged(true);
+    toast.success('Password changed. Your other sessions were logged out');
   }
 
   return (
     <section className={styles.section} aria-labelledby="profile-password">
       <h2 id="profile-password">Change password</h2>
-      {changed && (
-        <p role="status" className={styles.notice}>
-          Your password is changed. Your other sessions were logged out.
-        </p>
-      )}
       <form className={styles.form} onSubmit={ask}>
         <TextField
           className={styles.field}

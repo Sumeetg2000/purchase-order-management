@@ -7,7 +7,6 @@ import {
   toMoney,
   type OrderAuditAction,
 } from '@po/contracts';
-import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PageHeader } from '../../components/PageHeader';
 import { Pager } from '../../components/Pager';
@@ -108,7 +107,6 @@ export function OrderTimeline() {
   } = useListParams({});
   const navigate = useNavigate();
   const order = useOrder(id);
-  const [notice, setNotice] = useState<string>();
   const poNumber = order.data?.poNumber;
   const states = useQueryStates(useOrderTimeline(id, page), {
     loadingLabel: 'Loading the timeline',
@@ -130,8 +128,6 @@ export function OrderTimeline() {
             const record: OrderRequest = { record: true };
             void navigate(`/orders/${id}`, { state: record });
           }}
-          notice={notice}
-          onNotice={setNotice}
         />
       ) : (
         <>

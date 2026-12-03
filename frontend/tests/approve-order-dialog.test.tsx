@@ -56,6 +56,9 @@ async function openDialog() {
   return { ...view, dialog: await screen.findByRole('alertdialog') };
 }
 
+/** The success toast's live region. */
+const notifications = () => screen.getByRole('status', { name: 'Notifications' });
+
 describe('[FR-APR-01] the Approve dialog', () => {
   it('[NFR-FE-09] names the order, buyer, vendor and total, and what approving means', async () => {
     approveApi(pendingOrder());
@@ -76,7 +79,9 @@ describe('[FR-APR-01] the Approve dialog', () => {
     const { user, dialog } = await openDialog();
     const countsBefore = seen.filter((r) => new URL(r.url).pathname.endsWith('/approvals')).length;
     await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
-    expect(await screen.findByText('Approved.')).toBeInTheDocument();
+    expect(
+      await within(notifications()).findByText('PO-2026-27-000123 approved'),
+    ).toBeInTheDocument();
     const [request] = seen.filter((r) => r.method === 'POST');
     expect(request?.headers.get('If-Match')).toBe('"2"');
     await waitFor(() => {

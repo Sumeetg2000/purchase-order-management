@@ -1,6 +1,7 @@
 import type { ErrorCode } from '@po/contracts';
 import { useState } from 'react';
-import { submit, type ApiFailure } from '../api/submit';
+import { failureMessage, submit, type ApiFailure } from '../api/submit';
+import { useToast } from '../components/Toasts';
 
 type ApiCall<T> = () => Promise<{ data?: T; error?: unknown; response: Response }>;
 
@@ -9,6 +10,20 @@ export interface DialogActionOptions {
   refresh?: () => Promise<unknown>;
   /** Failures meaning the page behind the dialog is out of date. */
   isStale?: (code: string) => boolean;
+  /**
+   * A version conflict can't succeed on retry: the dialog closes and a toast offers the
+   * reload instead (ADR-0018, amended 2026-12-03). Other failures stay in the dialog.
+   */
+  conflict?: ConflictToast;
+}
+
+export interface ConflictToast {
+  /** Closes the dialog. */
+  close: () => void;
+  /** Rereads what the page shows: the toast's action. */
+  reload: () => void;
+  /** The action's label: "Reload" by default. */
+  label?: string;
 }
 
 /**
@@ -16,12 +31,20 @@ export interface DialogActionOptions {
  * stays in `error`, for the dialog to show through its `error` prop. `run` resolves to
  * whether the call succeeded.
  */
-export function useDialogAction({ refresh, isStale }: DialogActionOptions = {}) {
+export function useDialogAction({ refresh, isStale, conflict }: DialogActionOptions = {}) {
   const [error, setError] = useState<ApiFailure>();
+  const toasts = useToast();
   async function run<T>(call: ApiCall<T>, done?: (data: T) => void): Promise<boolean> {
     setError(undefined);
     const outcome = await submit(call);
     if (!outcome.ok) {
+      if (conflict && isVersionConflict(outcome.problem.code)) {
+        conflict.close();
+        toasts.problem(failureMessage(outcome), {
+          action: { label: conflict.label ?? 'Reload', onAction: conflict.reload },
+        });
+        return false;
+      }
       setError(outcome);
       if (isStale?.(outcome.problem.code)) await refresh?.();
       return false;

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { E2E_PASSWORD, loggedInAdmin } from './accounts';
 import { linkEmailedTo } from './mailpit';
+import { successToast } from './toasts';
 
 // Self-signup users for end-to-end tests: each signs up with name and email, chooses the
 // password from the Mailpit link, and lands logged in on Access pending.
@@ -17,7 +18,7 @@ export async function signUpAndVerify(page: Page, name: string): Promise<SignedU
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Work email').fill(email);
   await page.getByRole('button', { name: 'Sign up' }).click();
-  await expect(page.getByRole('status')).toContainText(`We sent a verification link to ${email}`);
+  await expect(page.getByText(`We sent a verification link to ${email}`)).toBeVisible();
   await page.goto(await linkEmailedTo(email, '/verify-email'));
   await choosePassword(page, name);
   await expect(page.getByRole('heading', { level: 1, name: 'Access pending' })).toBeVisible();
@@ -65,7 +66,7 @@ export async function assignRole(admin: Page, user: SignedUpUser, role: string) 
   const dialog = admin.getByRole('alertdialog');
   await chooseRadio(dialog, role);
   await dialog.getByRole('button', { name: 'Change role' }).click();
-  await expect(admin.getByRole('status')).toContainText(`${user.name}'s role is now ${role}.`);
+  await expect(successToast(admin)).toHaveText(`${user.name}'s role is now ${role}`);
 }
 
 /** Selects a radio by keyboard: React Aria keeps the input visually hidden. */

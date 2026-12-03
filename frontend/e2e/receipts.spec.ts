@@ -3,6 +3,7 @@ import type { Browser, Page, TestInfo } from '@playwright/test';
 import { expect, test } from './support/test';
 import { loggedInAdmin } from './support/accounts';
 import { assignRole, logInAs, signUpAndVerify } from './support/signup';
+import { successToast } from './support/toasts';
 
 // Goods receipt end to end (specs/007-goods-receipt, contracts/ui.md): the owner records a
 // partial receipt (no fully-received warning), then one that completes the line (the
@@ -91,7 +92,7 @@ async function receive(poNumber: string, quantity: number, checkAxe = false) {
   if (checkAxe) expect(await axe(buyer), 'receipt dialog').toEqual([]);
   const text = (await dialog.textContent()) ?? '';
   await dialog.getByRole('button', { name: 'Record receipt' }).click();
-  await expect(buyer.getByText('Receipt recorded.', { exact: true })).toBeVisible();
+  await expect(successToast(buyer)).toHaveText(/^Receipt recorded on PO-\S+$/);
   return text;
 }
 
@@ -109,14 +110,14 @@ let partly = { path: '', poNumber: '' };
 test.describe('[NFR-FE-07] goods receipt end to end', () => {
   test('[FR-RCV-01] an approved order received in part, then in full: the warning only on the receipt that completes the line', async () => {
     full = await submittedOrder('15000', 'Will go to the Approver for approval');
-    await expect(buyer.getByText('Submitted. It is waiting for approval.')).toBeVisible();
+    await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted\. It is waiting for approval$/);
     await approver.goto(full.path);
     await approver.getByRole('button', { name: 'Approve', exact: true }).click();
     await approver
       .getByRole('alertdialog', { name: `Approve ${full.poNumber}?` })
       .getByRole('button', { name: 'Approve', exact: true })
       .click();
-    await expect(approver.getByText('Approved.', { exact: true })).toBeVisible();
+    await expect(successToast(approver)).toHaveText(/^PO-\S+ approved$/);
 
     await buyer.goto(full.path);
     const first = await receive(full.poNumber, 4, true);
@@ -140,7 +141,7 @@ test.describe('[NFR-FE-07] goods receipt end to end', () => {
       '5000',
       'Within your approval limit, so it will be approved automatically.',
     );
-    await expect(buyer.getByText('Submitted and approved automatically.')).toBeVisible();
+    await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted and approved automatically$/);
     await receive(partly.poNumber, 3);
 
     expect(await listStatus(full.poNumber)).toContain('Approved · Fully received');
@@ -157,7 +158,7 @@ test.describe('[NFR-FE-07] goods receipt end to end', () => {
     expect(await axe(approver), 'cancel dialog with receipts').toEqual([]);
     await dialog.getByLabel('Reason').fill('Supplier closed; the rest never came');
     await dialog.getByRole('button', { name: 'Cancel order', exact: true }).click();
-    await expect(approver.getByText('Cancelled.', { exact: true })).toBeVisible();
+    await expect(successToast(approver)).toHaveText(/^PO-\S+ cancelled$/);
 
     expect(await listStatus(partly.poNumber)).toContain('Cancelled · partly received');
   });

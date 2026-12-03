@@ -52,10 +52,6 @@
   font-size: var(--text-small);
 }
 
-.done {
-  composes: notice from '../../styles/page.module.css';
-}
-
 .radios {
   display: flex;
   flex-direction: column;

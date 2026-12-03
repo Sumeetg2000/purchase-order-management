@@ -7,7 +7,8 @@ import { page } from './support/vendors';
 
 // The order dialogs (contracts/ui.md, ADR-0018): a failure meaning the order behind
 // the dialog has changed (its version, its state, or it is no longer readable) offers
-// "Reload order", which rereads the order and closes the dialog.
+// "Reload order", which rereads the order and closes the dialog. A version conflict
+// closes the dialog at once, and its toast offers the reload (amended 2026-12-03).
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -55,7 +56,18 @@ describe('[NFR-FE-09] Reload order when the order behind a dialog changed', () =
         const reason = within(box).queryByLabelText('Reason');
         if (reason) await user.type(reason, 'Not needed any more');
         await user.click(within(box).getByRole('button', { name: dialog.name }));
-        const reload = await within(box).findByRole('button', { name: 'Reload order' });
+        let reload: HTMLElement;
+        if (code === 'VERSION_CONFLICT') {
+          await waitFor(() => {
+            expect(screen.queryByRole('alertdialog')).toBeNull();
+          });
+          expect(screen.getByRole('alert')).toHaveTextContent(
+            'Someone else changed this. Reload to see the latest version.',
+          );
+          reload = screen.getByRole('button', { name: 'Reload order' });
+        } else {
+          reload = await within(box).findByRole('button', { name: 'Reload order' });
+        }
         const reads = () =>
           seen.filter((r) => r.method === 'GET' && new URL(r.url).pathname.endsWith(ORDER_ID))
             .length;

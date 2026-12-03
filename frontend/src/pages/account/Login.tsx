@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { useEffect, useState, type SyntheticEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../../api/app-client';
 import { failureMessage, type ApiFailure } from '../../api/submit';
 import { CURRENT_USER_KEY } from '../../auth/current-user';
@@ -10,13 +10,14 @@ import { messageForProblem } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
 import { AccountLayout } from '../../components/AccountLayout';
 import { FormField } from '../../components/FormField';
+import { useFailureToast, useToast, type ToastAction } from '../../components/Toasts';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import css from '../../components/FormField.module.css';
 import { FORGOT_PASSWORD_PATH, type ForgotPasswordState } from './forgot-password-link';
 
-const styles = classes(css, 'form', 'notice', 'alert');
-const controls = classes(controlsCss, 'primary', 'link');
+const styles = classes(css, 'form');
+const controls = classes(controlsCss, 'primary');
 
 /** The login's fields, for a field error said at form level: the page highlights none. */
 const LABELS = { 'body.email': 'Email', 'body.password': 'Password' } as const;
@@ -24,6 +25,7 @@ const LABELS = { 'body.email': 'Email', 'body.password': 'Password' } as const;
 /** Login: each failure says exactly what went wrong (ADR-0017, ADR-0018). */
 export function Login() {
   const finishLogin = useFinishLogin();
+  const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
   const queryClient = useQueryClient();
@@ -39,11 +41,10 @@ export function Login() {
   const [password, setPassword] = useState('');
   const form = useApiForm();
   const { pending, failure } = form;
-  const [resentTo, setResentTo] = useState<string>();
+  const toast = useToast();
 
   async function logIn(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    setResentTo(undefined);
     const outcome = await form.send(() => api.POST('/auth/login', { body: { email, password } }));
     if (!outcome?.ok) return;
     await finishLogin(outcome.data, safeReturnTo(params.get('returnTo')));
@@ -57,66 +58,55 @@ export function Login() {
     );
     if (outcome?.ok) {
       form.clearFailure();
-      setResentTo(email);
+      toast.success(`New verification link sent to ${email}`);
     }
   }
 
-  const forgotPassword = (label: string) => (
-    <Link to={FORGOT_PASSWORD_PATH} state={{ email } satisfies ForgotPasswordState}>
-      {label}
-    </Link>
-  );
+  const forgotPassword = (label: string) => ({
+    label,
+    onAction: () => {
+      void navigate(FORGOT_PASSWORD_PATH, { state: { email } satisfies ForgotPasswordState });
+    },
+  });
 
-  /** Each refusal's own next step, as a link or button in place of its message's action. */
-  function failureContent(shown: ApiFailure): ReactNode {
+  /** Each refusal's own next step, as the toast's action in place of its message's. */
+  function failureToast(shown: ApiFailure): { message: string; action?: ToastAction } {
     const { message } = messageForProblem(shown.problem);
     switch (shown.problem.code) {
       case 'ACCOUNT_NOT_FOUND':
-        return (
-          <>
-            {message} <Link to="/signup">Sign up</Link>
-          </>
-        );
+        return {
+          message,
+          action: {
+            label: 'Sign up',
+            onAction: () => {
+              void navigate('/signup');
+            },
+          },
+        };
       case 'INCORRECT_PASSWORD':
-        return (
-          <>
-            {message} {forgotPassword('Forgot your password?')}
-          </>
-        );
+        return { message, action: forgotPassword('Forgot your password?') };
       case 'PASSWORD_NOT_SET':
-        return (
-          <>
-            {message} {forgotPassword('Reset your password')}
-          </>
-        );
+        return { message, action: forgotPassword('Reset your password') };
       case 'ACCOUNT_NOT_VERIFIED':
-        return (
-          <>
-            {message}{' '}
-            <button
-              type="button"
-              className={controls.link}
-              disabled={pending}
-              onClick={() => void resendVerification()}
-            >
-              Send a new verification email
-            </button>
-          </>
-        );
+        return {
+          message,
+          action: {
+            label: 'Send a new verification email',
+            onAction: () => void resendVerification(),
+          },
+        };
       default:
-        return failureMessage(shown, { labels: LABELS });
+        return { message: failureMessage(shown, { labels: LABELS }) };
     }
   }
+  useFailureToast(failure, failureToast);
+  // Why the last session ended: a warning until this page is left.
+  useFailureToast(ended, (problem) => ({ message: messageForProblem(problem).message }), 'warning');
 
   return (
     <AccountLayout>
       <title>Log in · Purchase Orders</title>
       <h1>Log in</h1>
-      {ended && (
-        <p role="status" className={styles.notice}>
-          {messageForProblem(ended).message}
-        </p>
-      )}
       <form className={styles.form} onSubmit={(event) => void logIn(event)}>
         <FormField
           label="Email"
@@ -134,16 +124,6 @@ export function Login() {
           onChange={setPassword}
           isRequired
         />
-        {failure && (
-          <p role="alert" className={styles.alert}>
-            {failureContent(failure)}
-          </p>
-        )}
-        {resentTo && (
-          <p role="status" className={styles.notice}>
-            We sent a new verification link to {resentTo}.
-          </p>
-        )}
         <button type="submit" className={controls.primary} disabled={pending}>
           Log in
         </button>

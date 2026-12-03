@@ -19,7 +19,9 @@ export interface CancelDialogProps {
  * cancelling is final. Focus starts on "Keep order".
  */
 export function CancelDialog({ order, onClose, onReload, onCancelled }: CancelDialogProps) {
-  const action = useDialogAction();
+  const action = useDialogAction({
+    conflict: { close: onClose, reload: onReload, label: 'Reload order' },
+  });
   const roles = useCurrentUser().data?.roles ?? [];
   const vendor = order.vendorSnapshot?.name ?? order.vendor.name;
   return (
