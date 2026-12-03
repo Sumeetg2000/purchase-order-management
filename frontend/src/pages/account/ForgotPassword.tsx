@@ -1,5 +1,5 @@
 import { useState, type SyntheticEvent } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { api } from '../../api/app-client';
 import { failureMessage } from '../../api/submit';
 import { LOGIN_PATH } from '../../auth/return-to';
@@ -7,12 +7,13 @@ import { messageForProblem } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
 import { AccountLayout } from '../../components/AccountLayout';
 import { FormField } from '../../components/FormField';
+import { useFailureToast } from '../../components/Toasts';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import css from '../../components/FormField.module.css';
 import type { ForgotPasswordState } from './forgot-password-link';
 
-const styles = classes(css, 'form', 'notice', 'alert');
+const styles = classes(css, 'form', 'notice');
 const controls = classes(controlsCss, 'primary');
 
 /**
@@ -24,7 +25,21 @@ export function ForgotPassword() {
   const [email, setEmail] = useState(state?.email ?? '');
   const [sentTo, setSentTo] = useState<string>();
   const form = useApiForm();
-  const failure = form.failure;
+  const navigate = useNavigate();
+  useFailureToast(form.failure, (shown) =>
+    shown.problem.code === 'ACCOUNT_NOT_FOUND'
+      ? {
+          // Signup is the next step, in place of the message's own.
+          message: messageForProblem(shown.problem).message,
+          action: {
+            label: 'Sign up',
+            onAction: () => {
+              void navigate('/signup');
+            },
+          },
+        }
+      : { message: failureMessage(shown, { labels: { 'body.email': 'Email' } }) },
+  );
 
   async function send(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,18 +71,6 @@ export function ForgotPassword() {
             }}
             isRequired
           />
-          {failure && (
-            <p role="alert" className={styles.alert}>
-              {failure.problem.code === 'ACCOUNT_NOT_FOUND' ? (
-                // The link is the next step, in place of the message's own.
-                <>
-                  {messageForProblem(failure.problem).message} <Link to="/signup">Sign up</Link>
-                </>
-              ) : (
-                failureMessage(failure, { labels: { 'body.email': 'Email' } })
-              )}
-            </p>
-          )}
           <button type="submit" className={controls.primary} disabled={form.pending}>
             Send reset link
           </button>

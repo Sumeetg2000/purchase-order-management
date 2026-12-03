@@ -1,5 +1,6 @@
 import { expect, test } from './support/test';
 import { adminPage, askForAccess, logInAs, signUpAndVerify } from './support/signup';
+import { successToast } from './support/toasts';
 
 // An admin dismisses an access request with a note, and the user reads it (FR-036).
 
@@ -17,7 +18,7 @@ test('[FR-ADM-06] a dismissed request shows the admin note to the user, who can 
   const dialog = admin.getByRole('alertdialog', { name: `Dismiss the request from ${user.name}?` });
   await dialog.getByLabel(`Note for ${user.name} (optional)`).fill('Ask your manager to confirm.');
   await dialog.getByRole('button', { name: 'Dismiss request' }).click();
-  await expect(admin.getByRole('status')).toContainText(`Request from ${user.name} dismissed.`);
+  await expect(successToast(admin)).toHaveText(`Access request from ${user.name} dismissed`);
 
   await page.reload();
   await expect(page.getByText('Your request was dismissed.')).toBeVisible();

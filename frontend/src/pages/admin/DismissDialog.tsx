@@ -30,7 +30,7 @@ export function DismissDialog({ request, onDone, onClose }: DismissDialogProps) 
           body: trimmed ? { note: trimmed } : {},
         }),
       () => {
-        onDone(`Request from ${name} dismissed.`);
+        onDone(`Access request from ${name} dismissed`);
       },
     );
   };

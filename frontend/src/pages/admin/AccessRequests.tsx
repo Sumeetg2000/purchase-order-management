@@ -6,6 +6,7 @@ import {
 } from '@po/contracts';
 import { useState } from 'react';
 import { Pager } from '../../components/Pager';
+import { useToast } from '../../components/Toasts';
 import { formatShortDateTime } from '../../format/date';
 import { pickOne, useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
@@ -19,16 +20,7 @@ import { RoleDialog } from './RoleDialog';
 import tableFrameCss from '../../styles/table.module.css';
 import { StatusBadge, type BadgeTone } from '../../components/StatusBadge';
 
-const styles = classes(
-  css,
-  'inlineFilters',
-  'filter',
-  'table',
-  'muted',
-  'message',
-  'actions',
-  'done',
-);
+const styles = classes(css, 'inlineFilters', 'filter', 'table', 'muted', 'message', 'actions');
 const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'button');
 
@@ -63,13 +55,13 @@ export function AccessRequests() {
     },
   });
   const [dialog, setDialog] = useState<Dialog>();
-  const [done, setDone] = useState<string>();
+  const toast = useToast();
   const close = () => {
     setDialog(undefined);
   };
   const finished = (message: string) => {
     setDialog(undefined);
-    setDone(message);
+    toast.success(message);
   };
 
   return (
@@ -95,11 +87,6 @@ export function AccessRequests() {
           </select>
         </label>
       </div>
-      {done && (
-        <p role="status" className={styles.done}>
-          {done}
-        </p>
-      )}
       {states.view ?? (
         <>
           {states.notice}

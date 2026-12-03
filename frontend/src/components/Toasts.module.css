@@ -1,0 +1,129 @@
+/*
+ * Toasts (ADR-0018): stacked bottom right, above the page; on narrow screens, across the
+ * bottom. Each tone has its colour and its icon.
+ */
+.region {
+  position: fixed;
+  z-index: 50;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  width: min(24rem, calc(100vw - 2 * var(--space-5)));
+  pointer-events: none;
+}
+
+.toast {
+  --tone: var(--color-success);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+  animation: toast-in 160ms ease-out;
+}
+
+.toast[data-tone='error'] {
+  --tone: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.toast[data-tone='warning'] {
+  --tone: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+/* The success live region stays in the page, unseen until it holds a message. */
+.toast[data-tone='success']:not([data-open]) {
+  width: 0;
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+  animation: none;
+}
+
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: var(--space-1);
+  color: var(--tone);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.body p {
+  margin: 0;
+  padding: var(--space-1) 0;
+}
+
+.action {
+  margin-top: var(--space-1);
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-accent-strong);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.dismiss {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.dismiss:hover {
+  color: var(--color-text);
+  background: var(--color-subtle);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  .region {
+    right: var(--space-3);
+    bottom: var(--space-3);
+    left: var(--space-3);
+    width: auto;
+    align-items: stretch;
+  }
+}

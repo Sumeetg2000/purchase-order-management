@@ -11,8 +11,9 @@ import { changeVendorStatus, isStaleStatusCode, useVendorSaved, type Vendor } fr
 import { VENDOR_STATUS_LABELS, VENDOR_STATUS_TONES } from './status';
 import { VendorTabs } from './VendorTabs';
 import css from './vendors.module.css';
+import { useFailureToast, useToast } from '../../components/Toasts';
 
-const styles = classes(css, 'detailHeader', 'alert');
+const styles = classes(css, 'detailHeader');
 const controls = classes(controlsCss, 'button');
 
 /**
@@ -24,8 +25,8 @@ export function VendorHeader({ vendor, onReload }: { vendor: Vendor; onReload: (
   const canDeactivate = useCan('deactivateVendor');
   const canReactivate = useCan('reactivateVendor');
   const saved = useVendorSaved();
+  const toast = useToast();
   const reactivation = useApiForm();
-  const failure = reactivation.failure;
   const [deactivating, setDeactivating] = useState(false);
 
   const reload = () => {
@@ -33,9 +34,18 @@ export function VendorHeader({ vendor, onReload }: { vendor: Vendor; onReload: (
     onReload();
   };
 
+  useFailureToast(reactivation.failure, (shown) => ({
+    message: failureMessage(shown),
+    ...(isStaleStatusCode(shown.problem.code)
+      ? { action: { label: 'Reload', onAction: reload } }
+      : {}),
+  }));
+
   const reactivate = async () => {
     const outcome = await reactivation.send(() => changeVendorStatus(vendor, 'reactivate'));
-    if (outcome?.ok) saved(outcome.data);
+    if (!outcome?.ok) return;
+    saved(outcome.data);
+    toast.success(`${outcome.data.name} reactivated`);
   };
 
   return (
@@ -74,16 +84,6 @@ export function VendorHeader({ vendor, onReload }: { vendor: Vendor; onReload: (
               </button>
             )}
       </div>
-      {failure && (
-        <div role="alert" className={styles.alert}>
-          <p>{failureMessage(failure)}</p>
-          {isStaleStatusCode(failure.problem.code) && (
-            <button type="button" className={controls.button} onClick={reload}>
-              Reload
-            </button>
-          )}
-        </div>
-      )}
       {deactivating && (
         <DeactivateVendorDialog
           vendor={vendor}

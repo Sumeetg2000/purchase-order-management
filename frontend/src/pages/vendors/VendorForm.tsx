@@ -30,8 +30,9 @@ import controlsCss from '../../styles/controls.module.css';
 import { PAYMENT_TERM_LABELS } from './payment-terms';
 import { useVendor, useVendorSaved, type Vendor } from './queries';
 import css from './vendors.module.css';
+import { useFailureToast, useToast } from '../../components/Toasts';
 
-const styles = classes(css, 'form', 'field', 'fieldError', 'radios', 'alert', 'actions');
+const styles = classes(css, 'form', 'field', 'fieldError', 'radios', 'actions');
 const controls = classes(controlsCss, 'button', 'primary');
 
 /** The form's text, field by field; numbers stay text until sent. */
@@ -166,6 +167,8 @@ interface VendorEditorProps {
   /** Where Cancel goes. */
   cancelTo: string;
   send: (body: VendorBody) => Promise<{ data?: Vendor; error?: unknown; response: Response }>;
+  /** The toast once saved, naming the vendor. */
+  savedMessage: (vendor: Vendor) => string;
   /** Refetches the vendor after a version conflict; edit only. */
   reload?: () => void;
 }
@@ -181,17 +184,34 @@ function VendorEditor({
   initial,
   cancelTo,
   send,
+  savedMessage,
   reload,
 }: VendorEditorProps) {
   const navigate = useNavigate();
+  const toast = useToast();
   const saved = useVendorSaved();
   const form = useApiForm();
   const [draft, setDraft] = useState<Draft>(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [existing, setExisting] = useState<{ id: string; name: string }>();
-  const failure = form.failure && formLevelMessage(form.failure);
-  const conflict = form.failure?.problem.code === 'VERSION_CONFLICT';
   const guard = useUnsavedChangesGuard(!sameDraft(draft, initial));
+  useFailureToast(form.failure, (shown) => {
+    const message = formLevelMessage(shown);
+    if (message === undefined) return undefined;
+    const conflict = shown.problem.code === 'VERSION_CONFLICT';
+    return conflict && reload
+      ? {
+          message,
+          action: {
+            label: 'Reload',
+            // Discards the edits only once the guard's prompt says so (ui.md).
+            onAction: () => {
+              guard.confirmDiscard(reload);
+            },
+          },
+        }
+      : { message };
+  });
 
   function change(key: TextKey, value: string) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -214,6 +234,7 @@ function VendorEditor({
     }
     guard.release();
     saved(outcome.data);
+    toast.success(savedMessage(outcome.data));
     void navigate(`/vendors/${outcome.data.id}`);
   }
 
@@ -278,23 +299,6 @@ function VendorEditor({
         {draft.type === 'PARTIAL_ADVANCE' &&
           text('advancePercent', 'Advance percent', { inputMode: 'numeric' })}
         {draft.type !== 'ADVANCE' && text('netDays', 'Net days', { inputMode: 'numeric' })}
-        {failure && (
-          <div role="alert" className={styles.alert}>
-            <p>{failure}</p>
-            {conflict && reload && (
-              <button
-                type="button"
-                className={controls.button}
-                onClick={() => {
-                  // Discards the edits only once the guard's prompt says so (ui.md).
-                  guard.confirmDiscard(reload);
-                }}
-              >
-                Reload
-              </button>
-            )}
-          </div>
-        )}
         <div className={styles.actions}>
           <button type="submit" className={controls.primary} disabled={form.pending}>
             {submitLabel}
@@ -326,6 +330,7 @@ export function NewVendor() {
       initial={EMPTY}
       cancelTo="/vendors"
       send={(body) => api.POST('/vendors', { body })}
+      savedMessage={(vendor) => `${vendor.name} created`}
     />
   );
 }
@@ -360,6 +365,7 @@ export function EditVendor() {
       submitLabel="Save changes"
       initial={draftOf(current)}
       cancelTo={`/vendors/${id}`}
+      savedMessage={(vendor) => `${vendor.name} saved`}
       send={(body) =>
         api.PUT('/vendors/{id}', {
           params: { path: { id }, header: { 'If-Match': etagFor(current.version) } },

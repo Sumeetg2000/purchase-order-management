@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { ToastProvider } from '../components/Toasts';
 import { isRetryable } from '../errors/messages';
 import { problemFrom } from '../errors/problem';
 import { DEFAULT_STALE_TIME_MS } from './stale-times';
@@ -22,8 +23,15 @@ export function createQueryClient(): QueryClient {
   });
 }
 
-/** App-wide providers: the TanStack Query client. */
+/**
+ * App-wide providers: the TanStack Query client, and the toast, above the routes so a
+ * confirmation survives navigation and account pages can show one too.
+ */
 export function AppProviders({ children }: { children: ReactNode }) {
   const [client] = useState(createQueryClient);
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
 }

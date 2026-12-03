@@ -82,6 +82,9 @@ async function openForm() {
   return { ...app, form: screen.getByRole('form', { name: 'Record receipt' }) };
 }
 
+/** The success toast's live region. */
+const notifications = () => screen.getByRole('status', { name: 'Notifications' });
+
 describe('[FR-RCV-01] who is offered Record receipt', () => {
   it('[FR-RCV-01] the owner of an approved order with something outstanding, no one else', async () => {
     const cases: [string, Record<string, unknown>, Record<string, unknown>, boolean][] = [
@@ -187,7 +190,9 @@ describe('[FR-RCV-01] the receipt form', () => {
     await user.click(within(form).getByRole('button', { name: 'Continue' }));
     const dialog = await screen.findByRole('alertdialog');
     await user.dblClick(within(dialog).getByRole('button', { name: 'Record receipt' }));
-    expect(await screen.findByText('Receipt recorded.')).toHaveAttribute('role', 'status');
+    expect(
+      await within(notifications()).findByText('Receipt recorded on PO-2026-27-000123'),
+    ).toBeInTheDocument();
     const sent = posts(seen);
     expect(sent).toHaveLength(1);
     expect(sent[0]?.headers.get('Idempotency-Key')).toMatch(UUID);
@@ -220,7 +225,7 @@ describe('[FR-RCV-01] the receipt form', () => {
     await app.user.click(within(dialog).getByRole('button', { name: 'Record receipt' }));
     await within(dialog).findByRole('alert');
     await app.user.click(within(dialog).getByRole('button', { name: 'Record receipt' }));
-    await screen.findByText('Receipt recorded.');
+    await within(notifications()).findByText('Receipt recorded on PO-2026-27-000123');
     const keys = posts(app.seen).map((r) => r.headers.get('Idempotency-Key'));
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);

@@ -5,6 +5,7 @@ import { api } from '../../api/app-client';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { reloadOrderAction, useDialogAction } from '../../hooks/useDialogAction';
 import { ORDERS_KEY, type Order } from './queries';
+import { useToast } from '../../components/Toasts';
 
 export interface DeleteDraftDialogProps {
   order: Order;
@@ -22,7 +23,10 @@ export interface DeleteDraftDialogProps {
 export function DeleteDraftDialog({ order, onClose, onReload }: DeleteDraftDialogProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const action = useDialogAction();
+  const action = useDialogAction({
+    conflict: { close: onClose, reload: onReload, label: 'Reload order' },
+  });
+  const toast = useToast();
 
   const confirm = (reason?: string) =>
     action.run(
@@ -34,6 +38,7 @@ export function DeleteDraftDialog({ order, onClose, onReload }: DeleteDraftDialo
       () => {
         queryClient.removeQueries({ queryKey: [...ORDERS_KEY, 'order', order.id] });
         void queryClient.invalidateQueries({ queryKey: [...ORDERS_KEY, 'list'] });
+        toast.success(`${order.poNumber} deleted`);
         void navigate('/orders');
       },
     );

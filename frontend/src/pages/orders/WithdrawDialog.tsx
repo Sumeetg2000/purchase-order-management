@@ -16,7 +16,9 @@ export interface WithdrawDialogProps {
  * and approval starts again on resubmit. Focus starts on "Keep it pending".
  */
 export function WithdrawDialog({ order, onClose, onReload, onWithdrawn }: WithdrawDialogProps) {
-  const action = useDialogAction();
+  const action = useDialogAction({
+    conflict: { close: onClose, reload: onReload, label: 'Reload order' },
+  });
   return (
     <ConfirmDialog
       title={`Withdraw ${order.poNumber}?`}

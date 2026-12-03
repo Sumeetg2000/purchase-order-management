@@ -6,6 +6,7 @@ import { dataOrThrow } from '../../api/client';
 import { useLogOutHere } from '../../auth/log-out-here';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Pager } from '../../components/Pager';
+import { useToast } from '../../components/Toasts';
 import { formatDateTime, formatShortDateTime } from '../../format/date';
 import { describeDevice } from '../../format/device';
 import { useDialogAction } from '../../hooks/useDialogAction';
@@ -16,7 +17,7 @@ import controlsCss from '../../styles/controls.module.css';
 import css from './profile.module.css';
 import tableFrameCss from '../../styles/table.module.css';
 
-const styles = classes(css, 'section', 'table', 'current', 'notice', 'row');
+const styles = classes(css, 'section', 'table', 'current', 'row');
 const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'button', 'danger');
 
@@ -44,7 +45,7 @@ export function SessionsSection() {
   const states = useQueryStates(sessions, { loadingLabel: 'Loading your sessions' });
   const [dialog, setDialog] = useState<Dialog>();
   const action = useDialogAction();
-  const [done, setDone] = useState(false);
+  const toast = useToast();
 
   const close = () => {
     setDialog(undefined);
@@ -64,7 +65,7 @@ export function SessionsSection() {
       return;
     }
     close();
-    setDone(true);
+    toast.success(`Session on ${describeDevice(session.userAgent)} revoked`);
     await queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
     // The last session on a later page: show the page before instead of an empty one.
     const shown = queryClient.getQueryData<{ items: unknown[] }>([...SESSIONS_KEY, page]);
@@ -72,7 +73,9 @@ export function SessionsSection() {
   }
 
   async function logOutEverywhere() {
-    if (await action.run(() => api.POST('/auth/logout-all'))) await logOutHere();
+    if (!(await action.run(() => api.POST('/auth/logout-all')))) return;
+    toast.success('Logged out of every session');
+    await logOutHere();
   }
 
   return (
@@ -89,11 +92,6 @@ export function SessionsSection() {
           Log out everywhere
         </button>
       </div>
-      {done && (
-        <p role="status" className={styles.notice}>
-          Session revoked.
-        </p>
-      )}
       {states.view ?? (
         <>
           {states.notice}
@@ -126,7 +124,6 @@ export function SessionsSection() {
                           className={controls.button}
                           aria-label={`Revoke ${device} (${session.ip})`}
                           onClick={() => {
-                            setDone(false);
                             setDialog({ kind: 'revoke', session });
                           }}
                         >

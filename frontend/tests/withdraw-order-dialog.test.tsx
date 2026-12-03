@@ -29,6 +29,9 @@ const withdrawn = () =>
     },
   });
 
+/** The success toast's live region. */
+const notifications = () => screen.getByRole('status', { name: 'Notifications' });
+
 describe('[FR-APR-02] the Withdraw dialog', () => {
   it('[NFR-FE-09] says what withdrawing means and needs a reason', async () => {
     fakeApi({
@@ -97,7 +100,9 @@ describe('[FR-APR-02] the Withdraw dialog', () => {
     const dialog = await screen.findByRole('alertdialog');
     await user.type(within(dialog).getByLabelText('Reason'), 'Wrong quantity');
     await user.click(within(dialog).getByRole('button', { name: 'Withdraw' }));
-    expect(await screen.findByText('Withdrawn. It is a draft again.')).toBeInTheDocument();
+    expect(
+      await within(notifications()).findByText('PO-2026-27-000123 withdrawn. It is a draft again'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Withdrawn: Wrong quantity')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
     const [request] = seen.filter((r) => r.method === 'POST');
@@ -118,19 +123,25 @@ describe('[FR-APR-02] the Withdraw dialog', () => {
     // jsdom lays nothing out: give the virtual line table a viewport, as a browser would.
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1024);
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(768);
-    const { user } = renderApp(`/orders/${ORDER_ID}/edit`);
+    const { user, router } = renderApp(`/orders/${ORDER_ID}/edit`);
     const quantity = await screen.findByLabelText('Quantity, line 1');
     await user.clear(quantity);
     await user.type(quantity, '4');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
-    const alert = await screen.findByText(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'This order is waiting for approval. Withdraw it to make changes.',
     );
-    expect(alert).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Withdraw' })).toHaveAttribute(
-      'href',
-      `/orders/${ORDER_ID}`,
-    );
+    // The toast's Withdraw goes to the order, asking for its Withdraw dialog.
+    await user.click(screen.getByRole('button', { name: 'Withdraw' }));
+    // Leaving the edited form asks first, as any navigation away from it does.
+    const guard = await screen.findByRole('alertdialog', {
+      name: 'Discard your unsaved changes?',
+    });
+    await user.click(within(guard).getByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`);
+    });
+    expect(router.state.location.state).toEqual({ withdraw: true });
   });
 
   it("[FR-APR-02] the editor's Withdraw opens the dialog once: the request is cleared, so a refresh does not reopen it", async () => {

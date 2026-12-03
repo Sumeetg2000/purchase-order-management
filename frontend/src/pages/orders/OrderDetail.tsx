@@ -18,6 +18,7 @@ import { ReceiptsSection } from './ReceiptsSection';
 import { cancelledSummary, receivedLinesOf, receivedSummary } from './receipt-progress';
 import { useOrder, useReceiptRecorded, type Order } from './queries';
 import css from './orders.module.css';
+import { useToast } from '../../components/Toasts';
 
 const table = classes(tableCss, 'frame', 'number');
 const styles = classes(css, 'snapshot', 'summary', 'amount', 'columns');
@@ -35,7 +36,7 @@ export function OrderDetail() {
   const askedToRecord = (useLocation().state as OrderRequest | null)?.record === true;
   const [recording, setRecording] = useState(askedToRecord);
   const receiptRecorded = useReceiptRecorded();
-  const [notice, setNotice] = useState<string>();
+  const toast = useToast();
   const me = useCurrentUser().data;
   const canRecord = useCan('recordReceipt');
   if (states.view) {
@@ -69,8 +70,6 @@ export function OrderDetail() {
         onRecord={() => {
           setRecording(true);
         }}
-        notice={notice}
-        onNotice={setNotice}
       />
       <Card>
         <dl className={styles.summary}>
@@ -123,7 +122,7 @@ export function OrderDetail() {
           }}
           onRecorded={() => {
             setRecording(false);
-            setNotice('Receipt recorded.');
+            toast.success(`Receipt recorded on ${order.poNumber}`);
             void receiptRecorded(order.id);
           }}
         />

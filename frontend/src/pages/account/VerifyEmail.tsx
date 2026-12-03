@@ -12,6 +12,7 @@ import { AccountLayout } from '../../components/AccountLayout';
 import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordFields';
 import { useFinishLogin } from '../../auth/finish-login';
 import { FormField } from '../../components/FormField';
+import { useFailureToast, useToast } from '../../components/Toasts';
 import { Loading } from '../../components/Loading';
 import { failureFrom } from '../../errors/problem';
 import { classes } from '../../styles/classes';
@@ -104,6 +105,11 @@ function ChooseForm({ token, details }: { token: string; details: VerificationDe
   const nameError = form.fieldError(NAME_PATH);
   // A field's own error shows on the field; anything else on the form.
   const failure = fieldError === undefined && nameError === undefined ? form.failure : undefined;
+  // A refused link is the page's state (below); any other failure is a toast.
+  const linkRefused = failure !== undefined && LINK_REFUSALS.has(failure.problem.code);
+  useFailureToast(linkRefused ? undefined : failure, (shown) => ({
+    message: failureMessage(shown),
+  }));
 
   async function choose(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -132,7 +138,7 @@ function ChooseForm({ token, details }: { token: string; details: VerificationDe
     );
   }
   // A link refused at submit (used in another tab meanwhile, say) is said as on arrival.
-  if (failure && LINK_REFUSALS.has(failure.problem.code)) return <LinkFailure failure={failure} />;
+  if (failure && linkRefused) return <LinkFailure failure={failure} />;
   return (
     <form className={styles.form} onSubmit={(event) => void choose(event)}>
       <p>
@@ -160,11 +166,6 @@ function ChooseForm({ token, details }: { token: string; details: VerificationDe
           if (fieldError !== undefined) form.clearFailure();
         }}
       />
-      {failure && (
-        <p role="alert" className={styles.alert}>
-          {failureMessage(failure)}
-        </p>
-      )}
       <button type="submit" className={controls.primary} disabled={form.pending}>
         Set password
       </button>
@@ -175,26 +176,22 @@ function ChooseForm({ token, details }: { token: string; details: VerificationDe
 /** Asks for a new verification link, to the address the user gives. */
 function ResendForm() {
   const [email, setEmail] = useState('');
-  const [sentTo, setSentTo] = useState<string>();
+  const toast = useToast();
   const form = useApiForm();
-  const failure =
-    form.failure && failureMessage(form.failure, { labels: { 'body.email': 'Work email' } });
+  useFailureToast(form.failure, (shown) => ({
+    message: failureMessage(shown, { labels: { 'body.email': 'Work email' } }),
+  }));
 
   async function resend(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     const outcome = await form.send(() =>
       api.POST('/auth/resend-verification', { body: { email } }),
     );
-    if (outcome?.ok) setSentTo(email);
+    if (!outcome?.ok) return;
+    toast.success(`New verification link sent to ${email}`);
+    setEmail('');
   }
 
-  if (sentTo) {
-    return (
-      <p role="status" className={styles.notice}>
-        We sent a new verification link to {sentTo}.
-      </p>
-    );
-  }
   return (
     <form className={styles.form} onSubmit={(event) => void resend(event)}>
       <FormField
@@ -205,11 +202,6 @@ function ResendForm() {
         onChange={setEmail}
         isRequired
       />
-      {failure && (
-        <p role="alert" className={styles.alert}>
-          {failure}
-        </p>
-      )}
       <button type="submit" className={controls.primary} disabled={form.pending}>
         Send a new link
       </button>

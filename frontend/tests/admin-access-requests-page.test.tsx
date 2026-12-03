@@ -114,7 +114,11 @@ describe('[NFR-FE-08] admin Access requests tab', () => {
     });
     await user.type(within(dialog).getByLabelText('Note for Nia New (optional)'), '  Not yet ');
     await user.click(within(dialog).getByRole('button', { name: 'Dismiss request' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Request from Nia New dismissed.');
+    expect(
+      await within(screen.getByRole('status', { name: 'Notifications' })).findByText(
+        'Access request from Nia New dismissed',
+      ),
+    ).toBeInTheDocument();
     const post = seen.find((r) => r.method === 'POST');
     expect(await post?.json()).toEqual({ note: 'Not yet' });
     expect(await screen.findByRole('heading', { name: 'No access requests' })).toBeInTheDocument();

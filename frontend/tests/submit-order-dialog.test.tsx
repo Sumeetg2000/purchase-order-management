@@ -35,6 +35,9 @@ async function openDialog() {
   return { ...view, dialog };
 }
 
+/** The success toast's live region. */
+const notifications = () => screen.getByRole('status', { name: 'Notifications' });
+
 describe('[FR-APR-01] the Submit order dialog', () => {
   it('[FR-APR-01] if the policy cannot be read, says the expected outcome is unavailable', async () => {
     submitApi(order({ total: '150000.0000' }), {
@@ -76,10 +79,11 @@ describe('[FR-APR-01] the Submit order dialog', () => {
     const seen = submitApi(order({ total: '150000.0000' }));
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole('button', { name: 'Submit' }));
-    expect(await screen.findByText('Submitted. It is waiting for approval.')).toHaveAttribute(
-      'role',
-      'status',
-    );
+    expect(
+      await within(notifications()).findByText(
+        'PO-2026-27-000123 submitted. It is waiting for approval',
+      ),
+    ).toBeInTheDocument();
     const [request] = seen.filter((r) => r.method === 'POST');
     expect(request?.headers.get('If-Match')).toBe('"1"');
     expect(await request?.text()).toBe('');
@@ -102,18 +106,38 @@ describe('[FR-APR-01] the Submit order dialog', () => {
     });
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole('button', { name: 'Submit' }));
-    expect(await screen.findByText('Submitted and approved automatically.')).toBeInTheDocument();
+    expect(
+      await within(notifications()).findByText(
+        'PO-2026-27-000123 submitted and approved automatically',
+      ),
+    ).toBeInTheDocument();
   });
 
-  it('[NFR-FE-01] a failure stays inside the dialog; a version conflict offers Reload order', async () => {
+  it('[NFR-FE-01] a failure stays inside the dialog', async () => {
     submitApi(order(), {
-      [SUBMIT]: () => problem(409, 'VERSION_CONFLICT'),
+      [SUBMIT]: () => problem(409, 'INVALID_STATE_TRANSITION'),
     });
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole('button', { name: 'Submit' }));
     await waitFor(() => {
       expect(within(dialog).getByRole('button', { name: 'Reload order' })).toBeInTheDocument();
     });
+    expect(within(dialog).getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('[NFR-FE-01] a version conflict closes the dialog and offers Reload order in a toast', async () => {
+    submitApi(order(), {
+      [SUBMIT]: () => problem(409, 'VERSION_CONFLICT'),
+    });
+    const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole('button', { name: 'Submit' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Someone else changed this. Reload to see the latest version.',
+    );
+    expect(screen.getByRole('button', { name: 'Reload order' })).toBeInTheDocument();
   });
 
   it('[FR-VEN-03] an inactive vendor is said inside the dialog', async () => {

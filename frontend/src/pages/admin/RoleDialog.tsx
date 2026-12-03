@@ -13,7 +13,6 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Loading } from '../../components/Loading';
 import { failureFrom } from '../../errors/problem';
 import { roleSetLabel } from '../../format/roles';
-import { isVersionConflict, reloadAction } from '../../hooks/useDialogAction';
 import { classes } from '../../styles/classes';
 import css from './admin.module.css';
 import { useAdminDialogAction } from './dialog-action';
@@ -39,7 +38,7 @@ export function RoleDialog({ user, onDone, onClose }: RoleDialogProps) {
   const detail = useUserDetail(user.id);
   const current = detail.data;
   const [choice, setChoice] = useState<AssignableRoleSet>();
-  const action = useAdminDialogAction();
+  const action = useAdminDialogAction(onClose);
   const approverNow =
     current?.roles.includes(ROLE.APPROVER) === true && current.status === USER_STATUS.ACTIVE;
   const approvers = useActiveApproverCount(approverNow);
@@ -60,7 +59,7 @@ export function RoleDialog({ user, onDone, onClose }: RoleDialogProps) {
           body: { roles: [...choice] },
         }),
       () => {
-        onDone(`${user.name}'s role is now ${roleSetLabel(choice)}.`);
+        onDone(`${user.name}'s role is now ${roleSetLabel(choice)}`);
       },
     );
   };
@@ -73,10 +72,6 @@ export function RoleDialog({ user, onDone, onClose }: RoleDialogProps) {
       onConfirm={confirm}
       onClose={onClose}
       error={action.error ?? (detail.isError ? failureFrom(detail.error) : undefined)}
-      errorActions={reloadAction(action.error, isVersionConflict, () => {
-        action.clearError();
-        void detail.refetch();
-      })}
     >
       {detail.isError ? null : !current ? (
         <Loading label="Loading the user" />

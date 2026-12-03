@@ -129,6 +129,9 @@ describe('[FR-VEN-01] deactivate vendor dialog', () => {
     const [request] = posts(seen);
     expect(request?.headers.get('If-Match')).toBe('"1"');
     expect(await screen.findByText('Inactive')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Notifications' })).toHaveTextContent(
+      'Acme Supplies deactivated',
+    );
     expect(screen.getByRole('button', { name: 'Reactivate' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Deactivate' })).toBeNull();
   });
@@ -153,11 +156,23 @@ describe('[FR-VEN-01] deactivate vendor dialog', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('[FR-VEN-01] a version conflict also offers Reload', async () => {
-    dialogApi({ [DEACTIVATE]: () => problem(409, 'VERSION_CONFLICT') });
+  it('[FR-VEN-01] a version conflict closes the dialog and offers Reload in a toast', async () => {
+    const seen = dialogApi({ [DEACTIVATE]: () => problem(409, 'VERSION_CONFLICT') });
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole('button', { name: 'Deactivate vendor' }));
-    expect(await within(dialog).findByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      `${errorMessages.VERSION_CONFLICT.message} ${errorMessages.VERSION_CONFLICT.action}`,
+    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(await axeViolations(document.body)).toEqual([]);
+    const reads = () =>
+      seen.filter((r) => r.method === 'GET' && r.url.endsWith(`/vendors/${ACME_ID}`)).length;
+    const before = reads();
+    await user.click(screen.getByRole('button', { name: 'Reload' }));
+    await waitFor(() => {
+      expect(reads()).toBeGreaterThan(before);
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

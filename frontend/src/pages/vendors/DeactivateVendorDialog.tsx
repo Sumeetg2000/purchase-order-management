@@ -2,6 +2,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { reloadAction, useDialogAction } from '../../hooks/useDialogAction';
 import { useDraftCount } from '../orders/queries';
 import { changeVendorStatus, isStaleStatusCode, useVendorSaved } from './queries';
+import { useToast } from '../../components/Toasts';
 
 /** The caller's drafts that use the vendor, as the dialog says it; nothing at none. */
 function DraftCount({ vendorId }: { vendorId: string }) {
@@ -33,13 +34,15 @@ export interface DeactivateVendorDialogProps {
  */
 export function DeactivateVendorDialog({ vendor, onClose, onReload }: DeactivateVendorDialogProps) {
   const saved = useVendorSaved();
-  const action = useDialogAction();
+  const action = useDialogAction({ conflict: { close: onClose, reload: onReload } });
+  const toast = useToast();
 
   const confirm = () =>
     action.run(
       () => changeVendorStatus(vendor, 'deactivate'),
       (changed) => {
         saved(changed);
+        toast.success(`${changed.name} deactivated`);
         onClose();
       },
     );

@@ -39,6 +39,9 @@ const page = (items: unknown[], extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+/** The success toast, polite, outside the page's sections. */
+const notifications = () => screen.getByRole('status', { name: 'Notifications' });
+
 function profileApi(handlers: Record<string, Handler> = {}) {
   return fakeApi({
     'GET /me': () => json(200, ME),
@@ -70,7 +73,9 @@ describe('[NFR-FE-08] profile details', () => {
     await user.clear(name);
     await user.type(name, 'Asha R. Rao');
     await user.click(screen.getByRole('button', { name: 'Save name' }));
-    expect(await screen.findByText('Your name is saved.')).toBeInTheDocument();
+    expect(
+      await within(notifications()).findByText('Name saved as Asha R. Rao'),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(await seen.find((r) => r.method === 'PATCH')?.json()).toEqual({ name: 'Asha R. Rao' });
     expect(within(screen.getByRole('banner')).getByText('Asha R. Rao')).toBeInTheDocument();
@@ -131,7 +136,9 @@ describe('[NFR-FE-09] change password', () => {
       'POST /auth/change-password': () => new Response(null, { status: 204 }),
     });
     expect(
-      await screen.findByText('Your password is changed. Your other sessions were logged out.'),
+      await within(notifications()).findByText(
+        'Password changed. Your other sessions were logged out',
+      ),
     ).toBeInTheDocument();
     expect(await seen.find((r) => r.url.endsWith('/change-password'))?.json()).toEqual({
       currentPassword: 'old passphrase 1',
@@ -284,7 +291,9 @@ describe('[NFR-FE-08] sessions', () => {
       within(dialog).getByText('Firefox on Windows, last used 3 November 2026 at 12:00 pm.'),
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Revoke session' }));
-    expect(await screen.findByText('Session revoked.')).toBeInTheDocument();
+    expect(
+      await within(notifications()).findByText('Session on Firefox on Windows revoked'),
+    ).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole('cell', { name: /Firefox on Windows/ })).not.toBeInTheDocument();
     });
@@ -368,6 +377,8 @@ describe('[NFR-FE-08] sessions', () => {
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Log out everywhere' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument();
+    // The confirmation survives the move to the login page.
+    expect(notifications()).toHaveTextContent('Logged out of every session');
     expect(seen.some((r) => r.url.endsWith('/auth/logout-all'))).toBe(true);
   });
 

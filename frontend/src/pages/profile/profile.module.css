@@ -76,16 +76,6 @@
   color: var(--color-muted);
 }
 
-.notice {
-  composes: notice from '../../styles/page.module.css';
-  margin: 0;
-}
-
-.alert {
-  margin: 0;
-  color: var(--color-danger);
-}
-
 .table {
   width: 100%;
   border-collapse: collapse;
