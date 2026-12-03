@@ -39,6 +39,9 @@ export default defineConfig({
   use: {
     baseURL: process.env['E2E_BASE_URL'] ?? appOrigin() ?? 'http://localhost:8080',
     ignoreHTTPSErrors: true,
+    // A failed test keeps its trace and a screenshot in test-results/, which CI uploads.
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
   // The browsers run one after another, and every spec file starts with the stack's
   // per-address rate-limit counters cleared (e2e/support/test.ts): every request comes from
