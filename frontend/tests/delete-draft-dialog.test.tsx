@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { errorMessages } from '../src/errors/messages';
 import { axeViolations } from './support/axe';
+import { expectDialog } from './support/dialogs';
 import { fakeApi, json, ME, problem, type Handler } from './support/fake-api';
 import { order, ORDER_ID } from './support/orders';
 import { renderApp } from './support/render-app';
@@ -39,16 +40,18 @@ async function openDialog() {
 const deletes = (seen: Request[]) => seen.filter((r) => r.method === 'DELETE');
 
 describe('[FR-SM-02] the Delete draft dialog', () => {
-  it('[NFR-FE-09] names the draft, its vendor, lines and total, and what deleting it means', async () => {
+  it('[NFR-FE-09] names the draft, its vendor and total, and says in one line what deleting it means', async () => {
     deleteApi();
     const { dialog } = await openDialog();
-    expect(dialog).toHaveAccessibleName('Delete draft PO-2026-27-000123?');
-    expect(dialog).toHaveTextContent('Acme Supplies');
-    expect(dialog).toHaveTextContent('2 lines');
-    expect(dialog).toHaveTextContent('₹0.3875');
-    expect(dialog).toHaveTextContent('This permanently deletes the draft.');
-    expect(dialog).toHaveTextContent("You won't be able to see this draft or its history again.");
-    expect(within(dialog).getByRole('button', { name: 'Keep draft' })).toHaveFocus();
+    expectDialog(dialog, {
+      title: 'Delete draft PO-2026-27-000123?',
+      summary: ['Order: PO-2026-27-000123', 'Vendor: Acme Supplies', 'Total: ₹0.3875'],
+      says: ['This permanently deletes the draft and its history.'],
+      confirm: 'Delete draft',
+      cancel: 'Cancel',
+      danger: true,
+    });
+    expect(dialog).not.toHaveTextContent("You won't be able to see");
     expect(within(dialog).getByLabelText('Reason (optional)')).toBeInTheDocument();
     expect(await axeViolations(document.body)).toEqual([]);
   });
@@ -95,7 +98,7 @@ describe('[FR-SM-02] the Delete draft dialog', () => {
     });
   });
 
-  it('[NFR-FE-01] a version conflict shows inside the dialog with Reload order', async () => {
+  it('[NFR-FE-01] a version conflict closes the dialog; its toast offers Reload order', async () => {
     let reads = 0;
     deleteApi({
       [`GET /orders/${ORDER_ID}`]: () => {
@@ -108,12 +111,16 @@ describe('[FR-SM-02] the Delete draft dialog', () => {
     });
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole('button', { name: 'Delete draft' }));
-    expect(await within(dialog).findByText(errorMessages.VERSION_CONFLICT.message)).toBeVisible();
-    await user.click(within(dialog).getByRole('button', { name: 'Reload order' }));
     await waitFor(() => {
       expect(screen.queryByRole('alertdialog')).toBeNull();
     });
-    expect(reads).toBeGreaterThan(1);
+    expect(screen.getByRole('alert')).toHaveTextContent(errorMessages.VERSION_CONFLICT.message);
+    const before = reads;
+    await user.click(screen.getByRole('button', { name: 'Reload order' }));
+    await waitFor(() => {
+      expect(reads).toBeGreaterThan(before);
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('[FR-PO-06] only the owner of a draft is offered Delete draft', async () => {

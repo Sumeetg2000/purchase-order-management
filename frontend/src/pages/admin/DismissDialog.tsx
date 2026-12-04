@@ -6,11 +6,12 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { classes } from '../../styles/classes';
 import css from './admin.module.css';
 import { useAdminDialogAction } from './dialog-action';
+import { userSummary } from './user-summary';
 
 const styles = classes(css, 'note');
 
 export interface DismissDialogProps {
-  request: { id: string; user: { name: string } };
+  request: { id: string; user: { name: string; email: string } };
   onDone: (message: string) => void;
   onClose: () => void;
 }
@@ -30,7 +31,7 @@ export function DismissDialog({ request, onDone, onClose }: DismissDialogProps) 
           body: trimmed ? { note: trimmed } : {},
         }),
       () => {
-        onDone(`Request from ${name} dismissed.`);
+        onDone(`Access request from ${name} dismissed`);
       },
     );
   };
@@ -38,6 +39,7 @@ export function DismissDialog({ request, onDone, onClose }: DismissDialogProps) 
   return (
     <ConfirmDialog
       title={`Dismiss the request from ${name}?`}
+      summary={userSummary(request.user)}
       confirmLabel="Dismiss request"
       onConfirm={confirm}
       onClose={onClose}

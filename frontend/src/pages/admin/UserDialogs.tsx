@@ -3,10 +3,10 @@ import { api } from '../../api/app-client';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Loading } from '../../components/Loading';
 import { failureFrom } from '../../errors/problem';
-import { isVersionConflict, reloadAction } from '../../hooks/useDialogAction';
 import { useAdminDialogAction } from './dialog-action';
 import { useUserDetail } from './queries';
 import { OpenOrdersNote } from './OpenOrdersNote';
+import { userSummary } from './user-summary';
 
 // Deactivate, reactivate and send a reset (ADR-0018's admin dialogs).
 
@@ -30,7 +30,7 @@ export function ActivationDialog({
   onClose,
 }: UserDialogProps & { isActive: boolean }) {
   const detail = useUserDetail(user.id);
-  const action = useAdminDialogAction();
+  const action = useAdminDialogAction(onClose);
   const current = detail.data;
 
   const confirm = async () => {
@@ -42,7 +42,7 @@ export function ActivationDialog({
           body: { isActive },
         }),
       () => {
-        onDone(isActive ? `${user.name} is active again.` : `${user.name} is deactivated.`);
+        onDone(isActive ? `${user.name} reactivated` : `${user.name} deactivated`);
       },
     );
   };
@@ -51,15 +51,12 @@ export function ActivationDialog({
     <ConfirmDialog
       title={isActive ? `Reactivate ${user.name}?` : `Deactivate ${user.name}?`}
       confirmLabel={isActive ? 'Reactivate user' : 'Deactivate user'}
+      summary={userSummary(user)}
       tone={isActive ? 'default' : 'danger'}
       confirmDisabled={!current}
       onConfirm={confirm}
       onClose={onClose}
       error={action.error ?? (detail.isError ? failureFrom(detail.error) : undefined)}
-      errorActions={reloadAction(action.error, isVersionConflict, () => {
-        action.clearError();
-        void detail.refetch();
-      })}
     >
       {detail.isError ? null : !current ? (
         <Loading label="Loading the user" />
@@ -82,12 +79,13 @@ export function ResetDialog({ user, onDone, onClose }: UserDialogProps) {
     action.run(
       () => api.POST('/admin/users/{id}/reset-password', { params: { path: { id: user.id } } }),
       () => {
-        onDone(`Password reset email sent to ${user.name}.`);
+        onDone(`Password reset link sent to ${user.name}`);
       },
     );
   return (
     <ConfirmDialog
       title={`Send a password reset to ${user.name}?`}
+      summary={userSummary(user)}
       confirmLabel="Send reset email"
       onConfirm={confirm}
       onClose={onClose}

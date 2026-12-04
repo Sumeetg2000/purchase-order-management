@@ -2390,7 +2390,7 @@
     "/admin/users": {
       "get": {
         "operationId": "listUsers",
-        "summary": "Users, filtered by role, status and a name or email prefix, by name then id.",
+        "summary": "Users, filtered by role, status and text anywhere in the name or email (case-insensitive), by name then id.",
         "x-access": "admin",
         "security": [
           {
@@ -4364,7 +4364,7 @@
     "/vendors": {
       "get": {
         "operationId": "listVendors",
-        "summary": "Vendors, active by default, filtered by status and a name prefix, by name.",
+        "summary": "Vendors, active by default, filtered by status and text anywhere in the name (ignoring case and spacing), by name.",
         "x-access": "role",
         "x-roles": [
           "BUYER",
@@ -5767,7 +5767,7 @@
     "/orders": {
       "get": {
         "operationId": "listOrders",
-        "summary": "Orders the caller may read, newest first (by PO number with a PO-number prefix), filtered by status, vendor, PO-number prefix and created date.",
+        "summary": "Orders the caller may read, newest first (by PO number with a PO-number search), filtered by status, vendor, text anywhere in the PO number and created date.",
         "x-access": "role",
         "x-roles": [
           "BUYER",
@@ -7560,7 +7560,7 @@
     "/approvals": {
       "get": {
         "operationId": "listApprovalQueue",
-        "summary": "Pending orders the caller may approve (never their own), oldest submission first; its total is the pending-approvals count.",
+        "summary": "Pending orders the caller may approve (never their own), oldest submission first (by PO number, newest first, with a search for text anywhere in the PO number); its total is the pending-approvals count.",
         "x-access": "role",
         "x-roles": [
           "APPROVER"

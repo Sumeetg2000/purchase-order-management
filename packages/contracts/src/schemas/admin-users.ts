@@ -24,7 +24,7 @@ export const userListQuery = z.strictObject({
   ...pageQueryShape,
   role: z.enum(ROLE_FILTERS).optional(),
   status: z.enum(USER_STATUSES).optional(),
-  /** A case-insensitive prefix of the name or email: as long as either can be. */
+  /** Text anywhere in the name or email, case-insensitive, `%` and `_` literal. */
   q: z.string().trim().min(1).max(USER_SEARCH_MAX_LENGTH).optional(),
 });
 

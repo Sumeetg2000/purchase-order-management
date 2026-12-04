@@ -77,6 +77,9 @@ describe('[FR-VEN-01] vendor detail status actions', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(await within(top).findByText('Active')).toBeInTheDocument();
     expect(within(top).getByRole('button', { name: 'Deactivate' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Notifications' })).toHaveTextContent(
+      'Acme Supplies reactivated',
+    );
     const [request] = seen.filter((r) => r.method === 'POST');
     expect(request?.headers.get('If-Match')).toBe('"1"');
     expect(await axeViolations(document.body)).toEqual([]);
@@ -105,7 +108,7 @@ describe('[FR-VEN-01] vendor detail status actions', () => {
     expect(seen.filter((r) => r.method === 'POST')).toHaveLength(1);
   });
 
-  it('[FR-VEN-01] a failed reactivate is shown on the page with Reload', async () => {
+  it('[FR-VEN-01] a failed reactivate is shown in an error toast with Reload', async () => {
     const seen = detailApi(['BUYER'], 'INACTIVE', {
       [REACTIVATE]: () => problem(409, 'VERSION_CONFLICT'),
     });
@@ -116,7 +119,7 @@ describe('[FR-VEN-01] vendor detail status actions', () => {
     expect(alert).toHaveTextContent(errorMessages.VERSION_CONFLICT.message);
     const reads = () => seen.filter((r) => r.method === 'GET' && r.url.includes('/vendors/'));
     const before = reads().length;
-    await user.click(within(alert).getByRole('button', { name: 'Reload' }));
+    await user.click(screen.getByRole('button', { name: 'Reload' }));
     await waitFor(() => {
       expect(reads().length).toBeGreaterThan(before);
     });
@@ -150,7 +153,7 @@ describe('[FR-VEN-01] vendor detail status actions', () => {
     await user.click(within(top).getByRole('button', { name: 'Reactivate' }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(errorMessages.FORBIDDEN.message);
-    expect(within(alert).queryByRole('button', { name: 'Reload' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
   });
 
   it('[FR-ACT-01] a role removed mid-session: Deactivate shows the 403 message inside the dialog', async () => {

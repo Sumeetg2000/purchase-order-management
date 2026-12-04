@@ -1,6 +1,7 @@
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
+import { expectDialog } from './support/dialogs';
 import { fakeApi, json, ME, problem } from './support/fake-api';
 import { approvedOrder, order, orderLine, ORDER_ID } from './support/orders';
 import { renderApp } from './support/render-app';
@@ -82,6 +83,15 @@ async function openForm() {
   return { ...app, form: screen.getByRole('form', { name: 'Record receipt' }) };
 }
 
+/** The receipt dialog's table, as rows of cell text, the header first. */
+const rowsOf = (dialog: HTMLElement) =>
+  within(dialog)
+    .getAllByRole('row')
+    .map((row) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent.trim()));
+
+/** The success toast's live region. */
+const notifications = () => screen.getByRole('status', { name: 'Notifications' });
+
 describe('[FR-RCV-01] who is offered Record receipt', () => {
   it('[FR-RCV-01] the owner of an approved order with something outstanding, no one else', async () => {
     const cases: [string, Record<string, unknown>, Record<string, unknown>, boolean][] = [
@@ -123,15 +133,14 @@ describe('[FR-RCV-01] who is offered Record receipt', () => {
 describe('[FR-RCV-01] the receipt form', () => {
   it('[FR-RCV-01] one quantity per line still to come, labelled by line; the date today in India, between approval and today', async () => {
     const { form } = await openForm();
-    const quantities = within(form).getAllByRole('spinbutton');
+    const quantities = within(form).getAllByRole('spinbutton', { name: /quantity received/ });
     expect(quantities).toHaveLength(1);
     expect(quantities[0]).toHaveAccessibleName(
       'Line 1, Washers: quantity received (60 outstanding)',
     );
-    const date = within(form).getByLabelText('Receipt date');
-    expect(date).toHaveValue(TODAY);
-    expect(date).toHaveAttribute('min', '2026-11-18');
-    expect(date).toHaveAttribute('max', TODAY);
+    // The date reads dd/mm/yyyy (en-IN); the API gets ISO (below).
+    const date = within(form).getByRole('group', { name: 'Receipt date' });
+    expect(date).toHaveTextContent(TODAY.split('-').reverse().join('/'));
     expect(within(form).getByLabelText('Note (optional)')).toHaveAttribute('maxlength', '500');
     const continueButton = within(form).getByRole('button', { name: 'Continue' });
     expect(continueButton).toBeEnabled();
@@ -139,12 +148,34 @@ describe('[FR-RCV-01] the receipt form', () => {
     expect(await axeViolations(document.body)).toEqual([]);
   });
 
+  it('[FR-RCV-01] the receipt date is typed dd/mm/yyyy, refused before approval, and sent as ISO', async () => {
+    const { user, form, seen } = await openForm();
+    const date = within(form).getByRole('group', { name: 'Receipt date' });
+    const day = within(date).getByRole('spinbutton', { name: /^day/ });
+    await user.click(day);
+    await user.keyboard('17112026');
+    expect(day).toHaveAttribute('aria-invalid', 'true');
+    await user.click(day);
+    await user.keyboard('18112026');
+    expect(date).toHaveTextContent('18/11/2026');
+    expect(day).not.toHaveAttribute('aria-invalid');
+    await user.type(within(form).getAllByRole('spinbutton')[0] as HTMLElement, '5');
+    await user.click(within(form).getByRole('button', { name: 'Continue' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Record receipt' }));
+    await waitFor(() => {
+      expect(posts(seen)).toHaveLength(1);
+    });
+    expect(await posts(seen)[0]?.clone().json()).toMatchObject({ receivedOn: '2026-11-18' });
+  });
+
   it('[NFR-FE-09] Enter in a quantity submits the form and opens the dialog', async () => {
     const { user, form } = await openForm();
     await user.type(within(form).getAllByRole('spinbutton')[0] as HTMLElement, '5{Enter}');
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent(
-      'Line 1: receiving 5, received so far 40, outstanding after 55',
-    );
+    expect(rowsOf(await screen.findByRole('alertdialog'))).toEqual([
+      ['Line', 'Receiving', 'Outstanding after'],
+      ['1 · Washers', '5', '55'],
+    ]);
   });
 
   it('[NFR-FE-09] every line blank: the message is tied to the lines and focus moves to the first', async () => {
@@ -165,18 +196,27 @@ describe('[FR-RCV-01] the receipt form', () => {
     expect(await axeViolations(document.body)).toEqual([]);
   });
 
-  it('[FR-RCV-01] the dialog says per line what the receipt does, warns of a full receipt, and focuses Go back', async () => {
+  it('[FR-RCV-01] the dialog tables each line received and what stays, marks a full line, and says once that receipts are final', async () => {
     const { user, form } = await openForm();
     await user.type(within(form).getAllByRole('spinbutton')[0] as HTMLElement, '60');
     await user.click(within(form).getByRole('button', { name: 'Continue' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent(
-      'Line 1: receiving 60, received so far 40, outstanding after 0',
-    );
-    expect(dialog).toHaveTextContent(
-      "This marks line 1 as fully received. Receipts can't be changed or undone.",
-    );
-    expect(within(dialog).getByRole('button', { name: 'Go back' })).toHaveFocus();
+    expectDialog(dialog, {
+      title: 'Record receipt for PO-2026-27-000123?',
+      summary: ['Vendor: Acme Supplies (as submitted)', 'Total: ₹1,50,000.00'],
+      says: ["Receipts can't be changed."],
+      confirm: 'Record receipt',
+      cancel: 'Cancel',
+      danger: false,
+    });
+    expect(rowsOf(dialog)).toEqual([
+      ['Line', 'Receiving', 'Outstanding after'],
+      ['1 · Washers', '60', '0 Fully received'],
+    ]);
+    expect(dialog).toHaveTextContent(/Received on \d{1,2} \w+ \d{4}\. Receipts can't be changed\./);
+    // Said once, in the footer: no per-line repeat.
+    expect(dialog.textContent.match(/can't be changed/g)).toHaveLength(1);
+    expect(dialog).not.toHaveTextContent('This marks line 1');
     expect(await axeViolations(document.body)).toEqual([]);
   });
 
@@ -187,7 +227,9 @@ describe('[FR-RCV-01] the receipt form', () => {
     await user.click(within(form).getByRole('button', { name: 'Continue' }));
     const dialog = await screen.findByRole('alertdialog');
     await user.dblClick(within(dialog).getByRole('button', { name: 'Record receipt' }));
-    expect(await screen.findByText('Receipt recorded.')).toHaveAttribute('role', 'status');
+    expect(
+      await within(notifications()).findByText('Receipt recorded on PO-2026-27-000123'),
+    ).toBeInTheDocument();
     const sent = posts(seen);
     expect(sent).toHaveLength(1);
     expect(sent[0]?.headers.get('Idempotency-Key')).toMatch(UUID);
@@ -220,7 +262,7 @@ describe('[FR-RCV-01] the receipt form', () => {
     await app.user.click(within(dialog).getByRole('button', { name: 'Record receipt' }));
     await within(dialog).findByRole('alert');
     await app.user.click(within(dialog).getByRole('button', { name: 'Record receipt' }));
-    await screen.findByText('Receipt recorded.');
+    await within(notifications()).findByText('Receipt recorded on PO-2026-27-000123');
     const keys = posts(app.seen).map((r) => r.headers.get('Idempotency-Key'));
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
@@ -294,7 +336,7 @@ describe('[FR-RCV-01] the receipt form', () => {
       // Rendering stops: no update loop between the dialog and the form.
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(errors.mock.calls.flat().join(' ')).not.toMatch(/Maximum update depth/);
-      await app.user.click(within(dialog).getByRole('button', { name: 'Go back' }));
+      await app.user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
       await app.user.clear(quantity);
       await app.user.type(quantity, '50');
       expect(quantity).not.toHaveAttribute('aria-invalid');

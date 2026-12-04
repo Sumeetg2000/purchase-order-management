@@ -1,0 +1,7 @@
+-- SELECT count(*) AS total FROM vendors WHERE status = $1 AND strpos(name_key, vendor_name_key($2)) > 0
+-- values: ["INACTIVE","zq"]
+
+Aggregate
+  ->  Index Only Scan using vendors_status_name_key_idx on vendors
+        Index Cond: (status = 'INACTIVE'::text)
+        Filter: (strpos(name_key, 'zq'::text) > 0)

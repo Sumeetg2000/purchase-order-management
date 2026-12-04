@@ -4,7 +4,7 @@ import { axeViolations } from './support/axe';
 import { fakeApi, json, ME, problem, type Handler } from './support/fake-api';
 import { order, orderLine, ORDER_ID } from './support/orders';
 import { renderApp } from './support/render-app';
-import { ACME_ID } from './support/vendors';
+import { ACME_ID, vendor } from './support/vendors';
 
 // The outstanding report's Orders view (specs/008-outstanding-report/contracts/ui.md):
 // the as-of line, filters in the address, rows with summary numbers, a row's lines from
@@ -43,6 +43,7 @@ function reportApi(handlers: Record<string, Handler> = {}, roles = ['ADMIN']) {
   return fakeApi({
     'GET /me': () => json(200, { ...ME, roles }),
     'GET /reports/outstanding': () => json(200, reportPage([row()])),
+    [`GET /vendors/${ACME_ID}`]: () => json(200, vendor()),
     ...handlers,
   });
 }
@@ -127,11 +128,12 @@ describe('[FR-RPT-01] the outstanding report, Orders view', () => {
     await waitFor(() => {
       expect(reportCalls(seen).at(-1)).toMatchObject({ vendorId: ACME_ID, ageBucket: 'OVER_90' });
     });
-    await app.user.click(screen.getByRole('button', { name: 'Show every vendor' }));
+    await app.user.click(await screen.findByRole('button', { name: 'Clear vendor' }));
     // Back to every vendor, the age band kept (that page may come from the cache).
     await waitFor(() => {
-      expect(screen.queryByText(/One vendor/)).not.toBeInTheDocument();
+      expect(app.router.state.location.search).toBe('?ageBucket=OVER_90');
     });
+    expect(screen.getByRole('combobox', { name: 'Vendor' })).toHaveValue('');
     expect(screen.getByLabelText('Age')).toHaveValue('OVER_90');
   });
 

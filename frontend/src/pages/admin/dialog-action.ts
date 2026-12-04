@@ -12,9 +12,19 @@ const STALE_CODES: ReadonlySet<string> = new Set([
  * One admin action from a dialog (useDialogAction): every admin read refreshes after a
  * success, and after a failure that means the lists behind the dialog are out of date.
  */
-export function useAdminDialogAction() {
+export function useAdminDialogAction(close?: () => void) {
+  const refresh = useRefreshAdmin();
   return useDialogAction({
-    refresh: useRefreshAdmin(),
+    refresh,
     isStale: (code) => STALE_CODES.has(code),
+    // A version conflict closes the dialog; the toast's Reload rereads the lists.
+    ...(close && {
+      conflict: {
+        close,
+        reload: () => {
+          void refresh();
+        },
+      },
+    }),
   });
 }

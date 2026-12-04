@@ -2,6 +2,7 @@ import { DECISION_REASON_MAX } from '@po/contracts';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { REASON_REQUIRED_MESSAGE } from '../../errors/messages';
 import { reloadOrderAction, useDialogAction } from '../../hooks/useDialogAction';
+import { orderSummary } from '../orders/order-summary';
 import type { Order } from '../orders/queries';
 import { rejectOrder } from './queries';
 
@@ -14,15 +15,17 @@ export interface RejectDialogProps {
 
 /**
  * Reject (ADR-0018 dialogs): a required reason; rejection is final and the buyer raises a
- * new order. Focus starts on "Not now".
+ * new order. Focus starts on Cancel.
  */
 export function RejectDialog({ order, onClose, onReload, onRejected }: RejectDialogProps) {
-  const action = useDialogAction();
+  const action = useDialogAction({
+    conflict: { close: onClose, reload: onReload, label: 'Reload order' },
+  });
   return (
     <ConfirmDialog
       title={`Reject ${order.poNumber}?`}
-      confirmLabel="Reject"
-      cancelLabel="Not now"
+      summary={orderSummary(order)}
+      confirmLabel="Reject order"
       tone="danger"
       reason={{
         label: 'Reason',

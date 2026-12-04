@@ -2,11 +2,14 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { reloadAction, useDialogAction } from '../../hooks/useDialogAction';
 import { useDraftCount } from '../orders/queries';
 import { changeVendorStatus, isStaleStatusCode, useVendorSaved } from './queries';
+import { useToast } from '../../components/Toasts';
 
-/** The caller's drafts that use the vendor, as the dialog says it; nothing at none. */
+/**
+ * The caller's drafts that use the vendor, as the dialog says it; nothing at none, and
+ * nothing when the count can't be read (it never blocks the action).
+ */
 function DraftCount({ vendorId }: { vendorId: string }) {
   const count = useDraftCount(vendorId);
-  if (count.isError) return <p>Couldn&apos;t load your draft count.</p>;
   const total = count.data?.total;
   if (total === undefined || total === 0) return null;
   return (
@@ -29,17 +32,19 @@ export interface DeactivateVendorDialogProps {
 /**
  * Deactivate vendor (specs/003-vendors/contracts/ui.md): names the vendor and what it
  * stops, and how many of the caller's drafts use it (read through the order list, never
- * blocking the action); focus starts on "Keep active".
+ * blocking the action); focus starts on Cancel.
  */
 export function DeactivateVendorDialog({ vendor, onClose, onReload }: DeactivateVendorDialogProps) {
   const saved = useVendorSaved();
-  const action = useDialogAction();
+  const action = useDialogAction({ conflict: { close: onClose, reload: onReload } });
+  const toast = useToast();
 
   const confirm = () =>
     action.run(
       () => changeVendorStatus(vendor, 'deactivate'),
       (changed) => {
         saved(changed);
+        toast.success(`${changed.name} deactivated`);
         onClose();
       },
     );
@@ -47,8 +52,8 @@ export function DeactivateVendorDialog({ vendor, onClose, onReload }: Deactivate
   return (
     <ConfirmDialog
       title={`Deactivate ${vendor.name}?`}
+      summary={[{ label: 'Vendor', value: vendor.name }]}
       confirmLabel="Deactivate vendor"
-      cancelLabel="Keep active"
       tone="danger"
       onConfirm={confirm}
       onClose={onClose}
@@ -58,7 +63,7 @@ export function DeactivateVendorDialog({ vendor, onClose, onReload }: Deactivate
         onClose();
       })}
     >
-      Orders using it can&apos;t be submitted or approved until it&apos;s reactivated.
+      <p>Orders using it can&apos;t be submitted or approved until it&apos;s reactivated.</p>
       <DraftCount vendorId={vendor.id} />
     </ConfirmDialog>
   );

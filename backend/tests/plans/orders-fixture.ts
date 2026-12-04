@@ -69,9 +69,44 @@ export const RECEIPT_MIX = {
 const HOT_ORDER_ENTRIES = 50;
 /** A later page: 99 pages of 20 skipped, so the plans show the offset's cost too. */
 export const DEEP_PAGE = 100;
-/** A realistic PO-number prefix (100 orders) and the shortest useful one (every order). */
-export const PO_PREFIX = 'PO-2026-27-0012';
-export const PO_PREFIX_SHORT = 'PO-2026-27-';
+/**
+ * PO-number searches, matched anywhere in the number (ADR-0012, amended 2026-12-03): a
+ * piece from the middle that 100 orders hold, the year that every order holds, and a
+ * one-character search that no order holds, which no trigram index can serve.
+ */
+export const PO_SEARCH = '27-0012';
+export const PO_SEARCH_MATCHES = 100;
+export const PO_SEARCH_COMMON = '2026';
+export const PO_SEARCH_SHORT = 'X';
+/** The busiest Buyer's orders (top 10 ≈ 25 %): their own list reads no more than these. */
+const BUSIEST_BUYER_ORDERS = ORDER_COUNT / 40;
+/** Every pending order is in the one Approver's queue (ADR-0012). */
+const QUEUE_ORDERS = STATUS_MIX.PENDING_APPROVAL;
+
+/**
+ * A PO-number search's bound and trigram rule (ADR-0012, amended 2026-12-03), from the
+ * filter's name; `pageBound` is page size plus offset, `walks` the rows of a short index
+ * the planner may walk in PO-number order instead (the Buyer's own orders, the queue). A
+ * selective search reads its matches through the trigram index and sorts them, or walks
+ * those; a common one walks the PO-number order and stops at the page; a 1–2 character
+ * one walks the whole scope and filters, never through the trigram index.
+ */
+/** The Buyer's own orders a scope holds, for poSearchPlan (none for the non-draft scopes). */
+function ownOrders(scope: OrderListScope): number {
+  return 'userId' in scope ? BUSIEST_BUYER_ORDERS : 0;
+}
+
+function poSearchPlan(
+  filterName: string,
+  walks: number,
+  pageBound: number,
+): Pick<PlanQuery, 'rowsBound' | 'trigram'> {
+  if (filterName === 'po-search') {
+    return { rowsBound: Math.max(pageBound, PO_SEARCH_MATCHES, walks) };
+  }
+  if (filterName === 'po-search-short') return { rowsBound: ORDER_COUNT, trigram: false };
+  return { rowsBound: pageBound };
+}
 
 const buyerId = (n: string) => `md5('plan-buyer-' || ${n})::uuid`;
 /** The one Approver (ADR-0012), and the top-10 Buyer who also holds APPROVER. */
@@ -355,8 +390,9 @@ export function orderPlanQueries(ids: {
     ['all', {}],
     ['status', { status: 'DRAFT' }],
     ['vendor', { vendorId: ids.vendor }],
-    ['po-prefix', { poNumber: PO_PREFIX }],
-    ['po-prefix-short', { poNumber: PO_PREFIX_SHORT }],
+    ['po-search', { poNumber: PO_SEARCH }],
+    ['po-search-common', { poNumber: PO_SEARCH_COMMON }],
+    ['po-search-short', { poNumber: PO_SEARCH_SHORT }],
     ['created', { createdFrom: '2026-06-01', createdTo: '2026-06-30' }],
     ['status-vendor', { status: 'DRAFT', vendorId: ids.vendor }],
     // Slice 5: a rare status (1 %), which a walk of a status-free index would not stop on.
@@ -380,14 +416,16 @@ export function orderPlanQueries(ids: {
           name: `list-${scopeName}-${filterName}-page-${String(page)}`,
           sql: orderListSql(scope, filter, { offset, limit }).page,
           page: true,
-          rowsBound: limit + offset,
+          ...poSearchPlan(filterName, ownOrders(scope), limit + offset),
+          // A selective search outside a Buyer's own list reads the trigram index.
+          ...(filterName === 'po-search' && scope.kind !== 'own' ? { trigram: true } : {}),
         });
       }
       queries.push({
         name: `count-${scopeName}-${filterName}`,
         sql: orderListSql(scope, filter, { offset: 0, limit }).count,
         page: false,
-        rowsBound: 0,
+        rowsBound: poSearchPlan(filterName, ownOrders(scope), 0).rowsBound,
       });
     }
   }
@@ -410,8 +448,9 @@ export function orderPlanQueries(ids: {
   const queueFilters: [string, QueueFilter][] = [
     ['all', {}],
     ['vendor', { vendorId: ids.vendor }],
-    ['po-prefix', { poNumber: PO_PREFIX }],
-    ['po-prefix-short', { poNumber: PO_PREFIX_SHORT }],
+    ['po-search', { poNumber: PO_SEARCH }],
+    ['po-search-common', { poNumber: PO_SEARCH_COMMON }],
+    ['po-search-short', { poNumber: PO_SEARCH_SHORT }],
   ];
   for (const [callerName, caller] of queueCallers) {
     for (const [filterName, filter] of queueFilters) {
@@ -422,14 +461,14 @@ export function orderPlanQueries(ids: {
           name: `approval-queue-${callerName}-${filterName}-page-${String(page)}`,
           sql: approvalQueueSql(caller, filter, { offset, limit }).page,
           page: true,
-          rowsBound: limit + offset,
+          ...poSearchPlan(filterName, QUEUE_ORDERS, limit + offset),
         });
       }
       queries.push({
         name: `approval-queue-${callerName}-${filterName}-count`,
         sql: approvalQueueSql(caller, filter, { offset: 0, limit }).count,
         page: false,
-        rowsBound: 0,
+        rowsBound: poSearchPlan(filterName, QUEUE_ORDERS, 0).rowsBound,
       });
     }
   }

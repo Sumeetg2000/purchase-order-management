@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   OPEN_ORDERS_NEXT_STEPS,
   cancelledSummary,
-  fullyReceivedWarning,
   lineReceivedText,
   openOrdersCounts,
   openOrdersNote,
@@ -66,17 +65,6 @@ describe('[FR-RCV-01] receipt badges', () => {
     for (const status of ['DRAFT', 'PENDING_APPROVAL', 'REJECTED'] as const) {
       expect(receiptBadge(status, 'NOT_RECEIVED'), status).toBeUndefined();
     }
-  });
-});
-
-describe('[FR-RCV-01] the fully-received warning', () => {
-  it('[FR-RCV-01] names the line by its number (position + 1) and says receipts are permanent', () => {
-    expect(fullyReceivedWarning(0)).toBe(
-      "This marks line 1 as fully received. Receipts can't be changed or undone.",
-    );
-    expect(fullyReceivedWarning(4)).toBe(
-      "This marks line 5 as fully received. Receipts can't be changed or undone.",
-    );
   });
 });
 

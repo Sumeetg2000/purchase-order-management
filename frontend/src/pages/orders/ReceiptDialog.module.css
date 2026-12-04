@@ -1,0 +1,52 @@
+/* The receipt dialog's table: each line received and what stays outstanding (ADR-0018). */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.table thead th {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+/* The line's description takes what the numbers leave, wrapping between words. */
+.table tbody th {
+  min-width: 6rem;
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+
+.table .number {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The number, then its pill with a gap; on a narrow screen the pill drops below it. */
+.outstanding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
+}
+
+/* On a narrow screen the headers may wrap, and the pill goes below its number. */
+@media (max-width: 40rem) {
+  .table th,
+  .table td {
+    padding-inline: var(--space-2);
+  }
+
+  .table thead th {
+    white-space: normal;
+  }
+}

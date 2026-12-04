@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
+import { expectDialog } from './support/dialogs';
 import { fakeApi, json, ME, problem } from './support/fake-api';
 import { approvedOrder, cancelledOrder, ORDER_ID } from './support/orders';
 import { renderApp } from './support/render-app';
@@ -41,18 +42,25 @@ async function openDialog() {
 }
 
 describe('[FR-LCK-02] the Cancel dialog', () => {
-  it('[NFR-FE-09] names the order, buyer, vendor and total, says it is final, starts on Keep order', async () => {
+  it('[NFR-FE-09] names the order, vendor and total, what was received, says it is final, starts on Keep order', async () => {
     cancelApi();
     const { dialog } = await openDialog();
-    expect(dialog).toHaveAccessibleName('Cancel PO-2026-27-000123?');
-    expect(dialog).toHaveTextContent('Bea Buyer');
-    expect(dialog).toHaveTextContent('Acme Supplies (as submitted)');
-    expect(dialog).toHaveTextContent('₹1,50,000.00');
-    expect(dialog).toHaveTextContent('Nothing has been received against this order.');
-    expect(dialog).toHaveTextContent(
-      'Cancelling is final. No further goods can be received against this order.',
-    );
-    expect(within(dialog).getByRole('button', { name: 'Keep order' })).toHaveFocus();
+    expectDialog(dialog, {
+      title: 'Cancel PO-2026-27-000123?',
+      summary: [
+        'Order: PO-2026-27-000123',
+        'Vendor: Acme Supplies (as submitted)',
+        'Total: ₹1,50,000.00',
+      ],
+      says: [
+        'Nothing has been received against this order.',
+        'Cancelling is final. No more goods can be received.',
+      ],
+      confirm: 'Cancel order',
+      cancel: 'Keep order',
+      danger: true,
+    });
+    expect(dialog).not.toHaveTextContent('Raised by');
     expect(within(dialog).getByLabelText('Reason')).toBeRequired();
     expect(await axeViolations(document.body)).toEqual([]);
   });

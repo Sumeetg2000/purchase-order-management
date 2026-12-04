@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -56,7 +56,10 @@ describe('[NFR-FE-08] reset-password page', () => {
     });
     const { user } = renderPage();
     await choose(user, 'a brand new passphrase');
-    expect(await screen.findByRole('status')).toHaveTextContent('Your password is set.');
+    // The page's own outcome, not the toast (whose region is named Notifications).
+    expect(await screen.findByRole('status', { name: '' })).toHaveTextContent(
+      'Your password is set.',
+    );
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
     expect(await seen[0]?.json()).toEqual({ token: TOKEN, newPassword: 'a brand new passphrase' });
   });
@@ -101,17 +104,20 @@ describe('[NFR-FE-08] reset-password page', () => {
   });
 
   it.each(['TOKEN_EXPIRED', 'INVALID_TOKEN'])(
-    '[FR-ACC-05] %s links to forgot-password for a new link',
+    '[FR-ACC-05] %s offers forgot-password for a new link',
     async (code) => {
       fakeApi({ 'POST /auth/reset-password': () => problem(400, code) });
-      const { user } = renderPage();
+      const { user, router } = renderPage();
       await choose(user, 'a brand new passphrase');
-      // The link is the next step: the message doesn't also say to request one.
-      expect(await screen.findByRole('alert')).not.toHaveTextContent('Request a new one.');
-      expect(screen.getByRole('link', { name: 'Request a new link' })).toHaveAttribute(
-        'href',
-        '/forgot-password',
-      );
+      // The toast's action is the next step: the message doesn't also say to request one.
+      const alert = await screen.findByRole('alert');
+      expect(alert).not.toHaveTextContent('Request a new one.');
+      const toast = alert.parentElement;
+      if (!toast) throw new Error('the alert is not in a toast');
+      await user.click(within(toast).getByRole('button', { name: 'Request a new link' }));
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe('/forgot-password');
+      });
     },
   );
 
@@ -121,6 +127,7 @@ describe('[NFR-FE-08] reset-password page', () => {
     await choose(user, 'a brand new passphrase');
     await screen.findByRole('alert');
     expect(screen.queryByRole('link', { name: 'Request a new link' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Request a new link' })).not.toBeInTheDocument();
   });
 
   it('[FR-ACC-05] a link for a deactivated account says so, with its next step', async () => {

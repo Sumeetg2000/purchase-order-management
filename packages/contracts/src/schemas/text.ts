@@ -31,7 +31,11 @@ export function plainText(max: number, allowedControls: RegExp | undefined) {
     .refine((s) => codePoints(s) <= max, { params: { fieldCode: 'TOO_LONG' } });
 }
 
-/** A PO-number prefix, case-insensitive: upper-cased before matching (slice 3 research R7). */
+/**
+ * A PO-number search, matched anywhere in the number ("4", "000004", "27-000004", "2026"),
+ * case-insensitive: upper-cased before matching (ADR-0012, amended 2026-12-03). Letters,
+ * digits and hyphens only, so it holds no LIKE wildcard. The export keeps its name.
+ */
 export const poNumberPrefix = z
   .string()
   .trim()

@@ -72,7 +72,7 @@ describe('[FR-VEN-01] vendor list', () => {
     const seen = vendorApi();
     const { user, router } = renderApp('/vendors?status=ALL&q=acm&page=2');
     expect(await screen.findByLabelText('Status')).toHaveValue('ALL');
-    expect(screen.getByLabelText('Name starts with')).toHaveValue('acm');
+    expect(screen.getByLabelText('Name')).toHaveValue('acm');
     await waitFor(() => {
       expect(new URL(listRequests(seen).at(-1)?.url ?? '').search).toBe('?status=ALL&q=acm&page=2');
     });
@@ -86,12 +86,12 @@ describe('[FR-VEN-01] vendor list', () => {
   it('[FR-VEN-01] the name search updates the URL as the user types, from page 1', async () => {
     vendorApi();
     const { user, router } = renderApp('/vendors?page=3');
-    await user.type(await screen.findByLabelText('Name starts with'), 'Acme S');
+    await user.type(await screen.findByLabelText('Name'), 'Acme S');
     await waitFor(() => {
       expect(router.state.location.search).toBe('?q=Acme+S');
     });
-    expect(screen.getByLabelText('Name starts with')).toHaveValue('Acme S');
-    expect(screen.getByLabelText('Name starts with')).toHaveFocus();
+    expect(screen.getByLabelText('Name')).toHaveValue('Acme S');
+    expect(screen.getByLabelText('Name')).toHaveFocus();
   });
 
   it('[FR-VEN-01] pages through the list', async () => {
@@ -115,7 +115,7 @@ describe('[FR-VEN-01] vendor list', () => {
   it('[FR-VEN-01] a search with no match says so', async () => {
     vendorApi(['BUYER'], { 'GET /vendors': () => json(200, page([])) });
     renderApp('/vendors?q=zz');
-    expect(await screen.findByText('No active vendor name starts with “zz”.')).toBeInTheDocument();
+    expect(await screen.findByText('No active vendor name contains “zz”.')).toBeInTheDocument();
   });
 
   it('[FR-VEN-01] a failed load shows the error', async () => {

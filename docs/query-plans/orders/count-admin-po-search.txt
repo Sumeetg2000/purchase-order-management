@@ -1,0 +1,8 @@
+-- SELECT count(*) FROM (SELECT 1 AS one FROM purchase_orders WHERE po_number LIKE '%27-0012%') c
+-- values: []
+
+Aggregate
+  ->  Bitmap Heap Scan on purchase_orders
+        Recheck Cond: (po_number ~~ '%27-0012%'::text)
+        ->  Bitmap Index Scan on purchase_orders_po_number_trgm_idx
+              Index Cond: (po_number ~~ '%27-0012%'::text)

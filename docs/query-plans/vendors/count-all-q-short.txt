@@ -1,0 +1,6 @@
+-- SELECT count(*) AS total FROM vendors WHERE strpos(name_key, vendor_name_key($1)) > 0
+-- values: ["zq"]
+
+Aggregate
+  ->  Seq Scan on vendors
+        Filter: (strpos(name_key, 'zq'::text) > 0)

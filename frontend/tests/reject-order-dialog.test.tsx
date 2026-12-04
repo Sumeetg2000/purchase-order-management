@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
+import { expectDialog } from './support/dialogs';
 import { fakeApi, json, ME, problem } from './support/fake-api';
 import { ORDER_ID, pendingOrder, pendingRound } from './support/orders';
 import { renderApp } from './support/render-app';
@@ -39,6 +40,9 @@ function rejectApi(order: Record<string, unknown>) {
   });
 }
 
+/** The success toast's live region. */
+const notifications = () => screen.getByRole('status', { name: 'Notifications' });
+
 describe('[FR-SM-03] the Reject dialog', () => {
   it('[NFR-FE-09] says rejection is final, needs a reason, and starts on the safe choice', async () => {
     rejectApi(pendingOrder());
@@ -46,9 +50,18 @@ describe('[FR-SM-03] the Reject dialog', () => {
     expect(await screen.findByRole('button', { name: 'Approve' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reject' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveAccessibleName('Reject PO-2026-27-000123?');
-    expect(dialog).toHaveTextContent('Rejection is final; the buyer must raise a new order.');
-    expect(within(dialog).getByRole('button', { name: 'Not now' })).toHaveFocus();
+    expectDialog(dialog, {
+      title: 'Reject PO-2026-27-000123?',
+      summary: [
+        'Order: PO-2026-27-000123',
+        'Vendor: Acme Supplies (as submitted)',
+        'Total: ₹1,50,000.00',
+      ],
+      says: ['Rejection is final; the buyer must raise a new order.'],
+      confirm: 'Reject order',
+      cancel: 'Cancel',
+      danger: true,
+    });
     expect(within(dialog).getByLabelText('Reason')).toBeRequired();
     expect(await axeViolations(document.body)).toEqual([]);
   });
@@ -60,7 +73,7 @@ describe('[FR-SM-03] the Reject dialog', () => {
     const dialog = await screen.findByRole('alertdialog');
     const reason = within(dialog).getByLabelText('Reason');
     await user.type(reason, '   ');
-    await user.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Reject order' }));
     expect(reason).toBeRequired();
     expect(reason).toBeInvalid();
     expect(reason).toHaveAccessibleDescription('Enter a reason.');
@@ -84,7 +97,7 @@ describe('[FR-SM-03] the Reject dialog', () => {
     const dialog = await screen.findByRole('alertdialog');
     const reason = within(dialog).getByLabelText('Reason');
     await user.type(reason, 'x');
-    await user.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Reject order' }));
     await waitFor(() => expect(reason).toHaveAccessibleDescription('Enter a reason.'));
     expect(reason).toBeInvalid();
     expect(dialog).not.toHaveTextContent('This is too short.');
@@ -96,8 +109,10 @@ describe('[FR-SM-03] the Reject dialog', () => {
     await user.click(await screen.findByRole('button', { name: 'Reject' }));
     const dialog = await screen.findByRole('alertdialog');
     await user.type(within(dialog).getByLabelText('Reason'), ' Quote too high ');
-    await user.click(within(dialog).getByRole('button', { name: 'Reject' }));
-    expect(await screen.findByText('Rejected.')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Reject order' }));
+    expect(
+      await within(notifications()).findByText('PO-2026-27-000123 rejected'),
+    ).toBeInTheDocument();
     const [request] = seen.filter((r) => r.method === 'POST');
     expect(request?.headers.get('If-Match')).toBe('"2"');
     expect(await request?.json()).toEqual({ reason: 'Quote too high' });

@@ -52,10 +52,6 @@
   font-size: var(--text-small);
 }
 
-.done {
-  composes: notice from '../../styles/page.module.css';
-}
-
 .radios {
   display: flex;
   flex-direction: column;
@@ -69,11 +65,6 @@
 .radios [data-focus-visible] {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-.warning {
-  color: var(--color-danger);
-  font-weight: 600;
 }
 
 .note {

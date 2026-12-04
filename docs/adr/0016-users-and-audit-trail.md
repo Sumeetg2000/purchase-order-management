@@ -12,7 +12,8 @@
   amended 2026-11-17 (approval payloads carry the round; `PO_SUBMITTED` the vendor
   snapshot; slice 4 plan) · amended 2026-11-20 (`PO_CANCELLED` details named; slice 5 plan) · amended
   2026-11-24 (`GOODS_RECEIPT_RECORDED` carries both receipt dates; owner decision; slice 6) ·
-  amended 2026-11-24 (the receipt payload and the Admin's open-order counts; slice 6 plan, **owner sign-off** 2026-11-24) · amended 2026-11-25 (`GOODS_RECEIPT_RECORDED` per receipt line, `receivedOn`; ADR-0011)
+  amended 2026-11-24 (the receipt payload and the Admin's open-order counts; slice 6 plan, **owner sign-off** 2026-11-24) · amended 2026-11-25 (`GOODS_RECEIPT_RECORDED` per receipt line, `receivedOn`; ADR-0011) ·
+  amended 2026-12-03 (contains search on name or email, **owner decision**)
 - **Brief:** §2, §6 ("every action tied to a real, authenticated user"; "structured trace")
 - **Principles:** III, IV, IX, X
 
@@ -125,7 +126,7 @@ email: notifications stay deferred (ADR-0019).
 ### Admin user management (signed off 2026-10-20)
 | Endpoint | Behaviour |
 |---|---|
-| `GET /api/admin/users` | Paginated (ADR-0007). Filters: `role` (including `NONE` for no-role users), `status`, `q` (case-insensitive prefix of name or email). Sort: `name`, then `id`. Each item includes `lastLoginAt`. |
+| `GET /api/admin/users` | Paginated (ADR-0007). Filters: `role` (including `NONE` for no-role users), `status`, `q` (case-insensitive text anywhere in the name or email; amended 2026-12-03). Sort: `name`, then `id`. Each item includes `lastLoginAt`. |
 | `GET /api/admin/users/:id` | Profile, including `lastLoginAt`, `version`, and open-order counts (draft, pending, approved with open lines). *Amended 2026-11-04:* the open-order counts are deferred to the orders slice (ADR-0019, 2026-11-04). |
 | `PATCH /api/admin/users/:id` | `{ roles, isActive }`, both optional. Requires `If-Match`: missing → `400 VERSION_REQUIRED`, stale → `409 VERSION_CONFLICT`. `roles` must be one of the three assignable sets; anything else → `400 VALIDATION_FAILED` (`INVALID_ROLE_SET`). Any other field → `400`. |
 | `POST /api/admin/users/:id/reset-password` | Sends the standard reset email (ADR-0017). Returns `202`. *Amended 2026-11-04 (owner decision):* a `DEACTIVATED` user → `409 USER_DEACTIVATED`, after the guards below, and nothing is sent: a deactivated account can't reset its password. |
@@ -145,7 +146,14 @@ email: notifications stay deferred (ADR-0019).
   revocation.
 - Roles and status changed in one request → one transaction, one audit entry per change.
 - **Indexes**: `(name, id)`, `(status, name, id)`, `lower(name) text_pattern_ops` and
-  `lower(email) text_pattern_ops` for the prefix search. `role` is a low-selectivity
+  `lower(email) text_pattern_ops` for the prefix search. *Amended 2026-12-03 (owner
+  decision): contains search.* `q` matches anywhere in the name or the email ("Shah",
+  "@acme.example"), case-insensitive, with `%`, `_` and `\` literal. Migration
+  `0018_contains_search` adds GIN trigram indexes on `lower(name)` and `lower(email)` and
+  drops the two `text_pattern_ops` indexes: they served only `lower(…) LIKE 'prefix%'`,
+  which no query runs any more (a btree can't serve a leading `%`); the regenerated
+  admin plans read the trigram indexes where the prefix count and page 100 read these. A 1–2 character `q` is matched with `strpos` and walks the
+  name order. `role` is a low-selectivity
   predicate applied on top. The page query and its `COUNT` get committed
   `EXPLAIN (ANALYZE, BUFFERS)` output at a seeded 10,000-user dataset in slice 7, with
   the other load work (amended 2026-11-03, POC scope, owner decision). Slice 1 ships the
@@ -303,7 +311,8 @@ Authentication events (logins, lockouts, password changes, session revocations) 
   - missing or stale `If-Match`
   - a no-op PATCH writes nothing
   - the reset email is sent
-  - list filters (role, status, `q` prefix on name and email, case-insensitive),
+  - list filters (role, status, `q` anywhere in name and email, case-insensitive; amended
+    2026-12-03),
     pagination, sort stability; committed `EXPLAIN` for the page and its `COUNT` in
     slice 7
 - Bootstrap: creates exactly one admin and prints the link once. A second start prints

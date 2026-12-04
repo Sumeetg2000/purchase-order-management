@@ -5,7 +5,7 @@ import type { PageArgs, RowsAndTotal } from '../lib/pagination.js';
 import { uuidv7 } from '../lib/uuid.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { PaymentTermColumns, VendorRow } from './snapshot.js';
-import { MAX_CODE_POINT } from '../db/prefix-range.js';
+import { containsSql } from '../db/contains.js';
 
 // Vendors (ADR-0005, data-model.md). The name rule lives only in SQL (research R2): the
 // generated name_key column and vendor_name_key(), which every lookup by name calls, so
@@ -118,21 +118,22 @@ export async function setVendorStatus(
 
 interface VendorListFilter {
   status: VendorStatusFilter;
-  /** A name prefix, compared by name key. */
+  /** Text anywhere in the name, compared by name key. */
   q?: string | undefined;
 }
 
 /**
- * The filter in SQL. The prefix is a range on the "C"-collated name_key, from the key of
- * `q` to that key plus the highest code point, so an index serves it even under a generic
- * plan, and `%` or `_` in `q` mean themselves (research R11).
+ * The filter in SQL. `q` is keyed by vendor_name_key, as the name is, and matched anywhere
+ * in name_key, so case and spacing don't matter and `%` or `_` mean themselves; the
+ * trigram index serves 3 or more characters (ADR-0005, amended 2026-12-03).
  */
 function whereOf(filter: VendorListFilter): Prisma.Sql {
   const conditions: Prisma.Sql[] = [];
   if (filter.status !== 'ALL') conditions.push(Prisma.sql`status = ${filter.status}`);
   if (filter.q !== undefined) {
-    conditions.push(Prisma.sql`name_key >= vendor_name_key(${filter.q})
-      AND name_key < vendor_name_key(${filter.q}) || chr(${MAX_CODE_POINT}::int)`);
+    conditions.push(
+      containsSql(Prisma.sql`name_key`, filter.q, (q) => Prisma.sql`vendor_name_key(${q})`),
+    );
   }
   return conditions.length > 0
     ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}`

@@ -6,7 +6,7 @@ import { pageNumber } from '../orders/repository.js';
 import type { AppPrismaClient } from '../db/client.js';
 import { APPROVAL_POLICY_LOCK } from '../db/locks.js';
 import type { AuditedTransaction } from '../db/transaction.js';
-import { MAX_CODE_POINT } from '../db/prefix-range.js';
+import { poNumberContainsSql } from '../db/contains.js';
 
 // Approval rounds, steps and the policy (specs/005-submit-approve/data-model.md). Routing
 // is SQL's (research R3): the steps come from the policy tiers the round's own total
@@ -271,8 +271,7 @@ export function approvalQueueSql(
     conditions.push(Prisma.sql`vendor_id = ${filter.vendorId}::uuid`);
   const byPoNumber = filter.poNumber !== undefined;
   if (filter.poNumber !== undefined) {
-    conditions.push(Prisma.sql`po_number >= ${filter.poNumber}
-      AND po_number < ${filter.poNumber} || chr(${MAX_CODE_POINT}::int)`);
+    conditions.push(poNumberContainsSql(filter.poNumber));
   }
   const where = Prisma.join(conditions, ' AND ');
   const order = (alias: string) =>

@@ -5,6 +5,7 @@ import { createMemoryRouter, Link, RouterProvider, useNavigate } from 'react-rou
 import { describe, expect, it } from 'vitest';
 import { useUnsavedChangesGuard } from '../src/hooks/useUnsavedChangesGuard';
 import { axeViolations } from './support/axe';
+import { expectDialog } from './support/dialogs';
 
 function EditPage() {
   const [dirty, setDirty] = useState(false);
@@ -101,7 +102,14 @@ describe('[NFR-FE-09] unsaved-changes guard', () => {
     await user.click(screen.getByRole('link', { name: 'Elsewhere' }));
 
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveAccessibleName('Discard your unsaved changes?');
+    expectDialog(dialog, {
+      title: 'Discard your unsaved changes?',
+      summary: [],
+      says: ["Your changes on this page haven't been saved. If you leave now, they'll be lost."],
+      confirm: 'Discard changes',
+      cancel: 'Keep editing',
+      danger: true,
+    });
     expect(await axeViolations(dialog)).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Keep editing' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();

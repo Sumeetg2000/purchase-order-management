@@ -1,5 +1,7 @@
 import { lineNumber, RECEIPT_NOTE_MAX, RECEIPT_TIME_ZONE } from '@po/contracts';
 import { useId, useRef, useState } from 'react';
+import { DateField } from '../../components/DateField';
+import { formatDate } from '../../format/date';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import { ReceiptDialog, type ReceiptLinePlan } from './ReceiptDialog';
@@ -15,10 +17,12 @@ const styles = classes(
   'hint',
   'section',
   'receiptField',
+  'noteField',
+  'quantity',
   'fieldError',
   'actions',
 );
-const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
+const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink');
 
 const INDIA_DATE = new Intl.DateTimeFormat('en-CA', {
   timeZone: RECEIPT_TIME_ZONE,
@@ -56,8 +60,10 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
   const [exceeding, setExceeding] = useState<ReadonlySet<string>>(new Set());
   const [blank, setBlank] = useState(false);
   const blankId = useId();
+  const [dateRefused, setDateRefused] = useState(false);
+  const dateErrorId = useId();
+  const dateOk = receivedOn !== '' && approvedOn <= receivedOn && receivedOn <= today;
   const firstQuantity = useRef<HTMLInputElement>(null);
-  const dateId = useId();
   const noteId = useId();
 
   const plan: ReceiptLinePlan[] = open.flatMap(({ line, position }) => {
@@ -83,6 +89,10 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
         className={styles.section}
         onSubmit={(event) => {
           event.preventDefault();
+          if (!dateOk) {
+            setDateRefused(true);
+            return;
+          }
           if (plan.length > 0) {
             setConfirming(true);
             return;
@@ -95,7 +105,7 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
         <p className={styles.hint}>
           Enter what arrived. Leave a line blank if it wasn't in this delivery.
         </p>
-        <div className={tableFrame.frame}>
+        <div className={`${tableFrame.frame} ${tableFrame.cards}`}>
           <table className={styles.lines} aria-label="Lines to receive">
             <thead>
               <tr>
@@ -111,11 +121,13 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
                 const label = `Line ${String(lineNumber(position))}, ${line.description}: quantity received (${String(line.outstandingQuantity)} outstanding)`;
                 return (
                   <tr key={line.id}>
-                    <td>
+                    <td data-cell="title">
                       Line {lineNumber(position)}: {line.description}
                     </td>
-                    <td className={styles.number}>{line.outstandingQuantity}</td>
-                    <td>
+                    <td className={styles.number} data-label="Outstanding">
+                      {line.outstandingQuantity}
+                    </td>
+                    <td className={styles.quantity} data-label="Quantity received">
                       <input
                         type="number"
                         inputMode="numeric"
@@ -147,21 +159,26 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
             </tbody>
           </table>
         </div>
-        <p className={styles.receiptField}>
-          <label htmlFor={dateId}>Receipt date</label>
-          <input
-            id={dateId}
-            type="date"
-            min={approvedOn}
-            max={today}
-            required
-            value={receivedOn}
-            onChange={(event) => {
-              setReceivedOn(event.target.value);
-            }}
-          />
-        </p>
-        <p className={styles.receiptField}>
+        <DateField
+          label="Receipt date"
+          className={styles.receiptField}
+          name="receivedOn"
+          min={approvedOn}
+          max={today}
+          isRequired
+          isInvalid={dateRefused && !dateOk ? true : undefined}
+          aria-describedby={dateRefused && !dateOk ? dateErrorId : undefined}
+          value={receivedOn === '' ? undefined : receivedOn}
+          onChange={(date) => {
+            setReceivedOn(date ?? '');
+          }}
+        />
+        {dateRefused && !dateOk && (
+          <p id={dateErrorId} role="alert" className={styles.fieldError}>
+            Enter a receipt date from {formatDate(approvedOn)} to today.
+          </p>
+        )}
+        <p className={`${styles.receiptField} ${styles.noteField}`}>
           <label htmlFor={noteId}>Note (optional)</label>
           <textarea
             id={noteId}

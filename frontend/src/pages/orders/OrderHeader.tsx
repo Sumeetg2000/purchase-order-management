@@ -8,8 +8,11 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useCan } from '../../auth/can';
 import { useCurrentUser } from '../../auth/current-user';
+import { useOrderBack } from '../../app/navigation-memory';
+import { BackLink } from '../../components/BackLink';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/Toasts';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import { ApproveDialog } from '../approvals/ApproveDialog';
@@ -39,8 +42,8 @@ export interface OrderRequest {
 /** What submitting did, in words: the server's routing, not the dialog's expectation. */
 function submittedNotice(order: Order): string {
   return order.status === 'APPROVED'
-    ? 'Submitted and approved automatically.'
-    : 'Submitted. It is waiting for approval.';
+    ? `${order.poNumber} submitted and approved automatically`
+    : `${order.poNumber} submitted. It is waiting for approval`;
 }
 
 interface OrderHeaderProps {
@@ -49,22 +52,15 @@ interface OrderHeaderProps {
   /** Opens the receipt form; hidden while it is open. */
   onRecord: () => void;
   recording?: boolean;
-  notice: string | undefined;
-  onNotice: (notice: string | undefined) => void;
 }
 
 /**
  * The top of an order, the same on every tab: its PO number with the status pills, the
- * actions the caller may take with their dialogs, any notice, then the tabs.
+ * actions the caller may take with their dialogs, then the tabs.
  */
-export function OrderHeader({
-  order,
-  onReload,
-  onRecord,
-  recording = false,
-  notice,
-  onNotice,
-}: OrderHeaderProps) {
+export function OrderHeader({ order, onReload, onRecord, recording = false }: OrderHeaderProps) {
+  const toast = useToast();
+  const back = useOrderBack();
   const [deleting, setDeleting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -134,7 +130,6 @@ export function OrderHeader({
           className={controls.primary}
           onClick={() => {
             onRecord();
-            onNotice(undefined);
           }}
         >
           Record receipt
@@ -217,6 +212,7 @@ export function OrderHeader({
   return (
     <>
       <PageHeader
+        back={<BackLink {...back} />}
         title={order.poNumber}
         status={
           <>
@@ -237,11 +233,6 @@ export function OrderHeader({
         }
         actions={actions}
       />
-      {notice && (
-        <p role="status" className={styles.notice}>
-          {notice}
-        </p>
-      )}
       {/* ADR-0004 S5, extended 2026-11-20: cancelling is how such an order is closed. */}
       {approved && !order.ownerCanAct && !fullyReceived && (
         <p className={styles.notice}>
@@ -265,7 +256,7 @@ export function OrderHeader({
           onCancelled={(closed) => {
             saved(closed);
             setCancelling(false);
-            onNotice('Cancelled.');
+            toast.success(`${closed.poNumber} cancelled`);
           }}
         />
       )}
@@ -280,7 +271,7 @@ export function OrderHeader({
             saved(routed);
             void refreshApprovals();
             setSubmitting(false);
-            onNotice(submittedNotice(routed));
+            toast.success(submittedNotice(routed));
           }}
         />
       )}
@@ -295,7 +286,7 @@ export function OrderHeader({
             saved(decided);
             void refreshApprovals();
             setRejecting(false);
-            onNotice('Rejected.');
+            toast.success(`${decided.poNumber} rejected`);
           }}
         />
       )}
@@ -310,7 +301,7 @@ export function OrderHeader({
             saved(draft);
             void refreshApprovals();
             setWithdrawing(false);
-            onNotice('Withdrawn. It is a draft again.');
+            toast.success(`${draft.poNumber} withdrawn. It is a draft again`);
           }}
         />
       )}
@@ -325,8 +316,10 @@ export function OrderHeader({
             saved(decided);
             void refreshApprovals();
             setApproving(false);
-            onNotice(
-              decided.status === 'APPROVED' ? 'Approved.' : 'Step approved. The next step waits.',
+            toast.success(
+              decided.status === 'APPROVED'
+                ? `${decided.poNumber} approved`
+                : `${decided.poNumber}: step approved. The next step waits`,
             );
           }}
         />

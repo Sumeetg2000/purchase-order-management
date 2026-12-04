@@ -85,6 +85,10 @@ test.describe('[FR-PO-01] draft orders end to end', () => {
     await expect(heading).toBeVisible();
     poNumber = (await heading.textContent()) ?? '';
     orderPath = new URL(buyerA.url()).pathname;
+    // The toast confirms it on the order page, naming the order.
+    await expect(buyerA.getByRole('status', { name: 'Notifications' })).toHaveText(
+      `${poNumber} created as a draft`,
+    );
     await expect(buyerA.getByTestId('order-total')).toHaveText('₹0.30');
     expect(await axe(buyerA), 'detail').toEqual([]);
   });
@@ -112,7 +116,7 @@ test.describe('[FR-PO-01] draft orders end to end', () => {
     await expect(buyerA.getByTestId('order-total')).toHaveText('₹2.10');
   });
 
-  test('[NFR-FE-01] two tabs: the second save is refused and Reload order starts from the stored order', async () => {
+  test('[NFR-FE-01] two tabs: the second save is refused with a conflict toast whose Reload order starts from the stored order', async () => {
     const second = await buyerA.context().newPage();
     await buyerA.goto(`${orderPath}/edit`);
     await second.goto(`${orderPath}/edit`);
@@ -121,8 +125,12 @@ test.describe('[FR-PO-01] draft orders end to end', () => {
     await expect(buyerA.getByRole('heading', { level: 1, name: poNumber })).toBeVisible();
     await cell(second, 'Description', 2).fill('Round washers');
     await second.getByRole('button', { name: 'Save changes' }).click();
-    await expect(second.getByText('This order changed since you opened it.')).toBeVisible();
+    const conflict = second.getByRole('alert').filter({
+      hasText: 'This order changed since you opened it.',
+    });
+    await expect(conflict).toBeVisible();
     await second.getByRole('button', { name: 'Reload order' }).click();
+    await expect(conflict).toBeHidden();
     await second.getByRole('button', { name: 'Discard changes' }).click();
     await expect(cell(second, 'Description', 1)).toHaveValue('Hex washers');
     await second.close();
@@ -132,8 +140,10 @@ test.describe('[FR-PO-01] draft orders end to end', () => {
     await buyerA.goto(orderPath);
     await buyerA.getByRole('button', { name: 'Delete draft' }).click();
     const dialog = buyerA.getByRole('alertdialog', { name: `Delete draft ${poNumber}?` });
-    await expect(dialog.getByText('This permanently deletes the draft.')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Keep draft' })).toBeFocused();
+    await expect(
+      dialog.getByText('This permanently deletes the draft and its history.'),
+    ).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
     expect(await axe(buyerA), 'delete dialog').toEqual([]);
     await dialog.getByLabel('Reason (optional)').fill('Raised twice');
     await dialog.getByRole('button', { name: 'Delete draft' }).click();

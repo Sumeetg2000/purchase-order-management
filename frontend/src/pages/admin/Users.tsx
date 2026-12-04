@@ -9,6 +9,7 @@ import {
 import { useState } from 'react';
 import { useCurrentUser } from '../../auth/current-user';
 import { Pager } from '../../components/Pager';
+import { useToast } from '../../components/Toasts';
 import { SearchField } from '../../components/SearchField';
 import { formatShortDateTime } from '../../format/date';
 import { ROLE_LABELS, roleSetLabel, STATUS_LABELS, STATUS_TONES } from '../../format/roles';
@@ -24,7 +25,7 @@ import { ActivationDialog, ResetDialog } from './UserDialogs';
 import tableFrameCss from '../../styles/table.module.css';
 import { StatusBadge } from '../../components/StatusBadge';
 
-const styles = classes(css, 'inlineFilters', 'filter', 'table', 'muted', 'actions', 'done');
+const styles = classes(css, 'inlineFilters', 'filter', 'table', 'muted', 'actions');
 const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'button');
 
@@ -52,14 +53,14 @@ export function Users() {
     empty: { title: 'No users match', description: 'Try other filters or another search.' },
   });
   const [dialog, setDialog] = useState<Dialog>();
-  const [done, setDone] = useState<string>();
+  const toast = useToast();
 
   const close = () => {
     setDialog(undefined);
   };
   const finished = (message: string) => {
     setDialog(undefined);
-    setDone(message);
+    toast.success(message);
   };
 
   return (
@@ -108,7 +109,7 @@ export function Users() {
           </select>
         </label>
         <SearchField
-          label="Name or email starts with"
+          label="Name or email"
           className={styles.filter}
           value={filters.q}
           maxLength={USER_SEARCH_MAX_LENGTH}
@@ -117,11 +118,6 @@ export function Users() {
           }}
         />
       </form>
-      {done && (
-        <p role="status" className={styles.done}>
-          {done}
-        </p>
-      )}
       {states.view ?? (
         <>
           {states.notice}

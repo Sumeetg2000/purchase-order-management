@@ -1,6 +1,7 @@
 import type { Browser, Page } from '@playwright/test';
 import { expect, test } from './support/test';
 import { E2E_PASSWORD, logIn, loggedInAdmin } from './support/accounts';
+import { successToast, alertToast } from './support/toasts';
 
 // Spec US4's independent test (FR-036): edit the name, change the password from one
 // browser and see the other logged out with the reason, revoke another session.
@@ -29,7 +30,7 @@ test.describe('[FR-ACC-06] profile and sessions', () => {
     const name = page.getByLabel('Name');
     await name.fill('Renamed E2E Admin');
     await page.getByRole('button', { name: 'Save name' }).click();
-    await expect(page.getByRole('status')).toContainText('Your name is saved.');
+    await expect(successToast(page)).toHaveText(/^Name saved as /);
     await expect(page.getByRole('banner')).toContainText('Renamed E2E Admin');
     await page.reload();
     await expect(page.getByLabel('Name')).toHaveValue('Renamed E2E Admin');
@@ -46,14 +47,12 @@ test.describe('[FR-ACC-06] profile and sessions', () => {
       .getByRole('button', { name: /^Revoke / })
       .click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke session' }).click();
-    await expect(page.getByRole('status')).toContainText('Session revoked.');
+    await expect(successToast(page)).toHaveText(/^Session on .+ revoked$/);
     await expect(otherSessionRow(page)).toHaveCount(0);
 
     await other.reload();
     await expect(other.getByRole('heading', { level: 1, name: 'Log in' })).toBeVisible();
-    await expect(other.getByRole('status')).toContainText(
-      "You've been logged out. Please log in again.",
-    );
+    await expect(alertToast(other, "You've been logged out. Please log in again.")).toBeVisible();
   });
 
   test('[FR-ACC-04] a password change logs the other browser out with the reason', async ({
@@ -66,15 +65,21 @@ test.describe('[FR-ACC-06] profile and sessions', () => {
     await page.getByLabel('Current password').fill(E2E_PASSWORD);
     await page.getByLabel('New password').fill(NEW_PASSWORD);
     await page.getByLabel('Confirm password').fill(NEW_PASSWORD);
+    // No confirmation dialog: the hint under the form says what changing it does.
+    await expect(page.getByText('Changing it logs out your other sessions.')).toBeVisible();
     await page.getByRole('button', { name: 'Change password' }).click();
-    const dialog = page.getByRole('alertdialog', { name: 'Change your password?' });
-    await dialog.getByRole('button', { name: 'Change password' }).click();
-    await expect(page.getByRole('status')).toContainText('Your password is changed.');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(successToast(page)).toHaveText(
+      'Password changed. Your other sessions were logged out',
+    );
 
     await other.reload();
-    await expect(other.getByRole('status')).toContainText(
-      'You were logged out because your password was changed. Please log in again.',
-    );
+    await expect(
+      alertToast(
+        other,
+        'You were logged out because your password was changed. Please log in again.',
+      ),
+    ).toBeVisible();
     await logIn(other, admin.email, NEW_PASSWORD);
     // This browser kept its session.
     await page.reload();
@@ -94,8 +99,6 @@ test.describe('[FR-ACC-06] profile and sessions', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Log in' })).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
     await other.reload();
-    await expect(other.getByRole('status')).toContainText(
-      "You've been logged out. Please log in again.",
-    );
+    await expect(alertToast(other, "You've been logged out. Please log in again.")).toBeVisible();
   });
 });

@@ -1,0 +1,16 @@
+/* The back link's line, above the title. */
+.backRow {
+  margin-bottom: var(--space-2);
+}
+
+/* Back link (ADR-0018): a small, muted "← Label" above a sub-page's title. */
+.backLink {
+  font-size: var(--text-small);
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.backLink:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}

@@ -70,6 +70,25 @@
   - One mapping from `code` to user messages and actions.
   - `VERSION_CONFLICT` offers a reload of the latest version. `503` offers a retry.
   - Error boundaries wrap each route, and error screens show the `requestId`.
+- **Toasts** *(added 2026-12-03, owner decision)*: one toast stack, above the routes, so a
+  toast survives navigation and the account pages have it too. At most 3 at a time; an
+  error or warning is never pushed out by a success.
+  - **Success**: a short confirmation of an action that names what it acted on
+    ("PO-2026-27-000004 approved"). Polite (`role="status"`), with a close button. It
+    stays at least 6 seconds, longer while the pointer or focus is on it. A newer success
+    replaces it.
+  - **Error and warning**: a failure of an action or form submit that isn't tied to one
+    field: login refusals, the session-ended reason on Login, permission denied, a rate
+    limit with its wait, network and server failures. An alert (`role="alert"`) with its
+    own colour and icon, and an optional action (Reload, Resend, Sign up…). It stays
+    until dismissed or the action is retried. Messages come from the one code mapping.
+  - **Stays inline**: field validation; a server error tied to one field, on that field
+    (email in use, duplicate vendor name, inactive vendor); whole-page states (load
+    failed, not found, forbidden, empty, Access pending, banners); the account outcome
+    pages that are the result with a next step (Signup "check your email", Forgot sent,
+    Verify and Reset done).
+  - Errors from an action confirmed in a dialog stay in the dialog (below), except a
+    version conflict.
 - **Money**: a branded `DecimalString` type, with lint banning arithmetic or `Number()` on
   it. Formatted with `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR',
   minimumFractionDigits: 2, maximumFractionDigits: 4 })`.
@@ -116,8 +135,11 @@ the multi-line receipt command (ADR-0011). The server enforces every rule regard
   disabled until the reason is valid.
 - **While the request runs**: confirm is disabled and shows progress, so a double click
   can't send twice. A retry reuses the same `Idempotency-Key` where the endpoint takes one.
-- **Server errors** (`409 VERSION_CONFLICT`, `ORDER_FULLY_RECEIVED`, …) are shown **inside**
-  the dialog, with what to do next. A conflict offers "Reload order".
+- **Server errors** (`ORDER_FULLY_RECEIVED`, a rate limit, permission denied, …) are shown
+  **inside** the dialog, with what to do next, and a reason typed there is kept so confirm
+  can be retried. A failure meaning the order moved on offers "Reload order". *Amended
+  2026-12-03 (owner decision):* a `409 VERSION_CONFLICT` can't succeed on retry, so it
+  closes the dialog and shows an error toast with "Reload" ("Reload order" for orders).
 
 **Where (dialog content in brackets):**
 
@@ -171,6 +193,38 @@ Everyone:
   your unsaved changes?"]. It uses the router's navigation blocker for in-app navigation,
   and `beforeunload` for reloads and tab closes. The browser shows its own text there.
 
+*Amended 2026-12-03, owner decision: one layout and shorter wording.* Where this and the
+lists above differ, this wins.
+- **Layout**: the title is a question naming the subject ("Submit PO-…?"). Below it, a light
+  inset summary block with the values in bold: an order's PO number, vendor (as submitted,
+  once submitted) and total; a user's name and email; a vendor's name; a session's device
+  and last use. Then one short consequence line, never repeating the summary. A warning
+  sits in a warning box, not plain text. About 440px wide; at 360px, the full width less
+  the gutters.
+- **Buttons**: the primary names the action: "Submit order", "Approve order", "Reject
+  order", "Withdraw order", "Record receipt", "Delete draft", "Deactivate vendor".
+  Destructive actions keep the danger style. The safe button is "Cancel" everywhere,
+  except Cancel order ("Keep order") and unsaved changes ("Keep editing"). The page
+  buttons that open the dialogs keep their labels.
+- **Submit order**: "Approved automatically: at or below ₹<lowest threshold>." or "Goes to
+  approval. You can withdraw it while it's pending."; until the policy is read, or when it
+  can't be, "Approval is decided when you submit." No "expected" wording.
+- **Approve**: "The buyer can then record deliveries."
+- **Delete draft**: "This permanently deletes the draft and its history." (no line count).
+- **Record receipt**: a table (Line · Receiving · Outstanding after) with a "Fully
+  received" pill on each line the receipt completes, and one footer: "Received on <date>.
+  Receipts can't be changed." No per-line warning.
+- **Cancel approved order**: the summary, what was received, then "Cancelling is final. No
+  more goods can be received."
+- **Deactivate vendor**: when the draft count can't be read, its line is left out.
+- **Change role**: the user, old → new, the open-order counts, and the only-Approver
+  warning in the warning box; "Their sessions will end…" only once a different role set
+  is chosen.
+- **Change password**: no dialog. A hint under the form says "Changing it logs out your
+  other sessions."; a field's error shows at the field and any other failure in an error
+  toast.
+- The other dialogs keep their wording in the new layout.
+
 ### Screens
 - **Account pages** (public): signup, verify-email, forgot-password and reset-password.
   - Signup asks for name and work email only. The verification link opens "Choose your
@@ -217,6 +271,14 @@ Everyone:
     `pageSize=1`.
   - Admins see an open access-request count badge on Users (`status=OPEN&pageSize=1`).
   - Both refresh every 60 s, on window focus and after each related action.
+- **Back links** (amended 2026-12-03, owner decision): sub-pages show one shared "← Label"
+  link above the title, small and muted; top-level nav pages have none. An order (both
+  tabs) goes back to the list it was opened from (Orders, Approvals, Outstanding, Home;
+  Orders by default); Edit order to its PO; New order to Orders; vendor pages, Add vendor
+  to Vendors; Edit vendor to the vendor; signup, verify-email, reset-password and
+  forgot-password to log in. A list comes back with the query it was left with (filters,
+  page), remembered by the logged-in layout. An editor's back link goes through the
+  unsaved-changes guard.
 - **All screens**: login, signup, verify-email, forgot-password, reset-password, access
   pending, profile, my orders, order editor, order detail with audit timeline, approver
   queue, vendors, outstanding report, admin audit log, admin users (with access requests).
@@ -238,7 +300,9 @@ Everyone:
   - delete draft
   - editing a locked order shows the `ORDER_LOCKED` message
   - 404/403 visibility between buyers and roles
-  - `VERSION_CONFLICT` reload prompt inside a dialog
+  - `VERSION_CONFLICT`: a stale edit shows the conflict toast with Reload (amended 2026-12-03)
+  - toasts: creating an order confirms it on the order page; a wrong password shows an
+    error toast that stays (added 2026-12-03)
   - logout and logout-all
   - signup → verification email (via Mailpit) → choose the password → Access pending → send an
     access request → admin assigns a role from the request → user logs in to the Buyer home

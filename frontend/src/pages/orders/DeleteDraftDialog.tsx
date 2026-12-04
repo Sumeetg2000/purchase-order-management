@@ -1,10 +1,12 @@
-import { DELETE_REASON_MAX, etagFor, formatInr, toMoney } from '@po/contracts';
+import { DELETE_REASON_MAX, etagFor } from '@po/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { api } from '../../api/app-client';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { reloadOrderAction, useDialogAction } from '../../hooks/useDialogAction';
+import { orderSummary } from './order-summary';
 import { ORDERS_KEY, type Order } from './queries';
+import { useToast } from '../../components/Toasts';
 
 export interface DeleteDraftDialogProps {
   order: Order;
@@ -14,15 +16,17 @@ export interface DeleteDraftDialogProps {
 }
 
 /**
- * Delete draft (contracts/ui.md, ADR-0018 dialogs): names the draft, its vendor, line count and
- * total, says the deletion is permanent and that its owner won't see it or its history
- * again; an optional reason; focus starts on "Keep draft". On success the order is gone,
- * so the page moves to the orders list.
+ * Delete draft (contracts/ui.md, ADR-0018 dialogs): the draft, its vendor and total, and
+ * that deleting it is permanent, history included; an optional reason; focus starts on
+ * Cancel. On success the order is gone, so the page moves to the orders list.
  */
 export function DeleteDraftDialog({ order, onClose, onReload }: DeleteDraftDialogProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const action = useDialogAction();
+  const action = useDialogAction({
+    conflict: { close: onClose, reload: onReload, label: 'Reload order' },
+  });
+  const toast = useToast();
 
   const confirm = (reason?: string) =>
     action.run(
@@ -34,16 +38,16 @@ export function DeleteDraftDialog({ order, onClose, onReload }: DeleteDraftDialo
       () => {
         queryClient.removeQueries({ queryKey: [...ORDERS_KEY, 'order', order.id] });
         void queryClient.invalidateQueries({ queryKey: [...ORDERS_KEY, 'list'] });
+        toast.success(`${order.poNumber} deleted`);
         void navigate('/orders');
       },
     );
 
-  const lines = order.lineCount === 1 ? '1 line' : `${String(order.lineCount)} lines`;
   return (
     <ConfirmDialog
       title={`Delete draft ${order.poNumber}?`}
+      summary={orderSummary(order)}
       confirmLabel="Delete draft"
-      cancelLabel="Keep draft"
       tone="danger"
       reason={{
         label: 'Reason (optional)',
@@ -57,11 +61,7 @@ export function DeleteDraftDialog({ order, onClose, onReload }: DeleteDraftDialo
       errorLabels={{ 'body.reason': 'Reason' }}
       errorActions={reloadOrderAction(action.error, onReload, onClose)}
     >
-      <p>
-        {order.vendor.name} · {lines} · {formatInr(toMoney(order.total))}
-      </p>
-      <p>This permanently deletes the draft.</p>
-      <p>You won&apos;t be able to see this draft or its history again.</p>
+      <p>This permanently deletes the draft and its history.</p>
     </ConfirmDialog>
   );
 }

@@ -1,5 +1,6 @@
 import { ROLE, USER_STATUS, type UserRole, type UserStatus } from '@po/contracts';
 import type { AppPrismaClient } from '../db/client.js';
+import { containsSql } from '../db/contains.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { AuditedTransaction } from '../db/transaction.js';
 import { uuidv7 } from '../lib/uuid.js';
@@ -298,19 +299,14 @@ const MANAGED = {
 interface UserListFilter extends PageArgs {
   role?: UserRole | 'NONE' | undefined;
   status?: UserStatus | undefined;
-  /** A case-insensitive prefix of the name or email, matched literally. */
+  /** Text anywhere in the name or email, case-insensitive, matched literally. */
   q?: string | undefined;
 }
 
-/** LIKE's wildcards and its escape character, escaped so the text matches literally. */
-function likePrefix(text: string): string {
-  return `${text.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-}
-
 /**
- * A page of users sorted by name then id, and the number of matches. The prefix search
- * compares lower(name) and lower(email), which the text_pattern_ops indexes serve
- * (migration 0007_user_accounts).
+ * A page of users sorted by name then id, and the number of matches. The search matches
+ * anywhere in lower(name) or lower(email), which the trigram indexes serve (migration
+ * 0018_contains_search).
  */
 export async function listUsers(
   prisma: AppPrismaClient,
@@ -321,8 +317,11 @@ export async function listUsers(
   else if (filter.role) conditions.push(Prisma.sql`${filter.role} = ANY (roles)`);
   if (filter.status) conditions.push(Prisma.sql`status = ${filter.status}`);
   if (filter.q) {
-    const pattern = likePrefix(filter.q);
-    conditions.push(Prisma.sql`(lower(name) LIKE ${pattern} OR lower(email) LIKE ${pattern})`);
+    const lower = (value: Prisma.Sql) => Prisma.sql`lower(${value})`;
+    conditions.push(
+      Prisma.sql`(${containsSql(Prisma.sql`lower(name)`, filter.q, lower)}
+        OR ${containsSql(Prisma.sql`lower(email)`, filter.q, lower)})`,
+    );
   }
   const where =
     conditions.length > 0 ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}` : Prisma.empty;

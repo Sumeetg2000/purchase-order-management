@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
+import { expectDialog } from './support/dialogs';
 import { fakeApi, json, ME, problem, type Handler } from './support/fake-api';
 import { renderApp } from './support/render-app';
 
@@ -39,6 +40,9 @@ const page = (items: unknown[], extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+/** The success toast, polite, outside the page's sections. */
+const notifications = () => screen.getByRole('status', { name: 'Notifications' });
+
 function profileApi(handlers: Record<string, Handler> = {}) {
   return fakeApi({
     'GET /me': () => json(200, ME),
@@ -70,7 +74,9 @@ describe('[NFR-FE-08] profile details', () => {
     await user.clear(name);
     await user.type(name, 'Asha R. Rao');
     await user.click(screen.getByRole('button', { name: 'Save name' }));
-    expect(await screen.findByText('Your name is saved.')).toBeInTheDocument();
+    expect(
+      await within(notifications()).findByText('Name saved as Asha R. Rao'),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(await seen.find((r) => r.method === 'PATCH')?.json()).toEqual({ name: 'Asha R. Rao' });
     expect(within(screen.getByRole('banner')).getByText('Asha R. Rao')).toBeInTheDocument();
@@ -113,26 +119,36 @@ describe('[NFR-FE-08] profile details', () => {
 });
 
 describe('[NFR-FE-09] change password', () => {
-  async function fillAndConfirm(handlers: Record<string, Handler>, current = 'old passphrase 1') {
+  /** Fills the form and sends it: no confirmation dialog, the hint says what follows. */
+  async function fillAndSend(handlers: Record<string, Handler>, current = 'old passphrase 1') {
     const seen = profileApi(handlers);
     const { user } = renderApp('/profile');
     await user.type(await screen.findByLabelText('Current password'), current);
     await user.type(screen.getByLabelText('New password'), 'a brand new passphrase');
     await user.type(screen.getByLabelText('Confirm password'), 'a brand new passphrase');
     await user.click(screen.getByRole('button', { name: 'Change password' }));
-    const dialog = await screen.findByRole('alertdialog', { name: 'Change your password?' });
-    expect(within(dialog).getByText('Your other sessions will be logged out.')).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Change password' }));
-    return { seen, dialog };
+    return { seen, user };
   }
 
-  it('[FR-ACC-04] confirms, then sends both passwords and says the others were logged out', async () => {
-    const { seen } = await fillAndConfirm({
+  it('[FR-ACC-04] says under the form that changing it logs out the other sessions', async () => {
+    profileApi({});
+    renderApp('/profile');
+    const section = await screen.findByRole('region', { name: 'Change password' });
+    expect(
+      within(section).getByText('Changing it logs out your other sessions.'),
+    ).toBeInTheDocument();
+  });
+
+  it('[FR-ACC-04] sends both passwords with no dialog and says the others were logged out', async () => {
+    const { seen } = await fillAndSend({
       'POST /auth/change-password': () => new Response(null, { status: 204 }),
     });
     expect(
-      await screen.findByText('Your password is changed. Your other sessions were logged out.'),
+      await within(notifications()).findByText(
+        'Password changed. Your other sessions were logged out',
+      ),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(await seen.find((r) => r.url.endsWith('/change-password'))?.json()).toEqual({
       currentPassword: 'old passphrase 1',
       newPassword: 'a brand new passphrase',
@@ -165,14 +181,14 @@ describe('[NFR-FE-09] change password', () => {
   });
 
   it('[FR-ACC-04] a wrong current password is shown on that field', async () => {
-    await fillAndConfirm({
+    await fillAndSend({
       'POST /auth/change-password': () =>
         problem(400, 'VALIDATION_FAILED', {
           details: [{ path: 'body.currentPassword', code: 'INCORRECT_PASSWORD' }],
         }),
     });
     await waitFor(() => {
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Current password')).toHaveAttribute('aria-invalid', 'true');
     });
     expect(screen.getByLabelText('Current password')).toHaveAccessibleDescription(
       expect.stringContaining('Incorrect password.') as string,
@@ -180,7 +196,7 @@ describe('[NFR-FE-09] change password', () => {
   });
 
   it('[FR-ACC-04] a refused new password shows its field message', async () => {
-    await fillAndConfirm({
+    await fillAndSend({
       'POST /auth/change-password': () =>
         problem(400, 'VALIDATION_FAILED', {
           details: [{ path: 'body.newPassword', code: 'PASSWORD_TOO_COMMON' }],
@@ -190,7 +206,7 @@ describe('[NFR-FE-09] change password', () => {
   });
 
   it('[FR-ACC-04] a new password equal to the current one is shown on the new-password field', async () => {
-    await fillAndConfirm({
+    await fillAndSend({
       'POST /auth/change-password': () =>
         problem(400, 'VALIDATION_FAILED', {
           details: [{ path: 'body.newPassword', code: 'PASSWORD_UNCHANGED' }],
@@ -222,31 +238,22 @@ describe('[NFR-FE-09] change password', () => {
     await user.type(screen.getByLabelText('New password'), 'a brand new passphrase');
     await user.type(screen.getByLabelText('Confirm password'), 'a brand new passphrase');
     await user.click(screen.getByRole('button', { name: 'Change password' }));
-    await user.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Change password',
-      }),
-    );
     expect(await screen.findByText('Incorrect password.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Current password'), '2');
     expect(screen.queryByText('Incorrect password.')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Change password' }));
-    await user.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Change password',
-      }),
-    );
-    expect(await screen.findByText(/too many requests/)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/too many requests/);
     expect(screen.queryByText('Incorrect password.')).not.toBeInTheDocument();
     expect(seen.filter((r) => r.url.endsWith('/change-password'))).toHaveLength(2);
   });
 
-  it('[FR-ACC-04] a lockout is shown inside the dialog, in minutes', async () => {
-    const { dialog } = await fillAndConfirm({
+  it('[FR-ACC-04] a lockout is shown in an error toast, in minutes', async () => {
+    await fillAndSend({
       'POST /auth/change-password': () =>
         problem(423, 'ACCOUNT_LOCKED', { headers: { 'Retry-After': '600' } }),
     });
-    expect(await within(dialog).findByText(/Try again in 10 minutes/)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Try again in 10 minutes/);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 });
 
@@ -280,11 +287,17 @@ describe('[NFR-FE-08] sessions', () => {
       await screen.findByRole('button', { name: 'Revoke Firefox on Windows (10.0.0.2)' }),
     );
     const dialog = await screen.findByRole('alertdialog', { name: 'Revoke this session?' });
-    expect(
-      within(dialog).getByText('Firefox on Windows, last used 3 November 2026 at 12:00 pm.'),
-    ).toBeInTheDocument();
+    expectDialog(dialog, {
+      title: 'Revoke this session?',
+      summary: ['Device: Firefox on Windows', 'Last used: 3 November 2026 at 12:00 pm'],
+      confirm: 'Revoke session',
+      cancel: 'Cancel',
+      danger: true,
+    });
     await user.click(within(dialog).getByRole('button', { name: 'Revoke session' }));
-    expect(await screen.findByText('Session revoked.')).toBeInTheDocument();
+    expect(
+      await within(notifications()).findByText('Session on Firefox on Windows revoked'),
+    ).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole('cell', { name: /Firefox on Windows/ })).not.toBeInTheDocument();
     });
@@ -363,11 +376,18 @@ describe('[NFR-FE-08] sessions', () => {
     const { user } = renderApp('/profile');
     await user.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Log out everywhere?' });
-    expect(
-      within(dialog).getByText('Every device, including this one, will be logged out.'),
-    ).toBeInTheDocument();
+    expectDialog(dialog, {
+      title: 'Log out everywhere?',
+      summary: [],
+      says: ['Every device, including this one, will be logged out.'],
+      confirm: 'Log out everywhere',
+      cancel: 'Cancel',
+      danger: true,
+    });
     await user.click(within(dialog).getByRole('button', { name: 'Log out everywhere' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument();
+    // The confirmation survives the move to the login page.
+    expect(notifications()).toHaveTextContent('Logged out of every session');
     expect(seen.some((r) => r.url.endsWith('/auth/logout-all'))).toBe(true);
   });
 

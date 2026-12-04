@@ -1,0 +1,169 @@
+/*
+ * The date input (React Aria DatePicker): looks like the app's other inputs, with
+ * dd/mm/yyyy segments and a calendar button inside the box.
+ */
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.group[data-focus-within] {
+  outline: 2px solid var(--color-focus);
+  border-color: var(--color-focus);
+}
+
+.group[data-invalid] {
+  border-color: var(--color-danger);
+}
+
+.input {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+
+.segment {
+  padding: 0 1px;
+  border-radius: 2px;
+}
+
+.segment[data-placeholder] {
+  color: var(--color-muted);
+}
+
+.segment[data-type='literal'] {
+  color: var(--color-muted);
+}
+
+.segment[data-focused] {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  outline: none;
+}
+
+.toggle,
+.nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font: inherit;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.toggle[data-hovered],
+.nav[data-hovered] {
+  color: var(--color-text);
+  background: var(--color-subtle);
+}
+
+.toggle[data-focus-visible],
+.nav[data-focus-visible],
+.cell[data-focus-visible] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.popover {
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.popover [role='dialog'] {
+  outline: none;
+}
+
+.calendar {
+  font-size: 0.9375rem;
+}
+
+.calendarHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.calendarHeader h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.nav {
+  font-size: 1.25rem;
+}
+
+.calendar table {
+  width: auto;
+  background: transparent;
+}
+
+.calendar th {
+  padding: var(--space-1);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  text-align: center;
+  background: transparent;
+  border: 0;
+}
+
+.calendar td {
+  padding: 1px;
+  border: 0;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  cursor: default;
+}
+
+.cell[data-hovered] {
+  background: var(--color-subtle);
+}
+
+.cell[data-outside-month] {
+  visibility: hidden;
+}
+
+.cell[data-disabled],
+.cell[data-unavailable] {
+  color: var(--color-border-strong);
+  text-decoration: line-through;
+}
+
+.cell[data-selected] {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}

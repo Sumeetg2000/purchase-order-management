@@ -16,10 +16,14 @@ export const VENDOR_ENTRY_COUNT = 10_000;
 /** Vendor 1 holds this many history entries; the rest are spread over the others. */
 export const HOT_VENDOR_ENTRIES = 2_000;
 /**
- * The name prefix the `q` queries search for: about 1 in 26 vendors start with it, and it
- * sorts late, so a plan that walks the name order and filters would show it.
+ * The `q` searches, matched anywhere in the name key (ADR-0005, amended 2026-12-03): a
+ * piece of one name word in 26 (about 77 vendors), which sorts late, so a plan that walks
+ * the name order and filters would show it; a word every name holds; and a two-character
+ * search no name holds, which no trigram index can serve.
  */
-export const PLAN_QUERY_PREFIX = 'wil';
+export const VENDOR_SEARCH = 'illow';
+export const VENDOR_SEARCH_COMMON = 'supplies';
+export const VENDOR_SEARCH_SHORT = 'zq';
 /** A later list page, so the plans show an offset too. */
 export const DEEP_PAGE = 4;
 
@@ -92,8 +96,40 @@ export interface PlanQuery {
   sql: Prisma.Sql;
   /** Page queries: no Seq Scan, no Sort over more than `rowsBound` rows. */
   page: boolean;
-  /** Page size plus offset, for a page query. */
+  /**
+   * Page size plus offset, for a page query. For a contains search, the rows it may read
+   * or sort instead (ADR-0012, amended 2026-12-03): no index holds both the list order and
+   * the text, so it stops at the page only when most rows match.
+   */
   rowsBound: number;
+  /**
+   * A contains search: true when the plan must read a trigram index (a selective search),
+   * false when it must not (1–2 characters, which have no trigram: it reads the list's
+   * own indexes and filters).
+   */
+  trigram?: boolean;
+  /** A contains search (its rows bound replaces the page's). */
+  search?: boolean;
+}
+
+interface SearchPlanNode {
+  'Node Type': string;
+  'Index Name'?: string;
+  Plans?: SearchPlanNode[];
+}
+
+/** A contains search's faults beyond its rows bound: the trigram rule above. */
+export function searchProblems(root: SearchPlanNode, query: PlanQuery): string[] {
+  if (query.trigram === undefined) return [];
+  const all = (node: SearchPlanNode): SearchPlanNode[] => [
+    node,
+    ...(node.Plans ?? []).flatMap(all),
+  ];
+  const nodes = all(root);
+  const trigram = nodes.some((n) => n['Index Name']?.endsWith('_trgm_idx'));
+  if (query.trigram && !trigram) return ['does not read a trigram index'];
+  if (!query.trigram && trigram) return ['reads a trigram index for a 1–2 character search'];
+  return [];
 }
 
 /**
@@ -124,16 +160,30 @@ export function vendorPlanQueries(vendorId: string): PlanQuery[] {
   const queries: PlanQuery[] = [];
   const limit = PAGE_SIZE_DEFAULT;
   for (const status of VENDOR_STATUS_FILTERS) {
-    for (const q of [undefined, PLAN_QUERY_PREFIX]) {
+    for (const [name, q] of [
+      ['', undefined],
+      ['-q', VENDOR_SEARCH],
+      ['-q-common', VENDOR_SEARCH_COMMON],
+      ['-q-short', VENDOR_SEARCH_SHORT],
+    ] as const) {
       const filter = { status, q };
-      const suffix = `${status.toLowerCase()}${q === undefined ? '' : '-q'}`;
+      const suffix = `${status.toLowerCase()}${name}`;
       for (const page of [1, DEEP_PAGE]) {
         const offset = (page - 1) * limit;
         queries.push({
           name: `list-${suffix}-page-${String(page)}`,
           sql: captured((db) => listVendors(db, { ...filter, offset, limit })).page,
           page: true,
-          rowsBound: limit + offset,
+          // A search may read every vendor in the status (2,000 at most): no index holds
+          // both the name order and the text; a 1–2 character one never reads the trigram
+          // index (ADR-0005 and ADR-0012, amended 2026-12-03).
+          ...(q === undefined
+            ? { rowsBound: limit + offset }
+            : {
+                rowsBound: VENDOR_COUNT,
+                search: true,
+                ...(q === VENDOR_SEARCH_SHORT ? { trigram: false } : {}),
+              }),
         });
       }
       queries.push({

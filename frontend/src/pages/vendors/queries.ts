@@ -22,19 +22,24 @@ export interface VendorListParams {
   page?: number | undefined;
 }
 
-export function useVendorList(params: VendorListParams) {
+/** One page of vendors; `enabled` false asks nothing until a picker is used. */
+export function useVendorList(params: VendorListParams, enabled = true) {
   const query = definedParams(params);
   return useQuery({
     queryKey: [...VENDORS_KEY, 'list', query],
     queryFn: async () => dataOrThrow(await api.GET('/vendors', { params: { query } })),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 
-export function useVendor(id: string) {
+/** One vendor; an undefined id (no vendor chosen) asks nothing. */
+export function useVendor(id: string | undefined) {
   return useQuery({
-    queryKey: vendorKey(id),
-    queryFn: async () => dataOrThrow(await api.GET('/vendors/{id}', { params: { path: { id } } })),
+    queryKey: vendorKey(id ?? ''),
+    queryFn: async () =>
+      dataOrThrow(await api.GET('/vendors/{id}', { params: { path: { id: id ?? '' } } })),
+    enabled: id !== undefined,
     // Edit and the status actions send the version this read shows.
     staleTime: VERSIONED_STALE_TIME_MS,
   });

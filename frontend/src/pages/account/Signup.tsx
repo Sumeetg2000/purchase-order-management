@@ -4,8 +4,11 @@ import { api } from '../../api/app-client';
 import { failureMessage } from '../../api/submit';
 import { messageForProblem } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
+import { LOGIN_PATH } from '../../auth/return-to';
+import { BackLink } from '../../components/BackLink';
 import { AccountLayout } from '../../components/AccountLayout';
 import { FormField } from '../../components/FormField';
+import { useFailureToast } from '../../components/Toasts';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import css from '../../components/FormField.module.css';
@@ -31,14 +34,18 @@ export function Signup() {
     if (outcome?.ok) setSentTo(email);
   }
 
-  const formError =
-    failure && !Object.values(FIELDS).some((path) => fieldError(path))
-      ? failureMessage(failure)
-      : undefined;
+  const formFailure =
+    failure && !Object.values(FIELDS).some((path) => fieldError(path)) ? failure : undefined;
+  // An email in use is the email field's own error, said under it with its next step.
+  const emailInUse = formFailure?.problem.code === 'EMAIL_IN_USE' ? formFailure : undefined;
+  useFailureToast(emailInUse ? undefined : formFailure, (shown) => ({
+    message: failureMessage(shown),
+  }));
 
   return (
     <AccountLayout>
       <title>Sign up · Purchase Orders</title>
+      <BackLink to={LOGIN_PATH} label="Back to log in" />
       <h1>Sign up</h1>
       {sentTo ? (
         <p role="status" className={styles.notice}>
@@ -66,19 +73,13 @@ export function Signup() {
             isInvalid={fieldError(FIELDS.email) !== undefined}
             isRequired
           />
-          {formError && (
+          {emailInUse && (
             <p role="alert" className={styles.alert}>
-              {failure?.problem.code === 'EMAIL_IN_USE' ? (
-                // The link is the next step, in place of the message's own.
-                <>
-                  {messageForProblem(failure.problem).message}{' '}
-                  <Link to={FORGOT_PASSWORD_PATH} state={{ email } satisfies ForgotPasswordState}>
-                    Reset your password
-                  </Link>
-                </>
-              ) : (
-                formError
-              )}
+              {/* The link is the next step, in place of the message's own. */}
+              {messageForProblem(emailInUse.problem).message}{' '}
+              <Link to={FORGOT_PASSWORD_PATH} state={{ email } satisfies ForgotPasswordState}>
+                Reset your password
+              </Link>
             </p>
           )}
           <button type="submit" className={controls.primary} disabled={form.pending}>

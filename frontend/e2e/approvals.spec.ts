@@ -3,6 +3,7 @@ import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
 import { expect, test } from './support/test';
 import { loggedInAdmin } from './support/accounts';
 import { assignRole, logInAs, signUpAndVerify } from './support/signup';
+import { successToast } from './support/toasts';
 
 // Submission and approval end to end (spec FR-024, ui.md): at or below the threshold an
 // order is approved on submit; above it, it waits in the Approver's queue and nav count
@@ -18,7 +19,6 @@ let buyer: Page;
 let approver: Page;
 let dual: Page;
 let admin: Page;
-let buyerName = '';
 const run = String(Date.now());
 // ORDER_LOCKED_MESSAGES.REJECTED, as the user reads it. The e2e job runs against the built
 // stack without building the contracts package, so the text is written out here.
@@ -52,7 +52,6 @@ test.beforeAll(async ({ browser }, testInfo) => {
     pages.push(page);
   }
   [buyer, approver, dual] = pages as [Page, Page, Page];
-  buyerName = `Approval Buyer ${run}`;
 });
 
 test.afterAll(async () => {
@@ -87,7 +86,7 @@ async function createDraft(page: Page, unitPrice: string) {
 async function checkDialog(page: Page, button: Locator, title: string, safe: string) {
   await button.click();
   const dialog = page.getByRole('alertdialog', { name: title });
-  await expect(dialog.getByRole('button', { name: safe })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: safe, exact: true })).toBeFocused();
   expect(await axe(page), title).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
@@ -95,15 +94,15 @@ async function checkDialog(page: Page, button: Locator, title: string, safe: str
   return dialog;
 }
 
-async function submit(page: Page, poNumber: string, expected: string) {
+async function submit(page: Page, poNumber: string, expected: string | RegExp) {
   const dialog = await checkDialog(
     page,
     page.getByRole('button', { name: 'Submit', exact: true }),
     `Submit ${poNumber}?`,
-    'Keep editing',
+    'Cancel',
   );
   await expect(dialog.getByText(expected)).toBeVisible();
-  await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Submit order', exact: true }).click();
 }
 
 /** The caller's queue total from the API, after checking the reloaded nav link shows it. */
@@ -123,12 +122,8 @@ async function navCount(page: Page): Promise<number> {
 test.describe('[FR-APR-01] submission and approval end to end', () => {
   test('[FR-APR-01] at or below the threshold the order is approved on submit and Edit is gone', async () => {
     const { poNumber } = await createDraft(buyer, '50000');
-    await submit(
-      buyer,
-      poNumber,
-      'Within your approval limit, so it will be approved automatically.',
-    );
-    await expect(buyer.getByText('Submitted and approved automatically.')).toBeVisible();
+    await submit(buyer, poNumber, /^Approved automatically: at or below ₹[\d,]+\.\d{2}\.$/);
+    await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted and approved automatically$/);
     await expect(buyer.getByText('Approved', { exact: true }).first()).toBeVisible();
     await expect(buyer.getByRole('link', { name: 'Edit' })).toHaveCount(0);
     expect(await axe(buyer), 'approved order').toEqual([]);
@@ -137,8 +132,8 @@ test.describe('[FR-APR-01] submission and approval end to end', () => {
   test('[FR-APR-01] above it the order waits in the queue and the nav count until approved', async () => {
     const before = await navCount(approver);
     const { path, poNumber } = await createDraft(buyer, '150000');
-    await submit(buyer, poNumber, 'Will go to the Approver for approval');
-    await expect(buyer.getByText('Submitted. It is waiting for approval.')).toBeVisible();
+    await submit(buyer, poNumber, "Goes to approval. You can withdraw it while it's pending.");
+    await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted\. It is waiting for approval$/);
     expect(await axe(buyer), 'pending order').toEqual([]);
 
     expect(await navCount(approver)).toBe(before + 1);
@@ -155,9 +150,9 @@ test.describe('[FR-APR-01] submission and approval end to end', () => {
       approver,
       approver.getByRole('button', { name: 'Approve', exact: true }),
       `Approve ${poNumber}?`,
-      'Not now',
+      'Cancel',
     );
-    for (const fact of [buyerName, 'Acme Supplies', '₹1,50,000.00']) {
+    for (const fact of ['Acme Supplies', '₹1,50,000.00']) {
       await expect(dialog.getByText(fact)).toBeVisible();
     }
     const approvals: string[] = [];
@@ -166,8 +161,8 @@ test.describe('[FR-APR-01] submission and approval end to end', () => {
         approvals.push(request.url());
       }
     });
-    await dialog.getByRole('button', { name: 'Approve', exact: true }).dblclick();
-    await expect(approver.getByText('Approved.', { exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Approve order', exact: true }).dblclick();
+    await expect(successToast(approver)).toHaveText(/^PO-\S+ approved$/);
     expect(approvals).toHaveLength(1);
     expect(await navCount(approver)).toBe(before);
   });
@@ -177,21 +172,21 @@ test.describe('[FR-APR-01] submission and approval end to end', () => {
     const stale = await buyer.context().newPage();
     await stale.goto(`${path}/edit`);
     await expect(cell(stale, 'Description', 1)).toHaveValue('Pallet racking');
-    await submit(buyer, poNumber, 'Will go to the Approver for approval');
-    await expect(buyer.getByText('Submitted. It is waiting for approval.')).toBeVisible();
+    await submit(buyer, poNumber, "Goes to approval. You can withdraw it while it's pending.");
+    await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted\. It is waiting for approval$/);
 
     await approver.goto(path);
     const dialog = await checkDialog(
       approver,
       approver.getByRole('button', { name: 'Reject', exact: true }),
       `Reject ${poNumber}?`,
-      'Not now',
+      'Cancel',
     );
-    await dialog.getByRole('button', { name: 'Reject', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Reject order', exact: true }).click();
     await expect(dialog.getByText('Enter a reason.')).toBeVisible();
     await dialog.getByLabel('Reason').fill('Over budget for this quarter');
-    await dialog.getByRole('button', { name: 'Reject', exact: true }).click();
-    await expect(approver.getByText('Rejected.', { exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Reject order', exact: true }).click();
+    await expect(successToast(approver)).toHaveText(/^PO-\S+ rejected$/);
 
     await cell(stale, 'Description', 1).fill('Pallet racking, galvanised');
     await stale.getByRole('button', { name: 'Save changes' }).click();
@@ -201,34 +196,30 @@ test.describe('[FR-APR-01] submission and approval end to end', () => {
 
   test('[FR-APR-02] withdraw, edit and resubmit: the new total routes afresh', async () => {
     const { poNumber } = await createDraft(buyer, '150000');
-    await submit(buyer, poNumber, 'Will go to the Approver for approval');
-    await expect(buyer.getByText('Submitted. It is waiting for approval.')).toBeVisible();
+    await submit(buyer, poNumber, "Goes to approval. You can withdraw it while it's pending.");
+    await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted\. It is waiting for approval$/);
     const dialog = await checkDialog(
       buyer,
       buyer.getByRole('button', { name: 'Withdraw', exact: true }),
       `Withdraw ${poNumber}?`,
-      'Keep it pending',
+      'Cancel',
     );
     await dialog.getByLabel('Reason').fill('Splitting it into two orders');
-    await dialog.getByRole('button', { name: 'Withdraw', exact: true }).click();
-    await expect(buyer.getByText('Withdrawn. It is a draft again.')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Withdraw order', exact: true }).click();
+    await expect(successToast(buyer)).toHaveText(/^PO-\S+ withdrawn\. It is a draft again$/);
 
     await buyer.getByRole('link', { name: 'Edit' }).click();
     await cell(buyer, 'Unit price', 1).fill('75000');
     await buyer.getByRole('button', { name: 'Save changes' }).click();
     await expect(buyer.getByRole('heading', { level: 1, name: poNumber })).toBeVisible();
-    await submit(
-      buyer,
-      poNumber,
-      'Within your approval limit, so it will be approved automatically.',
-    );
-    await expect(buyer.getByText('Submitted and approved automatically.')).toBeVisible();
+    await submit(buyer, poNumber, /^Approved automatically: at or below ₹[\d,]+\.\d{2}\.$/);
+    await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted and approved automatically$/);
   });
 
   test("[FR-SOD-01] a Buyer+Approver's own order is not in their queue, and they can't approve it", async () => {
     const { path, poNumber } = await createDraft(dual, '150000');
-    await submit(dual, poNumber, 'Will go to the Approver for approval');
-    await expect(dual.getByText('Submitted. It is waiting for approval.')).toBeVisible();
+    await submit(dual, poNumber, "Goes to approval. You can withdraw it while it's pending.");
+    await expect(successToast(dual)).toHaveText(/^PO-\S+ submitted\. It is waiting for approval$/);
     await expect(dual.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
     await expect(dual.getByRole('button', { name: 'Reject', exact: true })).toHaveCount(0);
     await expect(dual.getByRole('button', { name: 'Withdraw', exact: true })).toBeVisible();
@@ -254,12 +245,8 @@ test.describe('[FR-LCK-02] cancelling an approved order end to end', () => {
     const stale = await buyer.context().newPage();
     await stale.goto(`${path}/edit`);
     await expect(cell(stale, 'Description', 1)).toHaveValue('Pallet racking');
-    await submit(
-      buyer,
-      poNumber,
-      'Within your approval limit, so it will be approved automatically.',
-    );
-    await expect(buyer.getByText('Submitted and approved automatically.')).toBeVisible();
+    await submit(buyer, poNumber, /^Approved automatically: at or below ₹[\d,]+\.\d{2}\.$/);
+    await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted and approved automatically$/);
 
     await approver.goto(path);
     const dialog = await checkDialog(
@@ -269,11 +256,10 @@ test.describe('[FR-LCK-02] cancelling an approved order end to end', () => {
       'Keep order',
     );
     for (const fact of [
-      buyerName,
       'Acme Supplies',
       '₹50,000.00',
       'Nothing has been received against this order.',
-      'Cancelling is final. No further goods can be received against this order.',
+      'Cancelling is final. No more goods can be received.',
     ]) {
       await expect(dialog.getByText(fact, { exact: false })).toBeVisible();
     }
@@ -281,7 +267,7 @@ test.describe('[FR-LCK-02] cancelling an approved order end to end', () => {
     await expect(dialog.getByText('Enter a reason.')).toBeVisible();
     await dialog.getByLabel('Reason').fill('Supplier closed; reorder elsewhere');
     await dialog.getByRole('button', { name: 'Cancel order', exact: true }).click();
-    await expect(approver.getByText('Cancelled.', { exact: true })).toBeVisible();
+    await expect(successToast(approver)).toHaveText(/^PO-\S+ cancelled$/);
     await expect(approver.getByRole('button', { name: 'Cancel order', exact: true })).toHaveCount(
       0,
     );
@@ -301,12 +287,8 @@ test.describe('[FR-LCK-02] cancelling an approved order end to end', () => {
 
   test('[FR-SOD-01] a Buyer+Approver is not offered Cancel order on their own approved order', async () => {
     const { path, poNumber } = await createDraft(dual, '50000');
-    await submit(
-      dual,
-      poNumber,
-      'Within your approval limit, so it will be approved automatically.',
-    );
-    await expect(dual.getByText('Submitted and approved automatically.')).toBeVisible();
+    await submit(dual, poNumber, /^Approved automatically: at or below ₹[\d,]+\.\d{2}\.$/);
+    await expect(successToast(dual)).toHaveText(/^PO-\S+ submitted and approved automatically$/);
     await expect(dual.getByRole('button', { name: 'Cancel order', exact: true })).toHaveCount(0);
     // Another Approver is.
     await approver.goto(path);

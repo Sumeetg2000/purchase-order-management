@@ -3,6 +3,7 @@ import type { Browser, Page, TestInfo } from '@playwright/test';
 import { expect, test } from './support/test';
 import { loggedInAdmin } from './support/accounts';
 import { assignRole, logInAs, signUpAndVerify } from './support/signup';
+import { successToast } from './support/toasts';
 
 // The outstanding report end to end (specs/008-outstanding-report, contracts/ui.md): a
 // Buyer's approved order is outstanding and theirs alone in their report; the Admin finds
@@ -70,9 +71,9 @@ test.describe('[FR-RPT-01] the outstanding report end to end', () => {
     await buyer.getByRole('button', { name: 'Submit', exact: true }).click();
     await buyer
       .getByRole('alertdialog', { name: `Submit ${poNumber}?` })
-      .getByRole('button', { name: 'Submit', exact: true })
+      .getByRole('button', { name: 'Submit order', exact: true })
       .click();
-    await expect(buyer.getByText('Submitted and approved automatically.')).toBeVisible();
+    await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted and approved automatically$/);
 
     await buyer
       .getByRole('navigation', { name: 'Main' })
@@ -93,7 +94,7 @@ test.describe('[FR-RPT-01] the outstanding report end to end', () => {
     await admin.getByLabel('Age').selectOption({ label: '0–30 days' });
     await expect(reportRow(admin)).toContainText('0–30 days');
     await reportRow(admin).getByRole('link', { name: 'Acme Supplies' }).click();
-    await expect(admin.getByText(/One vendor/)).toBeVisible();
+    await expect(admin.getByRole('combobox', { name: 'Vendor' })).toHaveValue('Acme Supplies');
     await expect(reportRow(admin)).toContainText('1 of 1');
     await admin.getByRole('button', { name: `Show lines of ${poNumber}` }).click();
     const lines = admin.getByRole('table', { name: `Lines of ${poNumber}` });
@@ -113,7 +114,7 @@ test.describe('[FR-RPT-01] the outstanding report end to end', () => {
     await expect(acme).toBeVisible();
     expect(await axe(admin), 'By vendor view').toEqual([]);
     await acme.getByRole('link', { name: 'Acme Supplies' }).click();
-    await expect(admin.getByText(/One vendor/)).toBeVisible();
+    await expect(admin.getByRole('combobox', { name: 'Vendor' })).toHaveValue('Acme Supplies');
     await expect(reportRow(admin)).toBeVisible();
   });
 });
