@@ -20,10 +20,8 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA trgm;
 CREATE INDEX purchase_orders_po_number_trgm_idx
   ON purchase_orders USING gin (po_number trgm.gin_trgm_ops);
 
--- The name key is the vendor's name lower-cased, NFC and single-spaced (vendor_name_key,
--- migration 0011): the search is keyed the same way, so it ignores case and spacing.
-CREATE INDEX vendors_name_key_trgm_idx
-  ON vendors USING gin (name_key trgm.gin_trgm_ops);
+-- No vendor index: at ADR-0012's 2,000 vendors the planner never reads one, preferring
+-- the name order or the table itself (ADR-0005).
 
 CREATE INDEX users_lower_name_trgm_idx
   ON users USING gin (lower(name) trgm.gin_trgm_ops);

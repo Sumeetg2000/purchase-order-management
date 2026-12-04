@@ -155,6 +155,70 @@ test.describe('[NFR-FE-07] goods receipt end to end', () => {
     expect(await axe(buyer), 'order list with badges').toEqual([]);
   });
 
+  test('[NFR-FE-05] at 360px each line is a card: its name, what is outstanding, then the quantity input full width, with no sideways scroll', async () => {
+    await buyer.setViewportSize({ width: 360, height: 740 });
+    try {
+      await buyer.goto(partly.path);
+      await buyer.getByRole('button', { name: 'Record receipt', exact: true }).click();
+      const form = buyer.getByRole('form', { name: 'Record receipt' });
+      const input = form.getByLabel(/^Line 1, Pallet racking: quantity received/);
+      await input.scrollIntoViewIfNeeded();
+      await expect(input).toBeInViewport({ ratio: 1 });
+      // "Outstanding: 7": the value, after its label (CSS, from data-label).
+      const outstanding = form.locator('td[data-label="Outstanding"]');
+      await expect(outstanding).toHaveText('7');
+      await expect(outstanding).toBeInViewport();
+      expect(await outstanding.evaluate((td) => getComputedStyle(td, '::before').content)).toBe(
+        '"Outstanding: "',
+      );
+      // Nothing in the form, nor the page, scrolls sideways.
+      const sideways = await form.evaluate((el) =>
+        [el, ...el.querySelectorAll('*'), document.documentElement]
+          .filter((node) => node.scrollWidth > node.clientWidth + 1)
+          .filter((node) => ['auto', 'scroll'].includes(getComputedStyle(node).overflowX))
+          .map((node) => `${node.tagName}.${node.getAttribute('class') ?? ''}`),
+      );
+      expect(sideways).toEqual([]);
+      expect(
+        await buyer.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+      ).toBe(true);
+      // Full width: the input spans its card.
+      const widths = await input.evaluate((el) => {
+        const card = el.closest('tr');
+        if (!card) return { input: 0, card: -1 };
+        const style = getComputedStyle(card);
+        return {
+          input: el.getBoundingClientRect().width,
+          card: card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+        };
+      });
+      expect(Math.round(widths.input)).toBe(Math.round(widths.card));
+      // The form only: the order's lines table below it scrolls sideways at this width,
+      // which axe flags on the page (scrollable-region-focusable; not this change).
+      const formAxe = await new AxeBuilder({ page: buyer })
+        .include('form[aria-label="Record receipt"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(
+        formAxe.violations.map((v) => `${v.id}: ${v.help}`),
+        'receipt form at 360px',
+      ).toEqual([]);
+
+      // Usable: a quantity typed there reaches the dialog.
+      await input.fill('2');
+      await form.getByRole('button', { name: 'Continue' }).click();
+      const dialog = buyer.getByRole('alertdialog', {
+        name: `Record receipt for ${partly.poNumber}?`,
+      });
+      await expect(dialog).toContainText('1 · Pallet racking');
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+    } finally {
+      await buyer.setViewportSize({ width: 1280, height: 720 });
+    }
+  });
+
   test("[FR-LCK-02] the Approver's cancel dialog names what was received; the list then says cancelled, partly received", async () => {
     await approver.goto(partly.path);
     await approver.getByRole('button', { name: 'Cancel order', exact: true }).click();
