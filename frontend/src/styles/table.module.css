@@ -161,3 +161,103 @@
     font-weight: 500;
   }
 }
+
+/*
+ * A table whose rows become cards on narrow screens, with each column kept as a row of
+ * its own: the row's title (data-cell="title") first, then one "label  value" row per
+ * other cell (the label from its data-label), values and money on the right. Cells that
+ * hold a whole sub-table or the row's actions (data-cell="full") take the card's width.
+ * For tables whose columns all matter, where `.cards` would fold them into muted text.
+ */
+@media (max-width: 40rem) {
+  .frame.stack {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .frame.stack table {
+    min-width: 0;
+    background: transparent;
+  }
+
+  .stack table,
+  .stack caption,
+  .stack tbody,
+  .stack tr,
+  .stack td {
+    display: block;
+  }
+
+  .stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .stack caption {
+    padding: 0 0 var(--space-3);
+    border: 0;
+  }
+
+  .stack > table > tbody > tr {
+    margin-bottom: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .frame.stack td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-1) 0;
+    text-align: right;
+    white-space: normal;
+    border: 0;
+  }
+
+  .frame.stack td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-muted);
+    text-align: left;
+  }
+
+  .frame.stack td[data-cell='title'] {
+    display: block;
+    padding-bottom: var(--space-2);
+    font-weight: 600;
+    text-align: left;
+    overflow-wrap: break-word;
+  }
+
+  .frame.stack td[data-cell='full'] {
+    display: block;
+    text-align: left;
+  }
+
+  /* A sub-table inside a card (a report row's lines): its rows are separated by a rule. */
+  .stack td table tbody tr {
+    margin: 0;
+    padding: var(--space-2) 0;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .stack td table tbody tr:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
