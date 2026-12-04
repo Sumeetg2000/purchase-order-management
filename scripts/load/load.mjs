@@ -332,6 +332,11 @@ async function main() {
     ages: orders.map((o) => ({ orderId: o.id, days: o.ageDays })),
     log,
   });
+  // The backdate rewrote every order: fresh statistics, as autovacuum would give them
+  // in time, so the reads below (and the index check after them) don't depend on whether
+  // it has run yet.
+  queryLoadDb({ projectName: PROJECT, envFile: ENV_FILE, sql: 'ANALYZE' });
+  log('statistics refreshed');
 
   log('report timings');
   const busiestVendor = vendorIds[0];

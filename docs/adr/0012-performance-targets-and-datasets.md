@@ -91,7 +91,8 @@
   search stops at its page only when most rows match. Migration `0018_contains_search`
   adds `pg_trgm` (in its own schema `trgm`, which only `po_owner` may use: its functions
   grant EXECUTE to PUBLIC, which `public` forbids) and GIN trigram indexes (`po_number`, vendor `name_key`, `lower(name)`,
-  `lower(email)`). The plan tests check each search at three kinds of value:
+  `lower(email)`); migration `0019_drop_vendor_name_trgm` drops the vendor one (*amended
+  2026-12-04, owner decision*: unused at 2,000 vendors, ADR-0005). The plan tests check each search at three kinds of value:
   - **selective** (3+ characters few rows hold: `27-0012`, 100 orders; `illow`; `wil`):
     reads its matches through the trigram index and sorts them, bounded by the matches
     (a list holding a Buyer's own orders, or the queue, may walk those in PO-number order

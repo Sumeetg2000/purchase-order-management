@@ -184,13 +184,9 @@ describe('[NFR-FE-09] change role dialog', () => {
     const { user: u } = renderApp('/admin/users');
     await u.click(await screen.findByRole('button', { name: 'Change role for Bea Buyer' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Change role for Bea Buyer?' });
-    // Slice 6: the user's open orders; with none, no next steps.
+    // Slice 6: the user's open orders; with none, neither the counts nor the next steps.
     expect(await within(dialog).findByRole('radio', { name: 'Approver' })).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(
-        'Open orders: 0 drafts · 0 pending · 0 approved with goods to receive',
-      ),
-    ).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent('Open orders');
     expect(within(dialog).queryByText(NEXT_STEPS)).not.toBeInTheDocument();
     expectDialog(dialog, {
       title: 'Change role for Bea Buyer?',

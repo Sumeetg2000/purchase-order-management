@@ -203,11 +203,7 @@ describe('[FR-RCV-01] the receipt form', () => {
     const dialog = await screen.findByRole('alertdialog');
     expectDialog(dialog, {
       title: 'Record receipt for PO-2026-27-000123?',
-      summary: [
-        'Order: PO-2026-27-000123',
-        'Vendor: Acme Supplies (as submitted)',
-        'Total: ₹1,50,000.00',
-      ],
+      summary: ['Vendor: Acme Supplies (as submitted)', 'Total: ₹1,50,000.00'],
       says: ["Receipts can't be changed."],
       confirm: 'Record receipt',
       cancel: 'Cancel',

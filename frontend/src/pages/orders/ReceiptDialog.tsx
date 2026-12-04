@@ -11,7 +11,7 @@ import { classes } from '../../styles/classes';
 import { orderSummary } from './order-summary';
 import css from './ReceiptDialog.module.css';
 
-const styles = classes(css, 'table', 'number');
+const styles = classes(css, 'table', 'number', 'outstanding');
 
 /** One line of the receipt, as the dialog states it. */
 export interface ReceiptLinePlan {
@@ -76,7 +76,7 @@ export function ReceiptDialog({
   return (
     <ConfirmDialog
       title={`Record receipt for ${order.poNumber}?`}
-      summary={orderSummary(order)}
+      summary={orderSummary(order, { poNumber: false })}
       confirmLabel="Record receipt"
       onConfirm={() => action.run(() => recordReceipt(order.id, body, idempotencyKey), onRecorded)}
       onClose={onClose}
@@ -113,13 +113,12 @@ export function ReceiptDialog({
               </th>
               <td className={styles.number}>{line.quantity}</td>
               <td className={styles.number}>
-                {line.outstandingAfter}
-                {line.outstandingAfter === 0 && (
-                  <>
-                    {' '}
+                <span className={styles.outstanding}>
+                  <span>{line.outstandingAfter}</span>{' '}
+                  {line.outstandingAfter === 0 && (
                     <StatusBadge tone="success">Fully received</StatusBadge>
-                  </>
-                )}
+                  )}
+                </span>
               </td>
             </tr>
           ))}

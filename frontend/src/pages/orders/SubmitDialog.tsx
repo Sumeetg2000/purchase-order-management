@@ -43,7 +43,7 @@ export function SubmitDialog({ order, onClose, onReload, onSubmitted }: SubmitDi
   return (
     <ConfirmDialog
       title={`Submit ${order.poNumber}?`}
-      summary={orderSummary(order)}
+      summary={orderSummary(order, { poNumber: false })}
       confirmLabel="Submit order"
       onConfirm={confirm}
       onClose={onClose}

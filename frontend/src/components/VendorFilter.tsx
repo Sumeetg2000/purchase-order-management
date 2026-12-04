@@ -88,7 +88,7 @@ export function VendorFilter({ vendorId, onChange, className }: VendorFilterProp
       <div className={styles.control}>
         <Input
           maxLength={VENDOR_NAME_MAX}
-          placeholder="Every vendor"
+          placeholder="All vendors"
           onBlur={() => {
             // A half-typed name doesn't stay: the box shows the filter in force.
             if (text !== chosenName) setText(chosenName);

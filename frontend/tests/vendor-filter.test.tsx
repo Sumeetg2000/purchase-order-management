@@ -41,6 +41,7 @@ describe('[NFR-FE-04] the vendor filter', () => {
     const seen = api(['BUYER']);
     const { user, router } = renderApp('/orders?status=DRAFT');
     const box = await screen.findByRole('combobox', { name: 'Vendor' });
+    expect(box).toHaveAttribute('placeholder', 'All vendors');
     // Nothing is asked of the vendors API until the box is used.
     expect(callsTo(seen, '/vendors')).toEqual([]);
     await user.type(box, 'Office');

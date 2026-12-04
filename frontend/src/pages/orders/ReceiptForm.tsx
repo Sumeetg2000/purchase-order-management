@@ -17,6 +17,7 @@ const styles = classes(
   'hint',
   'section',
   'receiptField',
+  'noteField',
   'fieldError',
   'actions',
 );
@@ -174,7 +175,7 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
             Enter a receipt date from {formatDate(approvedOn)} to today.
           </p>
         )}
-        <p className={styles.receiptField}>
+        <p className={`${styles.receiptField} ${styles.noteField}`}>
           <label htmlFor={noteId}>Note (optional)</label>
           <textarea
             id={noteId}

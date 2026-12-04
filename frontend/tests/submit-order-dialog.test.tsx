@@ -52,7 +52,7 @@ describe('[FR-APR-01] the Submit order dialog', () => {
     expect(dialog).not.toHaveTextContent('expected');
   });
 
-  it('[NFR-FE-09] names the order, vendor and total, that it goes to approval, and Submit order', async () => {
+  it('[NFR-FE-09] the title names the order, the summary its vendor and total; it goes to approval, and Submit order', async () => {
     submitApi(order({ total: '150000.0000' }));
     const { dialog } = await openDialog();
     expect(
@@ -60,7 +60,7 @@ describe('[FR-APR-01] the Submit order dialog', () => {
     ).toBeInTheDocument();
     expectDialog(dialog, {
       title: 'Submit PO-2026-27-000123?',
-      summary: ['Order: PO-2026-27-000123', 'Vendor: Acme Supplies', 'Total: ₹1,50,000.00'],
+      summary: ['Vendor: Acme Supplies', 'Total: ₹1,50,000.00'],
       confirm: 'Submit order',
       cancel: 'Cancel',
       danger: false,

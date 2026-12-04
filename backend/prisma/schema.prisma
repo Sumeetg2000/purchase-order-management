@@ -177,9 +177,6 @@ model Vendor {
   orders          PurchaseOrder[]
 
   @@index([status, nameKey], map: "vendors_status_name_key_idx")
-  // Migration 0018: the contains search on the name key (pg_trgm, in schema trgm; Prisma
-  // compares the operator class by its bare name).
-  @@index([nameKey(ops: raw("gin_trgm_ops"))], type: Gin, map: "vendors_name_key_trgm_idx")
   @@map("vendors")
 }
 

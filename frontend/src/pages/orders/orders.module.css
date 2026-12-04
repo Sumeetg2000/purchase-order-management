@@ -354,3 +354,9 @@
   gap: var(--space-1);
   max-width: 24rem;
 }
+
+/* The forms' field gap between Receipt date (or its error) and Note; a class, since the
+   date picker puts a hidden element of its own between them. */
+.noteField {
+  margin-top: var(--space-4);
+}

@@ -7,9 +7,9 @@ API by about 20 virtual users; their ages were then spread by the guarded age sh
 
 **Result: pass**
 
-- Date: 2026-12-03
-- Commit: 0bf02b4-dirty
-- Duration: 2 min 33 s
+- Date: 2026-12-04
+- Commit: f3a237b-dirty
+- Duration: 2 min 29 s
 - Dataset: 10,000 orders, 200 vendors, 20 buyers, 2 approvers, 12,612 receipts
 
 ## Responses by status
@@ -27,15 +27,14 @@ API by about 20 virtual users; their ages were then spread by the guarded age sh
 | Request | p95 | Target | |
 |---|---|---|---|
 | report, Admin, page 1 | 11 ms | 200 ms | within |
-| report, Admin, one vendor | 8 ms | 200 ms | within |
-| report, Admin, over 90 days | 10 ms | 200 ms | within |
-| report, a Buyer, page 1 | 9 ms | 200 ms | within |
-| vendor summary, Admin | 9 ms | 300 ms | within |
+| report, Admin, one vendor | 4 ms | 200 ms | within |
+| report, Admin, over 90 days | 6 ms | 200 ms | within |
+| report, a Buyer, page 1 | 8 ms | 200 ms | within |
+| vendor summary, Admin | 10 ms | 300 ms | within |
 
 Reconciliation: 0 rows.
 
 Unused indexes: all expected (`scripts/load/expected-unused-indexes.json`).
-Listed as unused but used in this run: audit_entries_entity_idx, purchase_orders_created_idx, purchase_orders_nondraft_created_idx, purchase_orders_owner_po_number_idx, purchase_orders_owner_vendor_created_idx.
 
 The plan for outstanding orders by age on this data:
 [`docs/query-plans/load/outstanding-by-age.txt`](../query-plans/load/outstanding-by-age.txt).
