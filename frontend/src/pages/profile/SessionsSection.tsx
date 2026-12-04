@@ -17,7 +17,7 @@ import css from './profile.module.css';
 import tableFrameCss from '../../styles/table.module.css';
 
 const styles = classes(css, 'section', 'table', 'current', 'notice', 'row');
-const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
+const tableFrame = classes(tableFrameCss, 'frame', 'stack', 'number', 'subtleLink');
 const controls = classes(controlsCss, 'button', 'danger');
 
 const SESSIONS_KEY = ['own-sessions'] as const;
@@ -97,7 +97,7 @@ export function SessionsSection() {
       {states.view ?? (
         <>
           {states.notice}
-          <div className={tableFrame.frame}>
+          <div className={`${tableFrame.frame} ${tableFrame.stack}`}>
             <table className={styles.table} aria-labelledby="profile-sessions">
               <thead>
                 <tr>
@@ -113,14 +113,14 @@ export function SessionsSection() {
                   const device = describeDevice(session.userAgent);
                   return (
                     <tr key={session.id}>
-                      <td>
+                      <td data-cell="title">
                         {device}
                         {session.current && <span className={styles.current}>This device</span>}
                       </td>
-                      <td>{session.ip}</td>
-                      <td>{formatShortDateTime(session.createdAt)}</td>
-                      <td>{formatShortDateTime(session.lastUsedAt)}</td>
-                      <td>
+                      <td data-label="IP address">{session.ip}</td>
+                      <td data-label="Logged in">{formatShortDateTime(session.createdAt)}</td>
+                      <td data-label="Last used">{formatShortDateTime(session.lastUsedAt)}</td>
+                      <td data-cell="full">
                         <button
                           type="button"
                           className={controls.button}

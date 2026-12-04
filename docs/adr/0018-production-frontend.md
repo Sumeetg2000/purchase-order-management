@@ -37,7 +37,11 @@
     axe's link-in-text-block still passes); links in prose keep it.
     At 640px and below, the Orders, Approvals, Vendors and Users lists show each row as a
     card (title and status on top, secondary text and amount below), and editor lines
-    stack. Tables show short dates ("2 Dec 2026, 10:45"); detail pages keep long ones. An
+    stack. *Amended 2026-12-04 (owner decision):* no table scrolls sideways there. The
+    order's lines, a receipt's lines, both Outstanding report views (and a report row's
+    lines) and the Profile sessions table show each row as a card whose columns stay
+    rows of their own (`.stack`): the title first, then "label  value", values and money
+    on the right. Tables show short dates ("2 Dec 2026, 10:45"); detail pages keep long ones. An
     order's and a vendor's header (pills and actions) is the same on every tab. Home shows
     role-aware counts, each a list's own `total` read as a page of one (no count endpoint).
     At 640px and below the main navigation sits behind a three-bar button named "Menu" (a disclosure:
