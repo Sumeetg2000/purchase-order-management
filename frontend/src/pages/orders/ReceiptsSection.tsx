@@ -11,7 +11,7 @@ import { useOrderReceipt, useOrderReceipts, type Order } from './queries';
 import css from './orders.module.css';
 
 const controls = classes(controlsCss, 'button', 'small');
-const table = classes(tableCss, 'frame', 'number');
+const table = classes(tableCss, 'frame', 'stack', 'number');
 const styles = classes(css, 'section', 'receiptLines');
 
 type ReceiptSummary = NonNullable<ReturnType<typeof useOrderReceipts>['data']>['items'][number];
@@ -93,7 +93,7 @@ function ReceiptLines({ orderId, receiptId }: { orderId: string; receiptId: stri
   });
   if (states.view) return states.view;
   return (
-    <div className={table.frame}>
+    <div className={`${table.frame} ${table.stack}`}>
       <table aria-label="Receipt lines">
         <thead>
           <tr>
@@ -107,9 +107,11 @@ function ReceiptLines({ orderId, receiptId }: { orderId: string; receiptId: stri
         <tbody>
           {states.data.lines.map(({ line, quantity }) => (
             <tr key={line.id}>
-              <td>Line {lineNumber(line.position)}</td>
-              <td>{line.description}</td>
-              <td className={table.number}>{quantity}</td>
+              <td data-cell="title">Line {lineNumber(line.position)}</td>
+              <td data-label="Description">{line.description}</td>
+              <td className={table.number} data-label="Quantity">
+                {quantity}
+              </td>
             </tr>
           ))}
         </tbody>

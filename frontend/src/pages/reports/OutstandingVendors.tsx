@@ -13,7 +13,7 @@ import { AGE_BUCKET_LABELS, NOTHING_OUTSTANDING, asOfLine } from './report-words
 import tableFrameCss from '../../styles/table.module.css';
 
 const styles = classes(css, 'header', 'lines', 'number', 'hint');
-const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
+const tableFrame = classes(tableFrameCss, 'frame', 'stack', 'number', 'subtleLink');
 
 /**
  * The outstanding report's By vendor view (specs/008-outstanding-report/contracts/ui.md):
@@ -45,7 +45,7 @@ export function OutstandingVendors() {
       {states.view ?? (
         <>
           {states.notice}
-          <div className={tableFrame.frame}>
+          <div className={`${tableFrame.frame} ${tableFrame.stack}`}>
 <table className={styles.lines}>
             <caption className={styles.hint}>
               {states.data.total === 1
@@ -69,7 +69,7 @@ Orders
             <tbody>
               {states.data.items.map((row) => (
                 <tr key={row.vendor.id}>
-                  <td>
+                  <td data-cell="title">
                     <Link
 to={`/reports/outstanding?vendorId=${row.vendor.id}`}
 className={tableFrame.subtleLink}
@@ -78,13 +78,13 @@ className={tableFrame.subtleLink}
                     </Link>
                     {row.vendor.status === 'INACTIVE' && ' (inactive)'}
                   </td>
-                  <td className={styles.number}>{row.orderCount}</td>
+                  <td className={styles.number} data-label="Orders">{row.orderCount}</td>
                   {AGE_BUCKETS.map((bucket) => (
-                    <td key={bucket} className={styles.number}>
+                    <td key={bucket} className={styles.number} data-label={AGE_BUCKET_LABELS[bucket]}>
                       {row.byBucket[bucket]}
                     </td>
                   ))}
-                  <td>
+                  <td data-label="Oldest approval">
                     <time dateTime={row.oldestApprovedOn}>
                       {formatShortDate(row.oldestApprovedOn)}
                     </time>
