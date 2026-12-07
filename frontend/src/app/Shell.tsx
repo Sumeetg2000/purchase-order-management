@@ -10,6 +10,7 @@ import { classes } from '../styles/classes';
 import controlsCss from '../styles/controls.module.css';
 import css from './Shell.module.css';
 import { usePublishedHeaderHeight } from './header-height';
+import { PROFILE_PATH } from '../pages/profile/profile-path';
 import { NavigationMemoryProvider } from './navigation-memory';
 
 const styles = classes(
@@ -126,7 +127,7 @@ export function Shell() {
             {canListOutstanding && <NavLink to="/reports/outstanding">Outstanding</NavLink>}
             {canApprove && <ApprovalsLink />}
             {canListUsers && <UsersLink />}
-            <NavLink to="/profile">Profile</NavLink>
+            <NavLink to={PROFILE_PATH}>Profile</NavLink>
           </nav>
           {user && (
             <div className={styles.account}>

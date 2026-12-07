@@ -227,6 +227,22 @@ describe('[NFR-FE-01] messages that say exactly what happened', () => {
   it('[NFR-FE-01] INVALID_STATE_TRANSITION names no entity, since orders reuse it', () => {
     expect(sentenceFor({ code: 'INVALID_STATE_TRANSITION' })).not.toMatch(/vendor/i);
   });
+
+  it('[FR-ADM-02] a refused user change says why in plain words, and where to go instead', () => {
+    expect(sentenceFor({ code: 'ADMIN_NOT_MODIFIABLE' })).toBe(
+      "Admin accounts can't be changed from this page.",
+    );
+    expect(sentenceFor({ code: 'SELF_MODIFICATION' })).toBe(
+      "You can't change your own role or status. Edit your name and password in Profile.",
+    );
+  });
+
+  it('[NFR-FE-01] no message uses internal words', () => {
+    const internal = /\b(operator|CLI|endpoint|database|backend)\b/i;
+    for (const code of ERROR_CODES) {
+      expect(sentenceFor({ code })).not.toMatch(internal);
+    }
+  });
 });
 
 describe('[NFR-FE-01] validation failures with no highlighted field', () => {

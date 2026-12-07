@@ -25,8 +25,8 @@ ADR-0007's and ADR-0017's (amended 2026-11-02 and 2026-11-03).
 | `EMAIL_IN_USE` | 409 | "An account with this email already exists." → login, forgot-password |
 | `ACCOUNT_ALREADY_VERIFIED` | 409 | "This account is already verified." → login |
 | `VERSION_CONFLICT` | 409 | "Someone else changed this. Reload to see the latest version." → reload |
-| `SELF_MODIFICATION` | 409 | "You can't change your own account here." |
-| `ADMIN_NOT_MODIFIABLE` | 409 | "Admin accounts are managed by the operator." |
+| `SELF_MODIFICATION` | 409 | "You can't change your own role or status. Edit your name and password in Profile." |
+| `ADMIN_NOT_MODIFIABLE` | 409 | "Admin accounts can't be changed from this page." |
 | `USER_UNVERIFIED` | 409 | "This user hasn't verified their email. Send them a password reset instead." |
 | `USER_DEACTIVATED` | 409 | "This user is deactivated." → reactivate them first. A deactivated account gets no reset email (added 2026-11-04) |
 | `ACCESS_REQUEST_NOT_OPEN` | 409 | "This request has already been handled." → reload |

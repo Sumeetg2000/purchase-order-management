@@ -7,6 +7,7 @@ import {
   type AdminUserItem,
 } from '@po/contracts';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useCurrentUser } from '../../auth/current-user';
 import { Pager } from '../../components/Pager';
 import { useToast } from '../../components/Toasts';
@@ -19,6 +20,7 @@ import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import css from './admin.module.css';
 import { AdminTabs } from './AdminTabs';
+import { PROFILE_PATH } from '../profile/profile-path';
 import { useUserList } from './queries';
 import { RoleDialog } from './RoleDialog';
 import { ActivationDialog, ResetDialog } from './UserDialogs';
@@ -158,9 +160,9 @@ export function Users() {
                     </td>
                     <td>
                       {user.id === me?.id ? (
-                        <span className={styles.muted}>You</span>
+                        <Link to={PROFILE_PATH}>Edit in Profile</Link>
                       ) : user.roles.includes(ROLE.ADMIN) ? (
-                        <span className={styles.muted}>Managed by the operator</span>
+                        <span className={styles.muted}>No actions</span>
                       ) : (
                         <RowActions user={user} onOpen={setDialog} />
                       )}
