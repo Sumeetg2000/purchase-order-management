@@ -53,6 +53,7 @@ import {
 
 type OrderBody = CreateOrderBody | EditOrderBody;
 import css from './orders.module.css';
+import { useFailureToast, useToast } from '../../components/Toasts';
 
 const styles = classes(
   css,
@@ -326,6 +327,8 @@ interface OrderFormProps {
   /** Where Cancel goes. */
   cancelTo: string;
   send: (body: OrderBody) => Promise<{ data?: Order; error?: unknown; response: Response }>;
+  /** The toast once saved, naming the order. */
+  savedMessage: (order: Order) => string;
   /** Starts again from the stored order after a version conflict; edit only. */
   reload?: () => void;
 }
@@ -358,7 +361,16 @@ function linesChanged(lines: readonly LineDraft[], from: readonly LineDraft[]): 
  * totals, one request at a time, the unsaved-changes guard, and for an edit the version
  * conflict's Reload order. Saves with no dialog: a save is reversible.
  */
-function OrderForm({ heading, submitLabel, start, cancelTo, send, reload }: OrderFormProps) {
+function OrderForm({
+  heading,
+  submitLabel,
+  start,
+  cancelTo,
+  send,
+  savedMessage,
+  reload,
+}: OrderFormProps) {
+  const toast = useToast();
   const navigate = useNavigate();
   const saved = useOrderSaved();
   const form = useApiForm();
@@ -442,19 +454,47 @@ function OrderForm({ heading, submitLabel, start, cancelTo, send, reload }: Orde
     }
     guard.release();
     saved(outcome.data);
+    toast.success(savedMessage(outcome.data));
     void navigate(`/orders/${outcome.data.id}`);
   }
 
-  const conflict = form.failure?.problem.code === 'VERSION_CONFLICT';
-  const failure =
-    form.failure && !conflict && form.failure.problem.code !== 'VENDOR_INACTIVE'
-      ? failureMessage(form.failure, {
-          highlighted: (form.failure.problem.details ?? [])
-            .map((d) => d.path)
-            .filter((p) => /^body\.lines\.\d+\.(description|quantity|unitPrice)$/.test(p)),
-          labels: { 'body.vendorId': 'Vendor', 'body.lines': 'Lines' },
-        })
-      : undefined;
+  useFailureToast(form.failure, (shown) => {
+    const code = shown.problem.code;
+    // An inactive vendor is the vendor field's own error, said under the form.
+    if (code === 'VENDOR_INACTIVE') return undefined;
+    if (code === 'VERSION_CONFLICT') {
+      return {
+        message: 'This order changed since you opened it.',
+        ...(reload && {
+          action: {
+            label: 'Reload order',
+            // Discards the edits only once the guard's prompt says so (ui.md).
+            onAction: () => {
+              guard.confirmDiscard(reload);
+            },
+          },
+        }),
+      };
+    }
+    const message = failureMessage(shown, {
+      highlighted: (shown.problem.details ?? [])
+        .map((d) => d.path)
+        .filter((p) => /^body\.lines\.\d+\.(description|quantity|unitPrice)$/.test(p)),
+      labels: { 'body.vendorId': 'Vendor', 'body.lines': 'Lines' },
+    });
+    // A pending order: its owner withdraws it to make changes (ADR-0001).
+    return code === 'ORDER_PENDING_APPROVAL'
+      ? {
+          message,
+          action: {
+            label: 'Withdraw',
+            onAction: () => {
+              void navigate(cancelTo, { state: { withdraw: true } });
+            },
+          },
+        }
+      : { message };
+  });
   const rows = virtualizer.getVirtualItems();
   const padTop = rows[0]?.start ?? 0;
   const padBottom = virtualizer.getTotalSize() - (rows.at(-1)?.end ?? 0);
@@ -531,34 +571,6 @@ function OrderForm({ heading, submitLabel, start, cancelTo, send, reload }: Orde
             <p>{`${inactiveVendor} is deactivated. Choose another vendor.`}</p>
           </div>
         )}
-        {conflict && (
-          <div role="alert" className={styles.alert}>
-            <p>This order changed since you opened it.</p>
-            {reload && (
-              <button
-                type="button"
-                className={controls.button}
-                onClick={() => {
-                  // Discards the edits only once the guard's prompt says so (ui.md).
-                  guard.confirmDiscard(reload);
-                }}
-              >
-                Reload order
-              </button>
-            )}
-          </div>
-        )}
-        {failure && (
-          <div role="alert" className={styles.alert}>
-            <p>{failure}</p>
-            {/* A pending order: its owner withdraws it to make changes (ADR-0001). */}
-            {form.failure?.problem.code === 'ORDER_PENDING_APPROVAL' && (
-              <Link to={cancelTo} state={{ withdraw: true }}>
-                Withdraw
-              </Link>
-            )}
-          </div>
-        )}
         <div className={styles.actions}>
           <button type="submit" className={controls.primary} disabled={!valid || form.pending}>
             {submitLabel}
@@ -586,6 +598,7 @@ export function NewOrder() {
       submitLabel="Create order"
       start={{ lines: [] }}
       cancelTo="/"
+      savedMessage={(order) => `${order.poNumber} created as a draft`}
       send={(body) => {
         const signature = JSON.stringify(body);
         if (attempt.current?.body !== signature) {
@@ -640,6 +653,7 @@ export function EditOrder() {
       submitLabel="Save changes"
       start={startOf(current)}
       cancelTo={`/orders/${id}`}
+      savedMessage={(order) => `${order.poNumber} saved`}
       send={(body) => editOrder(id, current.version, body)}
       reload={() =>
         void order.refetch().then((result) => {

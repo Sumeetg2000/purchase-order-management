@@ -39,6 +39,9 @@ function rejectApi(order: Record<string, unknown>) {
   });
 }
 
+/** The success toast's live region. */
+const notifications = () => screen.getByRole('status', { name: 'Notifications' });
+
 describe('[FR-SM-03] the Reject dialog', () => {
   it('[NFR-FE-09] says rejection is final, needs a reason, and starts on the safe choice', async () => {
     rejectApi(pendingOrder());
@@ -97,7 +100,9 @@ describe('[FR-SM-03] the Reject dialog', () => {
     const dialog = await screen.findByRole('alertdialog');
     await user.type(within(dialog).getByLabelText('Reason'), ' Quote too high ');
     await user.click(within(dialog).getByRole('button', { name: 'Reject' }));
-    expect(await screen.findByText('Rejected.')).toBeInTheDocument();
+    expect(
+      await within(notifications()).findByText('PO-2026-27-000123 rejected'),
+    ).toBeInTheDocument();
     const [request] = seen.filter((r) => r.method === 'POST');
     expect(request?.headers.get('If-Match')).toBe('"2"');
     expect(await request?.json()).toEqual({ reason: 'Quote too high' });

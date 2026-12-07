@@ -53,7 +53,7 @@ anonymousTest.describe(
         await page.getByLabel('Name').fill('Axe Check');
         await page.getByLabel('Work email').fill(email);
         await page.getByRole('button', { name: 'Sign up' }).click();
-        await expect(page.getByRole('status')).toContainText('We sent a verification link');
+        await expect(page.getByText(/We sent a verification link/)).toBeVisible();
         expect(await axe(page), '/signup sent').toEqual([]);
 
         await page.goto(await linkEmailedTo(email, '/verify-email'));

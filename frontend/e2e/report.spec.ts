@@ -3,6 +3,7 @@ import type { Browser, Page, TestInfo } from '@playwright/test';
 import { expect, test } from './support/test';
 import { loggedInAdmin } from './support/accounts';
 import { assignRole, logInAs, signUpAndVerify } from './support/signup';
+import { successToast } from './support/toasts';
 
 // The outstanding report end to end (specs/008-outstanding-report, contracts/ui.md): a
 // Buyer's approved order is outstanding and theirs alone in their report; the Admin finds
@@ -72,7 +73,7 @@ test.describe('[FR-RPT-01] the outstanding report end to end', () => {
       .getByRole('alertdialog', { name: `Submit ${poNumber}?` })
       .getByRole('button', { name: 'Submit', exact: true })
       .click();
-    await expect(buyer.getByText('Submitted and approved automatically.')).toBeVisible();
+    await expect(successToast(buyer)).toHaveText(/^PO-\S+ submitted and approved automatically$/);
 
     await buyer
       .getByRole('navigation', { name: 'Main' })

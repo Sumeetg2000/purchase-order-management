@@ -95,7 +95,7 @@ describe('[FR-SM-02] the Delete draft dialog', () => {
     });
   });
 
-  it('[NFR-FE-01] a version conflict shows inside the dialog with Reload order', async () => {
+  it('[NFR-FE-01] a version conflict closes the dialog; its toast offers Reload order', async () => {
     let reads = 0;
     deleteApi({
       [`GET /orders/${ORDER_ID}`]: () => {
@@ -108,12 +108,16 @@ describe('[FR-SM-02] the Delete draft dialog', () => {
     });
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole('button', { name: 'Delete draft' }));
-    expect(await within(dialog).findByText(errorMessages.VERSION_CONFLICT.message)).toBeVisible();
-    await user.click(within(dialog).getByRole('button', { name: 'Reload order' }));
     await waitFor(() => {
       expect(screen.queryByRole('alertdialog')).toBeNull();
     });
-    expect(reads).toBeGreaterThan(1);
+    expect(screen.getByRole('alert')).toHaveTextContent(errorMessages.VERSION_CONFLICT.message);
+    const before = reads;
+    await user.click(screen.getByRole('button', { name: 'Reload order' }));
+    await waitFor(() => {
+      expect(reads).toBeGreaterThan(before);
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('[FR-PO-06] only the owner of a draft is offered Delete draft', async () => {

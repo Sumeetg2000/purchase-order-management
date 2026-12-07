@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
 import { fakeApi, problem } from './support/fake-api';
@@ -22,7 +22,8 @@ describe('[FR-ACC-05] forgot-password page', () => {
     });
     const { user } = renderApp('/forgot-password');
     await ask(user);
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    // The page's own outcome, not the toast (whose region is named Notifications).
+    expect(await screen.findByRole('status', { name: '' })).toHaveTextContent(
       'We sent a password reset link to asha@example.local.',
     );
     expect(await seen[0]?.json()).toEqual({ email: 'asha@example.local' });
@@ -31,12 +32,16 @@ describe('[FR-ACC-05] forgot-password page', () => {
 
   it('[FR-ACC-05] an unknown email says so and offers signup', async () => {
     fakeApi({ 'POST /auth/forgot-password': () => problem(404, 'ACCOUNT_NOT_FOUND') });
-    const { user } = renderApp('/forgot-password');
+    const { user, router } = renderApp('/forgot-password');
     await ask(user);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /^No account found with this email\. Sign up$/,
-    );
-    expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/signup');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/^No account found with this email\.$/);
+    const toast = alert.parentElement;
+    if (!toast) throw new Error('the alert is not in a toast');
+    await user.click(within(toast).getByRole('button', { name: 'Sign up' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/signup');
+    });
   });
 
   it('[FR-ACC-05] a refusal clears once the email is edited', async () => {

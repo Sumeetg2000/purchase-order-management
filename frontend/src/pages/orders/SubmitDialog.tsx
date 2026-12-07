@@ -38,7 +38,9 @@ function expectedOutcome(
  */
 export function SubmitDialog({ order, onClose, onReload, onSubmitted }: SubmitDialogProps) {
   const policy = useApprovalPolicy();
-  const action = useDialogAction();
+  const action = useDialogAction({
+    conflict: { close: onClose, reload: onReload, label: 'Reload order' },
+  });
   const confirm = () => action.run(() => submitOrder(order.id, order.version), onSubmitted);
   return (
     <ConfirmDialog

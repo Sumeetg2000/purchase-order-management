@@ -1,6 +1,6 @@
 import type { ErrorCode } from '@po/contracts';
 import { useState, type SyntheticEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useFragmentToken } from '../../auth/fragment-token';
 import { api } from '../../api/app-client';
 import { failureMessage } from '../../api/submit';
@@ -8,6 +8,7 @@ import { messageForProblem, sentenceFor } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
 import { AccountLayout } from '../../components/AccountLayout';
 import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordFields';
+import { useFailureToast } from '../../components/Toasts';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
 import css from '../../components/FormField.module.css';
@@ -40,6 +41,21 @@ export function ResetPassword() {
   const fieldError = form.fieldError(PASSWORD_PATH);
   // A field's own error shows on the field; anything else on the form.
   const failure = fieldError === undefined ? form.failure : undefined;
+  const navigate = useNavigate();
+  useFailureToast(failure, (shown) =>
+    NEW_LINK_CODES.includes(shown.problem.code)
+      ? {
+          // A new link is the next step, in place of the message's own.
+          message: messageForProblem(shown.problem).message,
+          action: {
+            label: 'Request a new link',
+            onAction: () => {
+              void navigate(FORGOT_PASSWORD_PATH);
+            },
+          },
+        }
+      : { message: failureMessage(shown) },
+  );
 
   async function setNewPassword(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,18 +81,6 @@ export function ResetPassword() {
       ) : (
         <form className={styles.form} onSubmit={(event) => void setNewPassword(event)}>
           <NewPasswordFields state={newPassword} label="New password" error={fieldError} />
-          {failure && (
-            <p role="alert" className={styles.alert}>
-              {NEW_LINK_CODES.includes(failure.problem.code) ? (
-                // The link is the next step, in place of the message's own.
-                <>
-                  {messageForProblem(failure.problem).message} <RequestNewLink />
-                </>
-              ) : (
-                failureMessage(failure)
-              )}
-            </p>
-          )}
           <button type="submit" className={controls.primary} disabled={form.pending}>
             Set password
           </button>

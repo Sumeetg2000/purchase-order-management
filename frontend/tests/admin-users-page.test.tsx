@@ -198,9 +198,11 @@ describe('[NFR-FE-09] change role dialog', () => {
     await u.click(within(dialog).getByRole('radio', { name: 'Approver' }));
     expect(within(dialog).getByText('Buyer → Approver')).toBeInTheDocument();
     await u.click(within(dialog).getByRole('button', { name: 'Change role' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      "Bea Buyer's role is now Approver.",
-    );
+    expect(
+      await within(screen.getByRole('status', { name: 'Notifications' })).findByText(
+        "Bea Buyer's role is now Approver",
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     const patch = seen.find((r) => r.method === 'PATCH');
     expect(patch?.headers.get('If-Match')).toBe('"3"');
@@ -241,7 +243,7 @@ describe('[NFR-FE-09] change role dialog', () => {
     ).toBeInTheDocument();
   });
 
-  it('[FR-ADM-02] a version conflict is shown inside the dialog; after a reload the new version is sent', async () => {
+  it('[FR-ADM-02] a version conflict closes the dialog with Reload in a toast; after it the new version is sent', async () => {
     let reads = 0;
     let patches = 0;
     const seen = adminApi({
@@ -258,19 +260,34 @@ describe('[NFR-FE-09] change role dialog', () => {
     });
     const { user: u } = renderApp('/admin/users');
     await u.click(await screen.findByRole('button', { name: 'Change role for Bea Buyer' }));
-    const dialog = await screen.findByRole('alertdialog');
+    let dialog = await screen.findByRole('alertdialog');
     await u.click(await within(dialog).findByRole('radio', { name: 'Approver' }));
     await u.click(within(dialog).getByRole('button', { name: 'Change role' }));
-    expect(await within(dialog).findByText('Someone else changed this.')).toBeInTheDocument();
-    await u.click(within(dialog).getByRole('button', { name: 'Reload' }));
+    // Retrying can't succeed: the dialog closes, and the toast offers the reload.
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Someone else changed this. Reload to see the latest version.',
+    );
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    const lists = () =>
+      seen.filter((r) => r.method === 'GET' && r.url.endsWith('/admin/users')).length;
+    const before = lists();
+    await u.click(screen.getByRole('button', { name: 'Reload' }));
+    await waitFor(() => {
+      expect(lists()).toBeGreaterThan(before);
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Change role for Bea Buyer' }));
+    dialog = await screen.findByRole('alertdialog');
     await waitFor(() => {
       expect(reads).toBe(2);
     });
-    expect(within(dialog).queryByText('Someone else changed this.')).not.toBeInTheDocument();
+    await u.click(await within(dialog).findByRole('radio', { name: 'Approver' }));
     await u.click(within(dialog).getByRole('button', { name: 'Change role' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      "Bea Buyer's role is now Approver.",
-    );
+    expect(
+      await within(screen.getByRole('status', { name: 'Notifications' })).findByText(
+        "Bea Buyer's role is now Approver",
+      ),
+    ).toBeInTheDocument();
     const sent = seen.filter((r) => r.method === 'PATCH').map((r) => r.headers.get('If-Match'));
     expect(sent).toEqual(['"4"', '"5"']);
   });
@@ -322,7 +339,11 @@ describe('[NFR-FE-09] deactivate, reactivate and reset dialogs', () => {
       within(dialog).getByText("They'll be logged out everywhere and can't log in."),
     ).toBeInTheDocument();
     await u.click(within(dialog).getByRole('button', { name: 'Deactivate user' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Bea Buyer is deactivated.');
+    expect(
+      await within(screen.getByRole('status', { name: 'Notifications' })).findByText(
+        'Bea Buyer deactivated',
+      ),
+    ).toBeInTheDocument();
     const patch = seen.find((r) => r.method === 'PATCH');
     expect(await patch?.json()).toEqual({ isActive: false });
   });
@@ -352,7 +373,11 @@ describe('[NFR-FE-09] deactivate, reactivate and reset dialogs', () => {
     await u.click(screen.getByRole('button', { name: 'Reactivate Bea Buyer' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Reactivate Bea Buyer?' });
     await u.click(within(dialog).getByRole('button', { name: 'Reactivate user' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Bea Buyer is active again.');
+    expect(
+      await within(screen.getByRole('status', { name: 'Notifications' })).findByText(
+        'Bea Buyer reactivated',
+      ),
+    ).toBeInTheDocument();
     const patch = seen.find((r) => r.method === 'PATCH');
     expect(await patch?.json()).toEqual({ isActive: true });
   });
@@ -394,9 +419,11 @@ describe('[NFR-FE-09] deactivate, reactivate and reset dialogs', () => {
       ),
     ).toBeInTheDocument();
     await u.click(within(dialog).getByRole('button', { name: 'Send reset email' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Password reset email sent to Bea Buyer.',
-    );
+    expect(
+      await within(screen.getByRole('status', { name: 'Notifications' })).findByText(
+        'Password reset link sent to Bea Buyer',
+      ),
+    ).toBeInTheDocument();
     expect(seen.some((r) => r.method === 'POST' && r.url.endsWith('/reset-password'))).toBe(true);
   });
 });

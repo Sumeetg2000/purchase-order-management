@@ -17,7 +17,9 @@ export interface RejectDialogProps {
  * new order. Focus starts on "Not now".
  */
 export function RejectDialog({ order, onClose, onReload, onRejected }: RejectDialogProps) {
-  const action = useDialogAction();
+  const action = useDialogAction({
+    conflict: { close: onClose, reload: onReload, label: 'Reload order' },
+  });
   return (
     <ConfirmDialog
       title={`Reject ${order.poNumber}?`}
