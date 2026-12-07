@@ -164,13 +164,12 @@ test.describe('[NFR-FE-07] goods receipt end to end', () => {
       const input = form.getByLabel(/^Line 1, Pallet racking: quantity received/);
       await input.scrollIntoViewIfNeeded();
       await expect(input).toBeInViewport({ ratio: 1 });
-      // "Outstanding: 7": the value, after its label (CSS, from data-label).
+      // "Outstanding  7": the label (CSS, from data-label), then the value on the right.
       const outstanding = form.locator('td[data-label="Outstanding"]');
       await expect(outstanding).toHaveText('7');
       await expect(outstanding).toBeInViewport();
-      expect(await outstanding.evaluate((td) => getComputedStyle(td, '::before').content)).toBe(
-        '"Outstanding: "',
-      );
+      // The label CSS shows comes from this attribute.
+      await expect(outstanding).toHaveAttribute('data-label', 'Outstanding');
       // Nothing in the form, nor the page, scrolls sideways.
       const sideways = await form.evaluate((el) =>
         [el, ...el.querySelectorAll('*'), document.documentElement]

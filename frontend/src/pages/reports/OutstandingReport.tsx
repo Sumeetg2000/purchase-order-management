@@ -38,7 +38,7 @@ const styles = classes(
   'hint',
   'tabs',
 );
-const tableFrame = classes(tableFrameCss, 'frame', 'number', 'subtleLink');
+const tableFrame = classes(tableFrameCss, 'frame', 'stack', 'number', 'subtleLink');
 
 /** The filters a link can carry, each checked by the contract's own rule. */
 const LINK_FILTERS = ['vendorId', 'ageBucket'] as const;
@@ -142,7 +142,7 @@ export function OutstandingReport() {
         : (states.view ?? (
             <>
               {states.notice}
-              <div className={tableFrame.frame}>
+              <div className={`${tableFrame.frame} ${tableFrame.stack}`}>
 <table className={styles.lines}>
                 <caption className={styles.hint}>
                   {states.data.total === 1
@@ -213,22 +213,24 @@ function ReportRow({ order, vendorHref }: ReportRowProps) {
   return (
     <>
       <tr>
-        <td>
+        <td data-cell="title">
           <Link to={`/orders/${order.id}`}>{order.poNumber}</Link>
         </td>
-        <td>
-          <Link to={vendorHref} className={tableFrame.subtleLink}>{order.vendor.name}</Link>
-          {order.vendor.status === 'INACTIVE' && ' (inactive)'}
+        <td data-label="Vendor">
+          <span>
+            <Link to={vendorHref} className={tableFrame.subtleLink}>{order.vendor.name}</Link>
+            {order.vendor.status === 'INACTIVE' && ' (inactive)'}
+          </span>
         </td>
-        <td>{order.owner.name}</td>
-        <td>
+        <td data-label="Owner">{order.owner.name}</td>
+        <td data-label="Approved">
           <time dateTime={order.approvedAt}>{formatShortDateTime(order.approvedAt)}</time>
         </td>
-        <td>{ageText(order.ageDays)}</td>
-        <td>{AGE_BUCKET_LABELS[order.ageBucket]}</td>
-        <td className={styles.number}>{openLinesText(order.openLineCount, order.lineCount)}</td>
-        <td className={styles.number}>{order.outstandingQuantity}</td>
-        <td>
+        <td data-label="Age">{ageText(order.ageDays)}</td>
+        <td data-label="Age band">{AGE_BUCKET_LABELS[order.ageBucket]}</td>
+        <td className={styles.number} data-label="Open lines">{openLinesText(order.openLineCount, order.lineCount)}</td>
+        <td className={styles.number} data-label="Outstanding">{order.outstandingQuantity}</td>
+        <td data-label="Lines">
           <button
             type="button"
             aria-expanded={open}
@@ -243,7 +245,7 @@ function ReportRow({ order, vendorHref }: ReportRowProps) {
       </tr>
       {open && (
         <tr>
-          <td colSpan={COLUMNS}>
+          <td colSpan={COLUMNS} data-cell="full">
             <OrderLines id={order.id} poNumber={order.poNumber} />
           </td>
         </tr>
@@ -267,7 +269,7 @@ function OrderLines({ id, poNumber }: { id: string; poNumber: string }) {
         a.position - b.position,
     );
   return (
-    <div className={tableFrame.frame}>
+    <div className={`${tableFrame.frame} ${tableFrame.stack}`}>
 <table className={styles.lines} aria-label={`Lines of ${poNumber}`}>
       <thead>
         <tr>
@@ -287,11 +289,11 @@ Outstanding
       <tbody>
         {lines.map(({ line, position }) => (
           <tr key={line.id}>
-            <td className={styles.number}>{lineNumber(position)}</td>
-            <td>{line.description}</td>
-            <td className={styles.number}>{line.quantity}</td>
-            <td className={styles.number}>{line.receivedQuantity}</td>
-            <td className={styles.number}>{line.outstandingQuantity}</td>
+            <td className={styles.number} data-label="Line">{lineNumber(position)}</td>
+            <td data-label="Description">{line.description}</td>
+            <td className={styles.number} data-label="Ordered">{line.quantity}</td>
+            <td className={styles.number} data-label="Received">{line.receivedQuantity}</td>
+            <td className={styles.number} data-label="Outstanding">{line.outstandingQuantity}</td>
           </tr>
         ))}
       </tbody>

@@ -20,7 +20,7 @@ import { useOrder, useReceiptRecorded, type Order } from './queries';
 import css from './orders.module.css';
 import { useToast } from '../../components/Toasts';
 
-const table = classes(tableCss, 'frame', 'number');
+const table = classes(tableCss, 'frame', 'stack', 'number');
 const styles = classes(css, 'snapshot', 'summary', 'amount', 'columns');
 
 /**
@@ -127,7 +127,7 @@ export function OrderDetail() {
           }}
         />
       )}
-      <div className={table.frame}>
+      <div className={`${table.frame} ${table.stack}`}>
         <table aria-label="Lines">
           <thead>
             <tr>
@@ -156,14 +156,24 @@ export function OrderDetail() {
           <tbody>
             {order.lines.map((line) => (
               <tr key={line.id}>
-                <td>{line.description}</td>
-                <td className={table.number}>{line.quantity}</td>
-                <td className={table.number}>{formatInr(toMoney(line.unitPrice))}</td>
-                <td className={table.number}>{formatInr(toMoney(line.lineTotal))}</td>
+                <td data-cell="title">{line.description}</td>
+                <td className={table.number} data-label="Quantity">
+                  {line.quantity}
+                </td>
+                <td className={table.number} data-label="Unit price">
+                  {formatInr(toMoney(line.unitPrice))}
+                </td>
+                <td className={table.number} data-label="Line total">
+                  {formatInr(toMoney(line.lineTotal))}
+                </td>
                 {receivable && (
                   <>
-                    <td className={table.number}>{line.receivedQuantity}</td>
-                    <td className={table.number}>{line.outstandingQuantity}</td>
+                    <td className={table.number} data-label="Received">
+                      {line.receivedQuantity}
+                    </td>
+                    <td className={table.number} data-label="Outstanding">
+                      {line.outstandingQuantity}
+                    </td>
                   </>
                 )}
               </tr>
