@@ -57,31 +57,44 @@
 }
 
 /*
- * A list whose rows become cards on narrow screens, instead of a table that scrolls
- * sideways: the row's title (data-cell="title") and status on top, its secondary text and
- * amount below, then any other cell full width with its data-label before it, whatever
- * the column order.
+ * Rows as cards on narrow screens, instead of a table that scrolls sideways. Two layouts
+ * share the card itself (below):
+ * - `.cards`, for lists: the row's title (data-cell="title") and status on top, its
+ *   secondary text and amount below, then any other cell full width with its data-label
+ *   before it, whatever the column order;
+ * - `.stack` (with `.frame`), for tables whose columns all matter: the title first, then
+ *   one "label  value" row per cell (the label from its data-label), values and money on
+ *   the right. A cell holding a sub-table or the row's actions (data-cell="full") takes
+ *   the card's width; an input (data-cell="field") sits under its label, full width.
  */
 @media (max-width: 40rem) {
-  .cards {
+  .cards,
+  .frame.stack {
     overflow: visible;
     background: transparent;
     border: 0;
     box-shadow: none;
   }
 
-  .cards table {
+  .cards table,
+  .frame.stack table {
     min-width: 0;
   }
 
   .cards table,
   .cards caption,
   .cards tbody,
-  .cards td {
+  .cards td,
+  .stack table,
+  .stack caption,
+  .stack tbody,
+  .stack tr,
+  .stack td {
     display: block;
   }
 
-  .cards thead {
+  .cards thead,
+  .stack thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -89,26 +102,28 @@
     clip-path: inset(50%);
   }
 
-  .cards caption {
+  .cards caption,
+  .stack caption {
     padding: 0 0 var(--space-3);
     border: 0;
   }
 
-  /*
-   * A card is a wrapping row: title and status share the top line, and the status drops
-   * below the title when both don't fit, so the title is never cut short.
-   */
-  .cards tbody tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-3);
+  .cards tbody tr,
+  .stack > table > tbody > tr {
     margin-bottom: var(--space-3);
     padding: var(--space-3) var(--space-4);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-sm);
+  }
+
+  /* `.cards`: a wrapping row; the status drops below the title when both don't fit. */
+  .cards tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
   }
 
   /* Ends the top line: secondary text and amount always start below it. */
@@ -160,56 +175,10 @@
     content: attr(data-label) ': ';
     font-weight: 500;
   }
-}
 
-/*
- * A table whose rows become cards on narrow screens, with each column kept as a row of
- * its own: the row's title (data-cell="title") first, then one "label  value" row per
- * other cell (the label from its data-label), values and money on the right. Cells that
- * hold a whole sub-table or the row's actions (data-cell="full") take the card's width.
- * For tables whose columns all matter, where `.cards` would fold them into muted text.
- */
-@media (max-width: 40rem) {
-  .frame.stack {
-    overflow: visible;
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-  }
-
+  /* `.stack`: one row per cell. */
   .frame.stack table {
-    min-width: 0;
     background: transparent;
-  }
-
-  .stack table,
-  .stack caption,
-  .stack tbody,
-  .stack tr,
-  .stack td {
-    display: block;
-  }
-
-  .stack thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .stack caption {
-    padding: 0 0 var(--space-3);
-    border: 0;
-  }
-
-  .stack > table > tbody > tr {
-    margin-bottom: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
   }
 
   .frame.stack td {
@@ -243,6 +212,23 @@
   .frame.stack td[data-cell='full'] {
     display: block;
     text-align: left;
+  }
+
+  .frame.stack td[data-cell='field'] {
+    display: grid;
+    justify-content: stretch;
+    gap: var(--space-1);
+    padding-top: var(--space-2);
+    text-align: left;
+  }
+
+  .frame.stack td[data-cell='field']::before {
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .frame.stack td[data-cell='field'] input {
+    width: 100%;
   }
 
   /* A sub-table inside a card (a report row's lines): its rows are separated by a rule. */

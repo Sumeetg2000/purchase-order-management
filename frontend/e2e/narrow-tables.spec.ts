@@ -100,9 +100,9 @@ async function cardRows(page: Page, table: string): Promise<string[]> {
     .locator('td')
     .evaluateAll((cells) =>
       cells.map((td) => {
-        const label = getComputedStyle(td, '::before').content.replace(/^"|"$/g, '');
+        const label = td.getAttribute('data-label') ?? '';
         const value = td.textContent.trim();
-        return label === 'none' || label === '' ? value : `${label} ${value}`;
+        return label === '' ? value : `${label} ${value}`;
       }),
     );
 }

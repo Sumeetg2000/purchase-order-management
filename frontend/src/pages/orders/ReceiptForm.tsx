@@ -18,11 +18,10 @@ const styles = classes(
   'section',
   'receiptField',
   'noteField',
-  'quantity',
   'fieldError',
   'actions',
 );
-const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink');
+const tableFrame = classes(tableFrameCss, 'frame', 'stack', 'number', 'subtleLink');
 
 const INDIA_DATE = new Intl.DateTimeFormat('en-CA', {
   timeZone: RECEIPT_TIME_ZONE,
@@ -105,7 +104,7 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
         <p className={styles.hint}>
           Enter what arrived. Leave a line blank if it wasn't in this delivery.
         </p>
-        <div className={`${tableFrame.frame} ${tableFrame.cards}`}>
+        <div className={`${tableFrame.frame} ${tableFrame.stack}`}>
           <table className={styles.lines} aria-label="Lines to receive">
             <thead>
               <tr>
@@ -127,7 +126,7 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
                     <td className={styles.number} data-label="Outstanding">
                       {line.outstandingQuantity}
                     </td>
-                    <td className={styles.quantity} data-label="Quantity received">
+                    <td data-cell="field" data-label="Quantity received">
                       <input
                         type="number"
                         inputMode="numeric"
