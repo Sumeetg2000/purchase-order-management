@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { recordCspViolations } from './support/csp';
 import { expect, test } from './support/shared-admin';
 import { SECURITY_HEADERS } from '../../deploy/security-headers.mjs';
+import { settled } from './support/axe';
 
 // The production shell, served by nginx from the compose stack. Its pages need a login
 // (slice 1): the tests share one logged-in admin per worker (support/shared-admin.ts).
@@ -48,6 +49,7 @@ test.describe('[NFR-FE-05] the navigation menu on narrow screens', () => {
     await menu.click();
     // Every item fits: the last one is in view, not cut off.
     await expect(nav.getByRole('link', { name: 'Profile' })).toBeInViewport();
+    await settled(page);
     expect(await new AxeBuilder({ page }).analyze().then((r) => r.violations)).toEqual([]);
     await page.keyboard.press('Escape');
     await expect(nav).toBeHidden();
@@ -68,6 +70,7 @@ test.describe('[NFR-FE-05] accessibility and content security', () => {
     test(`[NFR-FE-05] ${path} has no axe violations (WCAG 2.1 AA)`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await settled(page);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();

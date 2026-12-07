@@ -3,6 +3,7 @@ import type { Browser, Page, TestInfo } from '@playwright/test';
 import { expect, test } from './support/test';
 import { loggedInAdmin } from './support/accounts';
 import { assignRole, logInAs, signUpAndVerify } from './support/signup';
+import { settled } from './support/axe';
 
 // Tables at 360px (ADR-0018): no table scrolls sideways; each row is a card, its title
 // first, then one "label  value" row per column, numbers and money on the right. Axe on
@@ -85,6 +86,7 @@ async function sideways(page: Page): Promise<string[]> {
 }
 
 async function axe(page: Page): Promise<string[]> {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

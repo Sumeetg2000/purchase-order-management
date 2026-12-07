@@ -3,6 +3,7 @@ import type { Browser, Page, Request, Route, TestInfo } from '@playwright/test';
 import { expect, test } from './support/test';
 import { loggedInAdmin } from './support/accounts';
 import { assignRole, chooseRadio, logInAs, signUpAndVerify } from './support/signup';
+import { settled } from './support/axe';
 
 // The shared vendor list end to end (spec FR-017, ui.md): two Buyers share a vendor, a
 // duplicate name links to the vendor that has it, a stale edit is refused and reloads,
@@ -55,6 +56,7 @@ test.afterAll(async () => {
 });
 
 async function axe(page: Page): Promise<string[]> {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

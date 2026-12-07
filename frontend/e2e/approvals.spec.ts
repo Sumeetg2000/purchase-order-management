@@ -4,6 +4,7 @@ import { expect, test } from './support/test';
 import { loggedInAdmin } from './support/accounts';
 import { assignRole, logInAs, signUpAndVerify } from './support/signup';
 import { successToast } from './support/toasts';
+import { settled } from './support/axe';
 
 // Submission and approval end to end (spec FR-024, ui.md): at or below the threshold an
 // order is approved on submit; above it, it waits in the Approver's queue and nav count
@@ -59,6 +60,7 @@ test.afterAll(async () => {
 });
 
 async function axe(page: Page): Promise<string[]> {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

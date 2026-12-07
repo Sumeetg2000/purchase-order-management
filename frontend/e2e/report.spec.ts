@@ -4,6 +4,7 @@ import { expect, test } from './support/test';
 import { loggedInAdmin } from './support/accounts';
 import { assignRole, logInAs, signUpAndVerify } from './support/signup';
 import { successToast } from './support/toasts';
+import { settled } from './support/axe';
 
 // The outstanding report end to end (specs/008-outstanding-report, contracts/ui.md): a
 // Buyer's approved order is outstanding and theirs alone in their report; the Admin finds
@@ -42,6 +43,7 @@ test.afterAll(async () => {
 });
 
 async function axe(page: Page): Promise<string[]> {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
