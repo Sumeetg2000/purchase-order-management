@@ -12,7 +12,9 @@
   reason is public) · amended 2026-11-03 (**owner decision**: only a refresh refused for
   the session ends it; a network failure or server error keeps it; SESSION_REVOKED or
   SESSION_EXPIRED from any call ends it) · amended 2026-11-24 (the cancel dialog's received
-  summary counts complete and partly received lines; owner decision; slice 6)
+  summary counts complete and partly received lines; owner decision; slice 6) · amended
+  2026-12-07 (**owner decision**: end-to-end tests run on Chromium only, in CI and nightly;
+  the Firefox and WebKit runs are dropped)
 - **Brief:** stack (React frontend), §6
 - **Principles:** XIII, VI, VII, IX
 
@@ -111,8 +113,12 @@
     notes, reasons) renders as text.
   - Dependency audit in CI.
 - **Browser support**: the latest 2 versions of Chrome, Edge, Firefox and Safari, which
-  is also the build target. Playwright runs Chromium on every pull request, and Chromium,
-  Firefox and WebKit nightly and on `main`.
+  is also the build target. Playwright runs Chromium on every pull request, on `main` and
+  nightly.
+  - *Amended 2026-12-07 (owner decision):* the Firefox and WebKit runs on `main` and
+    nightly are dropped: only Chrome is needed, so the other browsers are no longer
+    tested. The build target is unchanged. `E2E_BROWSERS` can still name `firefox` or
+    `webkit` for a local run.
 - **Performance**: route-level code splitting. Budgets and editor targets are in ADR-0012.
 
 ### Confirmation dialogs

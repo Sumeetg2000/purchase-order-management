@@ -37,4 +37,13 @@ describe('[NFR-FE-07] end-to-end failures keep their trace', () => {
       );
     }
   });
+
+  it('[NFR-FE-07] CI and Nightly run the end-to-end tests on Chromium only (ADR-0018)', () => {
+    for (const file of ['ci.yml', 'nightly.yml']) {
+      const e2e = Object.values(workflow(file).jobs).filter(
+        (job) => job.uses === './.github/workflows/e2e.yml',
+      );
+      for (const job of e2e) assert.equal(job.with?.browsers, 'chromium', file);
+    }
+  });
 });

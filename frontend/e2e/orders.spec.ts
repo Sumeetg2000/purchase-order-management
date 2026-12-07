@@ -48,6 +48,15 @@ test.afterAll(async () => {
 });
 
 async function axe(page: Page): Promise<string[]> {
+  // Colours are checked as they settle: a toast caught mid fade-in reads as low contrast.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
