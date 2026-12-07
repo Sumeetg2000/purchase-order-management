@@ -89,12 +89,16 @@ export function useApprovalPolicy() {
   });
 }
 
-/** Active vendors whose name contains `q`, for the order's vendor picker. */
+/**
+ * Active vendors whose name contains `q`, for the order's vendor picker. The options shown
+ * stay while the next search loads, so an option being pressed doesn't vanish under it.
+ */
 export function useActiveVendors(q: string | undefined) {
   const query = definedParams({ status: 'ACTIVE' as const, q });
   return useQuery({
     queryKey: [...VENDORS_KEY, 'list', query],
     queryFn: async () => dataOrThrow(await api.GET('/vendors', { params: { query } })),
+    placeholderData: keepPreviousData,
   });
 }
 

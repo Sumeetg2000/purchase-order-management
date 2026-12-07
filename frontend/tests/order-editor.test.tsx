@@ -3,9 +3,10 @@ import {
   ORDER_ADMIN_READ_ONLY_MESSAGE,
   ORDER_APPROVER_READ_ONLY_MESSAGE,
 } from '@po/contracts';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { errorMessages, fieldMessages } from '../src/errors/messages';
+import { SEARCH_DEBOUNCE_MS } from '../src/components/SearchField';
 import { axeViolations } from './support/axe';
 import { fakeApi, json, ME, problem, type Handler } from './support/fake-api';
 import { order, ORDER_ID } from './support/orders';
@@ -245,6 +246,68 @@ describe('[FR-PO-01] the order editor', () => {
     );
     expect(lists.length).toBeGreaterThan(0);
     for (const r of lists) expect(new URL(r.url).searchParams.get('status')).toBe('ACTIVE');
+  });
+
+  describe('[NFR-FE-03] a vendor picked while a search is in flight stays picked', () => {
+    /** Vendor searches answered at once for no text; held until released for any other. */
+    function heldSearches() {
+      const held = new Map<string, (items: unknown[]) => void>();
+      editorApi({
+        'GET /vendors': (request) => {
+          const q = new URL(request.url).searchParams.get('q');
+          if (q === null) return json(200, page([vendor()]));
+          return new Promise((resolve) => {
+            held.set(q, (items) => {
+              resolve(json(200, page(items)));
+            });
+          });
+        },
+      });
+      return held;
+    }
+
+    const debounce = () =>
+      act(() => new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 50)));
+
+    async function expectPicked(user: ReturnType<typeof renderApp>['user']) {
+      expect(screen.getByRole('combobox', { name: 'Vendor' })).toHaveValue('Acme Supplies');
+      await fillLine(user, 1, { description: 'Washers', quantity: '3', unitPrice: '0.1' });
+      expect(screen.getByRole('button', { name: 'Create order' })).toBeEnabled();
+    }
+
+    it('[NFR-FE-03] a press that spans the search for the typed text still picks the vendor', async () => {
+      // Nightly 2026-12-04, WebKit: the search for "Acme" left while the option was pressed.
+      const held = heldSearches();
+      const { user } = renderApp('/orders/new');
+      await user.type(await screen.findByRole('combobox', { name: 'Vendor' }), 'Acme');
+      const option = await screen.findByRole('option', { name: 'Acme Supplies' });
+      await user.pointer({ keys: '[MouseLeft>]', target: option });
+      await debounce();
+      expect(held.has('Acme')).toBe(true);
+      await user.pointer({ keys: '[/MouseLeft]', target: option });
+      await act(async () => {
+        held.get('Acme')?.([vendor()]);
+        await Promise.resolve();
+      });
+      await debounce();
+      await expectPicked(user);
+    });
+
+    it('[NFR-FE-03] a late answer for the typed text changes neither the pick nor the box', async () => {
+      const held = heldSearches();
+      const { user } = renderApp('/orders/new');
+      await user.type(await screen.findByRole('combobox', { name: 'Vendor' }), 'Acme');
+      await debounce();
+      expect(held.has('Acme')).toBe(true);
+      await user.click(await screen.findByRole('option', { name: 'Acme Supplies' }));
+      // The answer for "Acme" lands after the pick, without the vendor picked.
+      await act(async () => {
+        held.get('Acme')?.([]);
+        await Promise.resolve();
+      });
+      await debounce();
+      await expectPicked(user);
+    });
   });
 
   it('[NFR-FE-03] a failed vendor search says so', async () => {
