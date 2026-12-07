@@ -202,6 +202,8 @@ describe('[NFR-FE-09] change password', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Current password')).toHaveAttribute('aria-invalid', 'true');
     });
+    // Focus goes to the refused field.
+    expect(screen.getByLabelText('Current password')).toHaveFocus();
     expect(screen.getByLabelText('Current password')).toHaveAccessibleDescription(
       expect.stringContaining('Incorrect password.') as string,
     );

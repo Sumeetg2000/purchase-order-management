@@ -1,3 +1,4 @@
+import { EMAIL_MAX_LENGTH, USER_NAME_MAX_LENGTH } from '@po/contracts';
 import { useState, type SyntheticEvent } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../api/app-client';
@@ -10,12 +11,12 @@ import { AccountLayout } from '../../components/AccountLayout';
 import { FormField } from '../../components/FormField';
 import { useFailureToast } from '../../components/Toasts';
 import { classes } from '../../styles/classes';
-import controlsCss from '../../styles/controls.module.css';
 import css from '../../components/FormField.module.css';
 import { FORGOT_PASSWORD_PATH, type ForgotPasswordState } from './forgot-password-link';
+import { SubmitButton } from '../../components/SubmitButton';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 
 const styles = classes(css, 'form', 'notice', 'alert');
-const controls = classes(controlsCss, 'primary');
 
 /** Field paths the API may name, and each one's label here. */
 const FIELDS = { name: 'body.name', email: 'body.email' } as const;
@@ -26,12 +27,14 @@ export function Signup() {
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState<string>();
   const form = useApiForm();
+  const { ref: refusedForm, focusFirstError } = useFocusFirstError();
   const { failure, fieldError } = form;
 
   async function signUp(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     const outcome = await form.send(() => api.POST('/auth/signup', { body: { name, email } }));
     if (outcome?.ok) setSentTo(email);
+    else if (outcome) focusFirstError();
   }
 
   const formFailure =
@@ -53,11 +56,12 @@ export function Signup() {
           password.
         </p>
       ) : (
-        <form className={styles.form} onSubmit={(event) => void signUp(event)}>
+        <form ref={refusedForm} className={styles.form} onSubmit={(event) => void signUp(event)}>
           <FormField
             label="Name"
             error={fieldError(FIELDS.name)}
             autoComplete="name"
+            maxLength={USER_NAME_MAX_LENGTH}
             value={name}
             onChange={setName}
             isInvalid={fieldError(FIELDS.name) !== undefined}
@@ -68,6 +72,7 @@ export function Signup() {
             error={fieldError(FIELDS.email)}
             type="email"
             autoComplete="email"
+            maxLength={EMAIL_MAX_LENGTH}
             value={email}
             onChange={setEmail}
             isInvalid={fieldError(FIELDS.email) !== undefined}
@@ -82,9 +87,9 @@ export function Signup() {
               </Link>
             </p>
           )}
-          <button type="submit" className={controls.primary} disabled={form.pending}>
+          <SubmitButton pending={form.pending} pendingLabel="Signing up…">
             Sign up
-          </button>
+          </SubmitButton>
         </form>
       )}
       <p>

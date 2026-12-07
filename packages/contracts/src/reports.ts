@@ -11,3 +11,10 @@ export type AgeBucket = (typeof AGE_BUCKETS)[number];
  * 30 days old is in DAYS_0_30. The last band has no upper bound.
  */
 export const AGE_BUCKET_UPPER_DAYS = [30, 60, 90] as const;
+
+/** Every band past the first, as one filter: older than 30 days (Home's card links to it). */
+export const AGE_FILTER_OVER_30 = 'OVER_30';
+
+/** What the report filters by: one band, or every band past the first. */
+export const AGE_FILTERS = [...AGE_BUCKETS, AGE_FILTER_OVER_30] as const;
+export type AgeFilter = (typeof AGE_FILTERS)[number];

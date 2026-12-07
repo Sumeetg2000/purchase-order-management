@@ -8,6 +8,7 @@ import { ReceiptDialog, type ReceiptLinePlan } from './ReceiptDialog';
 import type { Order } from './queries';
 import css from './orders.module.css';
 import tableFrameCss from '../../styles/table.module.css';
+import { formatCount } from '../../format/number';
 
 const controls = classes(controlsCss, 'button', 'primary');
 const styles = classes(
@@ -117,14 +118,14 @@ export function ReceiptForm({ order, onClose, onReload, onRecorded }: ReceiptFor
             </thead>
             <tbody>
               {open.map(({ line, position }, index) => {
-                const label = `Line ${String(lineNumber(position))}, ${line.description}: quantity received (${String(line.outstandingQuantity)} outstanding)`;
+                const label = `Line ${String(lineNumber(position))}, ${line.description}: quantity received (${formatCount(line.outstandingQuantity)} outstanding)`;
                 return (
                   <tr key={line.id}>
                     <td data-cell="title">
                       Line {lineNumber(position)}: {line.description}
                     </td>
                     <td className={styles.number} data-label="Outstanding">
-                      {line.outstandingQuantity}
+                      {formatCount(line.outstandingQuantity)}
                     </td>
                     <td data-cell="field" data-label="Quantity received">
                       <input

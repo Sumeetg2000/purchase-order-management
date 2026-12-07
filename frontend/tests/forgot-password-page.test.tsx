@@ -26,7 +26,9 @@ describe('[FR-ACC-05] forgot-password page', () => {
     expect(await screen.findByRole('status', { name: '' })).toHaveTextContent(
       'We sent a password reset link to asha@example.local.',
     );
-    expect(await seen[0]?.json()).toEqual({ email: 'asha@example.local' });
+    expect(await seen.find((r) => r.method === 'POST')?.json()).toEqual({
+      email: 'asha@example.local',
+    });
     expect(screen.queryByRole('button', { name: 'Send reset link' })).not.toBeInTheDocument();
   });
 

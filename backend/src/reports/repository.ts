@@ -1,8 +1,10 @@
 import {
   AGE_BUCKET_UPPER_DAYS,
   AGE_BUCKETS,
+  AGE_FILTER_OVER_30,
   RECEIPT_TIME_ZONE,
   type AgeBucket,
+  type AgeFilter,
   type OutstandingOrder,
   type OutstandingVendor,
 } from '@po/contracts';
@@ -23,7 +25,7 @@ export type ReportScope = { kind: 'own'; ownerId: string } | { kind: 'all' };
 
 export interface ReportFilter {
   vendorId?: string | undefined;
-  ageBucket?: AgeBucket | undefined;
+  ageBucket?: AgeFilter | undefined;
 }
 
 /** The India midnight that starts the as-of date minus `days`. */
@@ -48,6 +50,13 @@ function bandRange(asOf: string, bucket: AgeBucket): Prisma.Sql {
   return Prisma.join(conditions, ' AND ');
 }
 
+/** A filter's approved_at range: one band's, or for OVER_30 every age past the first band. */
+function filterRange(asOf: string, filter: AgeFilter): Prisma.Sql {
+  if (filter !== AGE_FILTER_OVER_30) return bandRange(asOf, filter);
+  // age ≥ U + 1, U the first band's upper bound: approved before the India midnight of asOf − U.
+  return Prisma.sql`o.approved_at < ${startOf(asOf, AGE_BUCKET_UPPER_DAYS[0])}`;
+}
+
 /** The band of an age expression, from the same constants. */
 function bandOf(age: Prisma.Sql): Prisma.Sql {
   const cases = AGE_BUCKET_UPPER_DAYS.map(
@@ -66,7 +75,7 @@ function outstandingWhere(scope: ReportScope, filter: ReportFilter, asOf: string
   if (filter.vendorId !== undefined) {
     conditions.push(Prisma.sql`o.vendor_id = ${filter.vendorId}::uuid`);
   }
-  if (filter.ageBucket !== undefined) conditions.push(bandRange(asOf, filter.ageBucket));
+  if (filter.ageBucket !== undefined) conditions.push(filterRange(asOf, filter.ageBucket));
   return Prisma.join(conditions, ' AND ');
 }
 

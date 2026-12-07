@@ -1,5 +1,5 @@
 import {
-  AGE_BUCKETS,
+  AGE_FILTERS,
   APPROVAL_POLICY_SEED_TIERS,
   PAGE_SIZE_DEFAULT,
   RECEIPT_TIME_ZONE,
@@ -532,7 +532,7 @@ export function reportPlanQueries(ids: {
     [
       'admin',
       { kind: 'all' },
-      [{}, ...AGE_BUCKETS.map((ageBucket) => ({ ageBucket })), { vendorId: ids.vendor }],
+      [{}, ...AGE_FILTERS.map((ageBucket) => ({ ageBucket })), { vendorId: ids.vendor }],
     ],
     ['buyer', { kind: 'own', ownerId: ids.buyer }, [{}, { ageBucket: 'OVER_90' }]],
   ];

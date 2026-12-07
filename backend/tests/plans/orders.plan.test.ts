@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AGE_FILTERS } from '@po/contracts';
 import { createTestDatabase, type TestDatabase } from '../support/db.js';
 import {
   AUDIT_ENTRY_COUNT,
@@ -231,7 +232,7 @@ describe('[NFR-PERF-01] order query plans at the ADR-0012 sizes', () => {
     expect(problems).toEqual({});
   });
 
-  it("[FR-RPT-02] every age band has outstanding orders at the fixture's as-of date", async () => {
+  it("[FR-RPT-02] every age band, and OVER_30, has outstanding orders at the fixture's as-of date", async () => {
     const counts: Record<string, number> = {};
     for (const query of reportPlanQueries(ids).filter(
       (q) => /^report-admin-(days|over)/.test(q.name) && !q.page,
@@ -239,7 +240,8 @@ describe('[NFR-PERF-01] order query plans at the ADR-0012 sizes', () => {
       const { rows } = await app.query<{ count: string }>(query.sql.text, query.sql.values);
       counts[query.name] = Number(rows[0]?.count);
     }
-    expect(Object.keys(counts)).toHaveLength(4);
+    // One per band, and OVER_30.
+    expect(Object.keys(counts)).toHaveLength(AGE_FILTERS.length);
     for (const [name, n] of Object.entries(counts)) expect(n, name).toBeGreaterThan(0);
   });
 

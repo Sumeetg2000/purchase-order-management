@@ -67,6 +67,29 @@ describe('[FR-ACC-09] own access request', () => {
     expect(res.body).toMatchObject({ code: 'RATE_LIMITED' });
   });
 
+  it("[FR-ACC-09] sending the open request's message again is a no-op: no update, no entry, no send used", async () => {
+    const { h, send } = await noRoleUser();
+    const first = await send('Please add me');
+    const [before] = await h.query<{ updated_at: Date; version: number }>(
+      'SELECT updated_at, version FROM access_requests',
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // Trimmed, it is the same message; more sends than the daily limit, none refused.
+    for (let i = 0; i < 4; i += 1) {
+      const again = await send('  Please add me ');
+      expect(again.status).toBe(200);
+      expect(again.body).toEqual(first.body);
+    }
+    expect(await h.query('SELECT updated_at, version FROM access_requests')).toEqual([before]);
+    expect(
+      await h.query(`SELECT action FROM audit_entries WHERE action = 'ACCESS_REQUESTED'`),
+    ).toHaveLength(1);
+    // The no-ops used none of the day's sends: two more changes go through.
+    expect((await send('second')).status).toBe(200);
+    expect((await send('third')).status).toBe(200);
+    expect((await send('fourth')).status).toBe(429);
+  });
+
   it('[FR-ACC-09] a message is kept as text, HTML and all', async () => {
     const { send } = await noRoleUser();
     expect((await send('<b>hello</b> & <script>x</script>')).body).toMatchObject({

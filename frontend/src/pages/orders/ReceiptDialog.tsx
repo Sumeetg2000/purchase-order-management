@@ -10,6 +10,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { classes } from '../../styles/classes';
 import { orderSummary } from './order-summary';
 import css from './ReceiptDialog.module.css';
+import { formatCount } from '../../format/number';
 
 const styles = classes(css, 'table', 'number', 'outstanding');
 
@@ -111,10 +112,10 @@ export function ReceiptDialog({
               <th scope="row">
                 {lineNumber(line.position)} · {descriptions.get(line.lineId)}
               </th>
-              <td className={styles.number}>{line.quantity}</td>
+              <td className={styles.number}>{formatCount(line.quantity)}</td>
               <td className={styles.number}>
                 <span className={styles.outstanding}>
-                  <span>{line.outstandingAfter}</span>{' '}
+                  <span>{formatCount(line.outstandingAfter)}</span>{' '}
                   {line.outstandingAfter === 0 && (
                     <StatusBadge tone="success">Fully received</StatusBadge>
                   )}

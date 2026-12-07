@@ -1,3 +1,4 @@
+import { EMAIL_MAX_LENGTH } from '@po/contracts';
 import { useState, type SyntheticEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { api } from '../../api/app-client';
@@ -10,12 +11,11 @@ import { AccountLayout } from '../../components/AccountLayout';
 import { FormField } from '../../components/FormField';
 import { useFailureToast } from '../../components/Toasts';
 import { classes } from '../../styles/classes';
-import controlsCss from '../../styles/controls.module.css';
 import css from '../../components/FormField.module.css';
 import type { ForgotPasswordState } from './forgot-password-link';
+import { SubmitButton } from '../../components/SubmitButton';
 
 const styles = classes(css, 'form', 'notice');
-const controls = classes(controlsCss, 'primary');
 
 /**
  * Asks for a password reset link (ADR-0017). Each refusal says what went wrong: an
@@ -66,6 +66,7 @@ export function ForgotPassword() {
             label="Email"
             type="email"
             autoComplete="email"
+            maxLength={EMAIL_MAX_LENGTH}
             value={email}
             onChange={(value) => {
               setEmail(value);
@@ -73,9 +74,9 @@ export function ForgotPassword() {
             }}
             isRequired
           />
-          <button type="submit" className={controls.primary} disabled={form.pending}>
+          <SubmitButton pending={form.pending} pendingLabel="Sending…">
             Send reset link
-          </button>
+          </SubmitButton>
         </form>
       )}
     </AccountLayout>

@@ -61,7 +61,10 @@ describe('[NFR-FE-08] reset-password page', () => {
       'Your password is set.',
     );
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
-    expect(await seen[0]?.json()).toEqual({ token: TOKEN, newPassword: 'a brand new passphrase' });
+    expect(await seen.find((r) => r.method === 'POST')?.json()).toEqual({
+      token: TOKEN,
+      newPassword: 'a brand new passphrase',
+    });
   });
 
   it("[FR-ACC-05] a confirmation that doesn't match is refused on the page, sending nothing", async () => {
@@ -70,7 +73,8 @@ describe('[NFR-FE-08] reset-password page', () => {
     await choose(user, 'a brand new passphrase', 'another passphrase');
     expect(await screen.findByText("The passwords don't match.")).toBeInTheDocument();
     expect(screen.getByLabelText('Confirm password')).toHaveAttribute('aria-invalid', 'true');
-    expect(seen).toHaveLength(0);
+    // The form posts nothing (the page's own check of who is logged in aside).
+    expect(seen.filter((r) => r.method === 'POST')).toHaveLength(0);
   });
 
   it('[FR-ACC-05] show and hide reveal both fields', async () => {

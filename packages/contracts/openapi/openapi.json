@@ -3417,6 +3417,17 @@
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             },
             "required": true
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string",
+              "pattern": "^\"([1-9][0-9]*)\"$",
+              "description": "The ETag from the last read; a missing or stale one is refused."
+            },
+            "required": true,
+            "description": "The ETag from the last read; a missing or stale one is refused."
           }
         ],
         "requestBody": {
@@ -3441,6 +3452,15 @@
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
+              },
+              "ETag": {
+                "required": true,
+                "description": "The resource's version; send it back in If-Match to update it.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"([1-9][0-9]*)\"$",
+                  "description": "The resource's version; send it back in If-Match to update it."
+                }
               }
             },
             "content": {
@@ -3530,9 +3550,10 @@
             }
           },
           "409": {
-            "description": "Problem document with code ACCESS_REQUEST_NOT_OPEN.",
+            "description": "Problem document with code ACCESS_REQUEST_NOT_OPEN or VERSION_CONFLICT.",
             "x-error-codes": [
-              "ACCESS_REQUEST_NOT_OPEN"
+              "ACCESS_REQUEST_NOT_OPEN",
+              "VERSION_CONFLICT"
             ],
             "headers": {
               "X-Request-Id": {
@@ -9058,7 +9079,7 @@
             "in": "query",
             "name": "ageBucket",
             "schema": {
-              "$ref": "#/components/schemas/AgeBucket"
+              "$ref": "#/components/schemas/AgeFilter"
             }
           }
         ],
@@ -9612,13 +9633,14 @@
         ],
         "additionalProperties": false
       },
-      "AgeBucket": {
+      "AgeFilter": {
         "type": "string",
         "enum": [
           "DAYS_0_30",
           "DAYS_31_60",
           "DAYS_61_90",
-          "OVER_90"
+          "OVER_90",
+          "OVER_30"
         ]
       },
       "Problem": {
@@ -10168,6 +10190,11 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
           "user": {
             "type": "object",
             "properties": {
@@ -10203,6 +10230,7 @@
           "updatedAt",
           "adminNote",
           "id",
+          "version",
           "user"
         ],
         "additionalProperties": false
@@ -11812,6 +11840,15 @@
           "outstandingQuantity"
         ],
         "additionalProperties": false
+      },
+      "AgeBucket": {
+        "type": "string",
+        "enum": [
+          "DAYS_0_30",
+          "DAYS_31_60",
+          "DAYS_61_90",
+          "OVER_90"
+        ]
       },
       "OutstandingVendorsPage": {
         "type": "object",

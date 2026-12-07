@@ -131,8 +131,25 @@ async function openRequest(h: AccountsHarness, message = 'Please add me', name =
   return { user, jar, id: row?.id ?? '' };
 }
 
-function dismiss(h: AccountsHarness, jar: CookieJar, id: string, body: unknown = {}) {
-  return h.send('post', `/admin/access-requests/${id}/dismiss`, jar, body);
+/** The request's stored version, as the admin list shows it. */
+async function versionOf(h: AccountsHarness, id: string): Promise<number> {
+  const [row] = await h.query<{ version: number }>(
+    'SELECT version FROM access_requests WHERE id = $1',
+    [id],
+  );
+  return row?.version ?? 1;
+}
+
+/** Dismisses with If-Match naming the request's current version, unless one is given. */
+async function dismiss(
+  h: AccountsHarness,
+  jar: CookieJar,
+  id: string,
+  body: unknown = {},
+  version?: number,
+) {
+  const ifMatch = `"${String(version ?? (await versionOf(h, id)))}"`;
+  return h.send('post', `/admin/access-requests/${id}/dismiss`, jar, body, { 'If-Match': ifMatch });
 }
 
 describe('[FR-ADM-06] admin access-request list', () => {
@@ -151,6 +168,7 @@ describe('[FR-ADM-06] admin access-request list', () => {
         message: 'second',
         updatedAt: expect.any(String) as unknown,
         adminNote: null,
+        version: 1,
         user: {
           id: newer.user.id,
           name: 'Newer',
@@ -263,6 +281,47 @@ describe('[FR-ADM-06] dismiss an access request', () => {
         details: { requestId: request.id, note: 'Not yet' },
       },
     ]);
+  });
+
+  it("[FR-ADM-06] the list shows each request's version; a dismissal names it in If-Match and moves it", async () => {
+    const { h, jar } = await asAdmin();
+    const request = await openRequest(h);
+    const list = await h.get('/admin/access-requests', jar);
+    expect(list.body).toMatchObject({ items: [{ id: request.id, version: 1 }] });
+    const res = await dismiss(h, jar, request.id, {}, 1);
+    expect(res.status).toBe(200);
+    expect(res.get('ETag')).toBe('"2"');
+    expect(res.body).toMatchObject({ status: 'DISMISSED', version: 2 });
+  });
+
+  it('[FR-ADM-06] a dismissal without If-Match is 400 VERSION_REQUIRED', async () => {
+    const { h, jar } = await asAdmin();
+    const request = await openRequest(h);
+    const res = await h.send('post', `/admin/access-requests/${request.id}/dismiss`, jar, {});
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({
+      details: [{ path: 'header.if-match', code: 'VERSION_REQUIRED' }],
+    });
+    expect(await h.query('SELECT status FROM access_requests')).toEqual([{ status: 'OPEN' }]);
+  });
+
+  it('[FR-ADM-06] a request the user changed since the list was read is 409 VERSION_CONFLICT', async () => {
+    const { h, jar } = await asAdmin();
+    const request = await openRequest(h, 'Please add me');
+    // The user edits their message after the admin read the list (version 1).
+    expect(
+      (await h.send('post', '/me/access-request', request.jar, { message: 'Buyer, please' }))
+        .status,
+    ).toBe(200);
+    const res = await dismiss(h, jar, request.id, { note: 'No' }, 1);
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ code: 'VERSION_CONFLICT' });
+    expect(await h.query('SELECT status, version FROM access_requests')).toEqual([
+      { status: 'OPEN', version: 2 },
+    ]);
+    expect(
+      await h.query(`SELECT action FROM audit_entries WHERE action = 'ACCESS_REQUEST_DISMISSED'`),
+    ).toEqual([]);
   });
 
   it('[FR-ADM-06] a request that is not open is 409 ACCESS_REQUEST_NOT_OPEN', async () => {

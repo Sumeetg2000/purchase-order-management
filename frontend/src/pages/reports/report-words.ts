@@ -1,4 +1,10 @@
-import { AGE_BUCKET_UPPER_DAYS, AGE_BUCKETS, type AgeBucket } from '@po/contracts';
+import {
+  AGE_BUCKET_UPPER_DAYS,
+  AGE_BUCKETS,
+  AGE_FILTER_OVER_30,
+  type AgeBucket,
+  type AgeFilter,
+} from '@po/contracts';
 import { formatDate } from '../../format/date';
 
 // The outstanding report's words, in one place (specs/008-outstanding-report/contracts/
@@ -17,6 +23,15 @@ export const AGE_BUCKET_LABELS = Object.fromEntries(
     ];
   }),
 ) as Record<AgeBucket, string>;
+
+/** The report's Age filter, in its menu's order: every band past the first, then each band. */
+export const AGE_FILTER_OPTIONS: readonly AgeFilter[] = [AGE_FILTER_OVER_30, ...AGE_BUCKETS];
+
+/** Each filter's label: a band's, or "Over 30 days" from the first band's upper bound. */
+export const AGE_FILTER_LABELS: Readonly<Record<AgeFilter, string>> = {
+  ...AGE_BUCKET_LABELS,
+  [AGE_FILTER_OVER_30]: `Over ${String(AGE_BUCKET_UPPER_DAYS[0])} days`,
+};
 
 /** An order's age in whole India days: "today", "1 day", "{n} days". */
 export function ageText(days: number): string {

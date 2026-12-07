@@ -1,3 +1,4 @@
+import { EMAIL_MAX_LENGTH } from '@po/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -12,12 +13,11 @@ import { AccountLayout } from '../../components/AccountLayout';
 import { FormField } from '../../components/FormField';
 import { useFailureToast, useToast, type ToastAction } from '../../components/Toasts';
 import { classes } from '../../styles/classes';
-import controlsCss from '../../styles/controls.module.css';
 import css from '../../components/FormField.module.css';
 import { FORGOT_PASSWORD_PATH, type ForgotPasswordState } from './forgot-password-link';
+import { SubmitButton } from '../../components/SubmitButton';
 
 const styles = classes(css, 'form');
-const controls = classes(controlsCss, 'primary');
 
 /** The login's fields, for a field error said at form level: the page highlights none. */
 const LABELS = { 'body.email': 'Email', 'body.password': 'Password' } as const;
@@ -112,6 +112,7 @@ export function Login() {
           label="Email"
           type="email"
           autoComplete="username"
+          maxLength={EMAIL_MAX_LENGTH}
           value={email}
           onChange={setEmail}
           isRequired
@@ -124,9 +125,9 @@ export function Login() {
           onChange={setPassword}
           isRequired
         />
-        <button type="submit" className={controls.primary} disabled={pending}>
+        <SubmitButton pending={pending} pendingLabel="Logging in…">
           Log in
-        </button>
+        </SubmitButton>
       </form>
       <p>
         <Link to={FORGOT_PASSWORD_PATH} state={{ email } satisfies ForgotPasswordState}>

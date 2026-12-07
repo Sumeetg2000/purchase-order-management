@@ -163,7 +163,8 @@ describe('[FR-PO-01] the order editor', () => {
     await pickVendor(user);
     await fillLine(user, 1, { description: 'Washers', quantity: '3', unitPrice: '0.1' });
     await user.dblClick(screen.getByRole('button', { name: 'Create order' }));
-    expect(screen.getByRole('button', { name: 'Create order' })).toBeDisabled();
+    // While it is sent, the button says so (NFR-FE-04's pending label).
+    expect(screen.getByRole('button', { name: 'Creating…' })).toBeDisabled();
     release();
     await screen.findByRole('heading', { level: 1, name: 'PO-2026-27-000123' });
     expect(posts(seen)).toHaveLength(1);

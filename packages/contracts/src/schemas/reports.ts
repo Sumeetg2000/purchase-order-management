@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AGE_BUCKETS, type AgeBucket } from '../reports.js';
+import { AGE_BUCKETS, AGE_FILTERS, type AgeBucket } from '../reports.js';
 import { VENDOR_STATUSES } from '../vendors.js';
 import { pageOf, pageQueryShape } from './pagination.js';
 
@@ -9,10 +9,13 @@ import { pageOf, pageQueryShape } from './pagination.js';
 
 export const ageBucket = z.enum(AGE_BUCKETS).meta({ id: 'AgeBucket' });
 
+/** A band, or OVER_30: every band past the first. */
+export const ageFilter = z.enum(AGE_FILTERS).meta({ id: 'AgeFilter' });
+
 export const outstandingReportQuery = z.strictObject({
   ...pageQueryShape,
   vendorId: z.uuid().optional(),
-  ageBucket: ageBucket.optional(),
+  ageBucket: ageFilter.optional(),
 });
 
 export const outstandingVendorsQuery = z.strictObject({ ...pageQueryShape });

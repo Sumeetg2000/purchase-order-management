@@ -11,7 +11,9 @@ export function RequireUser() {
   const location = useLocation();
   const user = useCurrentUser();
   if (user.isPending) return <Loading label="Loading your account" />;
-  if (user.isError) return <ErrorState {...failureFrom(user.error)} />;
+  if (user.isError) {
+    return <ErrorState {...failureFrom(user.error)} onRetry={() => void user.refetch()} />;
+  }
   if (user.data === null) {
     const ended = endedSession();
     return (

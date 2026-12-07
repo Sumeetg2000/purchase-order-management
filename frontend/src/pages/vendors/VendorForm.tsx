@@ -34,6 +34,8 @@ import { PAYMENT_TERM_LABELS } from './payment-terms';
 import { useVendor, useVendorSaved, type Vendor } from './queries';
 import css from './vendors.module.css';
 import { useFailureToast, useToast } from '../../components/Toasts';
+import { SubmitButton } from '../../components/SubmitButton';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 
 const styles = classes(css, 'form', 'field', 'fieldError', 'radios', 'actions');
 const controls = classes(controlsCss, 'button', 'primary');
@@ -164,6 +166,8 @@ interface VendorEditorProps {
   back: Back;
   heading: string;
   submitLabel: string;
+  /** What the submit button says while the request runs. */
+  pendingLabel: string;
   initial: Draft;
   /** An edit: Save stays disabled until a value differs from the loaded one. */
   editing?: boolean;
@@ -185,6 +189,7 @@ function VendorEditor({
   back,
   heading,
   submitLabel,
+  pendingLabel,
   initial,
   editing = false,
   cancelTo,
@@ -198,6 +203,7 @@ function VendorEditor({
   const form = useApiForm();
   const [draft, setDraft] = useState<Draft>(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const { ref: refusedForm, focusFirstError } = useFocusFirstError();
   const [existing, setExisting] = useState<{ id: string; name: string }>();
   const changed = hasChanged(draft, initial);
   const guard = useUnsavedChangesGuard(changed);
@@ -236,6 +242,7 @@ function VendorEditor({
     if (!outcome.ok) {
       setErrors(fieldErrorsOf(outcome));
       setExisting(outcome.problem.existingVendor);
+      focusFirstError();
       return;
     }
     guard.release();
@@ -273,7 +280,7 @@ function VendorEditor({
       <title>{`${heading} · Purchase Orders`}</title>
       <BackLink {...back} />
       <h1>{heading}</h1>
-      <form className={styles.form} onSubmit={(event) => void save(event)}>
+      <form ref={refusedForm} className={styles.form} onSubmit={(event) => void save(event)}>
         {text('name', 'Vendor name', { maxLength: VENDOR_NAME_MAX, autoComplete: 'off' })}
         {text('contactName', 'Contact name', { maxLength: CONTACT_NAME_MAX, autoComplete: 'off' })}
         {text('contactEmail', 'Contact email', {
@@ -307,13 +314,13 @@ function VendorEditor({
           text('advancePercent', 'Advance percent', { inputMode: 'numeric' })}
         {draft.type !== 'ADVANCE' && text('netDays', 'Net days', { inputMode: 'numeric' })}
         <div className={styles.actions}>
-          <button
-            type="submit"
-            className={controls.primary}
-            disabled={form.pending || (editing && !changed)}
+          <SubmitButton
+            pending={form.pending}
+            pendingLabel={pendingLabel}
+            disabled={editing && !changed}
           >
             {submitLabel}
-          </button>
+          </SubmitButton>
           <Link to={cancelTo} className={controls.button}>
             Cancel
           </Link>
@@ -340,6 +347,7 @@ export function NewVendor() {
       back={back}
       heading="Add vendor"
       submitLabel="Add vendor"
+      pendingLabel="Adding…"
       initial={EMPTY}
       cancelTo="/vendors"
       send={(body) => api.POST('/vendors', { body })}
@@ -378,6 +386,7 @@ export function EditVendor() {
       back={{ to: `/vendors/${id}`, label: current.name }}
       heading="Edit vendor"
       submitLabel="Save changes"
+      pendingLabel="Saving…"
       initial={draftOf(current)}
       editing
       cancelTo={`/vendors/${id}`}

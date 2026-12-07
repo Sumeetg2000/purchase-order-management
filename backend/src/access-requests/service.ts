@@ -31,7 +31,7 @@ export interface AccessRequestsService {
   /** Dismisses an open request; a blank note is no note. */
   dismiss(
     admin: AuthenticatedUser,
-    dismissal: { id: string; note: string | undefined },
+    dismissal: { id: string; version: number; note: string | undefined },
     ctx: RequestContext,
   ): Promise<AdminAccessRequest>;
 }
@@ -43,6 +43,7 @@ function toAdminAccessRequest(row: AdminAccessRequestRow): AdminAccessRequest {
     message: row.message,
     updatedAt: row.updatedAt.toISOString(),
     adminNote: row.adminNote,
+    version: row.version,
     user: {
       id: row.user.id,
       name: row.user.name,
@@ -65,7 +66,7 @@ export function createAccessRequestsService(deps: {
       return toPage(query, result, toAdminAccessRequest);
     },
 
-    dismiss: async (admin, { id, note }, ctx) => {
+    dismiss: async (admin, { id, version, note }, ctx) => {
       const kept = note ? note : null;
       const dismissed = await runAs(deps.transactions, admin, ROLE.ADMIN, ctx, async (tx) => {
         // The user's row first, then the request's: the order a send and a role change
@@ -73,9 +74,13 @@ export function createAccessRequestsService(deps: {
         const userId = await findAccessRequestUserId(tx, id);
         if (!userId) throw new AppError('NOT_FOUND');
         await lockUser(tx, userId);
-        const status = await lockAccessRequest(tx, id);
-        if (!status) throw new AppError('NOT_FOUND');
-        if (status !== ACCESS_REQUEST_STATUS.OPEN) throw new AppError('ACCESS_REQUEST_NOT_OPEN');
+        const locked = await lockAccessRequest(tx, id);
+        if (!locked) throw new AppError('NOT_FOUND');
+        if (locked.status !== ACCESS_REQUEST_STATUS.OPEN) {
+          throw new AppError('ACCESS_REQUEST_NOT_OPEN');
+        }
+        // The user may have changed the message since the admin read it (ADR-0016).
+        if (locked.version !== version) throw new AppError('VERSION_CONFLICT');
         const row = await dismissAccessRequest(tx, {
           id,
           decidedBy: admin.userId,

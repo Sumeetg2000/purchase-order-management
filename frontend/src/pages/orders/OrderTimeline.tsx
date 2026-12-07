@@ -23,6 +23,7 @@ import { OrderHeader, type OrderRequest } from './OrderHeader';
 import { OrderTabs } from './OrderTabs';
 import { useOrder, useOrderTimeline } from './queries';
 import css from './orders.module.css';
+import { formatCount } from '../../format/number';
 
 const styles = classes(css, 'section');
 
@@ -84,6 +85,10 @@ function totalOf({ details }: Item): string | undefined {
   return total === undefined ? undefined : `Total: ${rupees(total)}`;
 }
 
+/** An audit detail's number, grouped; anything else as it was stored. */
+const count = (value: unknown): string =>
+  typeof value === 'number' ? formatCount(value) : String(value);
+
 /** A receipt line entry: which line (numbered from 1), how much, and both dates. */
 function receiptOf({ action, details }: Item): string[] | undefined {
   if (action !== 'GOODS_RECEIPT_RECORDED') return undefined;
@@ -92,7 +97,7 @@ function receiptOf({ action, details }: Item): string[] | undefined {
   if (typeof position !== 'number' || typeof receivedOn !== 'string') return undefined;
   const recorded = typeof recordedAt === 'string' ? formatDateTime(recordedAt) : '';
   return [
-    `Line ${String(lineNumber(position))}: ${String(quantity)} received (${String(receivedBefore)} → ${String(receivedAfter)}), ${String(outstandingAfter)} outstanding`,
+    `Line ${String(lineNumber(position))}: ${count(quantity)} received (${count(receivedBefore)} → ${count(receivedAfter)}), ${count(outstandingAfter)} outstanding`,
     `Received on ${formatDate(receivedOn)} · recorded ${recorded}`,
   ];
 }

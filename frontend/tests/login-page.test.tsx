@@ -81,9 +81,14 @@ describe('[NFR-FE-08] login page', () => {
   });
 
   it('[NFR-FE-08] a login forgets everything cached for the previous user in this tab', async () => {
+    // Logged out until the login: a logged-in user is sent on from this page.
+    let loggedIn = false;
     fakeApi({
-      'GET /me': () => json(200, ME),
-      'POST /auth/login': () => json(200, ME),
+      'GET /me': () => (loggedIn ? json(200, ME) : problem(401, 'UNAUTHENTICATED')),
+      'POST /auth/login': () => {
+        loggedIn = true;
+        return json(200, ME);
+      },
     });
     const client = createQueryClient();
     // What the previous user's pages left behind: their sessions, request and admin lists.

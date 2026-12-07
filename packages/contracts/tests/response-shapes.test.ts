@@ -41,6 +41,7 @@ describe('[FR-ADM-06] the access-request responses', () => {
       'status',
       'updatedAt',
       'user',
+      'version',
     ]);
     expect(keys(adminAccessRequest.shape.user)).toEqual(['createdAt', 'email', 'id', 'name']);
   });

@@ -399,9 +399,11 @@ export const OPERATIONS = {
     operationId: 'dismissAccessRequest',
     summary: 'Dismiss an open access request, with an optional note for the user.',
     access: 'admin',
+    ifMatch: 'required',
+    etag: true,
     request: { params: idParams, body: dismissBody },
     responses: { 200: adminAccessRequest },
-    errors: ['NOT_FOUND', 'ACCESS_REQUEST_NOT_OPEN'],
+    errors: ['NOT_FOUND', 'ACCESS_REQUEST_NOT_OPEN', 'VERSION_CONFLICT'],
   },
 
   // Slice 1, US4: profile, password and sessions (ADR-0016, ADR-0017).

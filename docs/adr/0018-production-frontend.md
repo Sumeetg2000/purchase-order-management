@@ -15,7 +15,10 @@
   summary counts complete and partly received lines; owner decision; slice 6) · amended
   2026-12-07 (**owner decision**: end-to-end tests run on Chromium only, in CI and nightly;
   the Firefox and WebKit runs are dropped) · amended 2026-12-07 (**owner decision**: toasts
-  top right below the header, newest on top; an edit form's Save waits for a change)
+  top right below the header, newest on top; an edit form's Save waits for a change) ·
+  amended 2026-12-07 (**owner decision**: route-change focus and scroll, account pages
+  for a logged-in user, pending labels, Retry on failed reads, focus on a refused field,
+  Indian grouping of counts, field limits from the contract)
 - **Brief:** stack (React frontend), §6
 - **Principles:** XIII, VI, VII, IX
 
@@ -101,6 +104,23 @@
     covers the navigation, the menu or the user button; on the account pages, which have
     no header, at the top. Newest on top. At 640px wide or less, full width across the
     top. Timing, roles, hover pause and dismiss are unchanged.
+- **Navigation and forms** *(added 2026-12-07, owner decision)*:
+  - A new path starts at the top (React Router's `ScrollRestoration`; back and forward
+    restore the position) with focus on `<main>`. A change of the query alone (a filter,
+    a list's page) moves neither.
+  - Login, signup, forgot and reset password send a logged-in user on, to the safe page
+    to return to or Home; not right after a logout. Verify-email is left alone: the link
+    may be for another account.
+  - A form's primary button (`SubmitButton`) is disabled while its request runs and says
+    so: "Saving…", "Creating…", "Changing…", "Logging in…"; Log out says "Logging out…".
+  - A failed read the user can retry (offline, `503`) offers Retry: the account behind
+    every page, the access request, and each Home count (which says "Couldn't load"
+    instead of a dash).
+  - After a save the API refused, focus moves to the first field marked invalid
+    (`useFocusFirstError`): vendor form, signup, change password, verify-email.
+  - Quantities, counts and list totals use Indian grouping (`formatCount`, 1,00,000), as
+    money does.
+  - Email (254), name (100) and new-password (128) fields stop at the contract's limits.
 - **Money**: a branded `DecimalString` type, with lint banning arithmetic or `Number()` on
   it. Formatted with `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR',
   minimumFractionDigits: 2, maximumFractionDigits: 4 })`.

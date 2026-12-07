@@ -1,4 +1,4 @@
-import { ACCESS_REQUEST_NOTE_MAX_LENGTH } from '@po/contracts';
+import { ACCESS_REQUEST_NOTE_MAX_LENGTH, etagFor } from '@po/contracts';
 import { useState } from 'react';
 import { Label, TextArea, TextField } from 'react-aria-components';
 import { api } from '../../api/app-client';
@@ -11,7 +11,7 @@ import { userSummary } from './user-summary';
 const styles = classes(css, 'note');
 
 export interface DismissDialogProps {
-  request: { id: string; user: { name: string; email: string } };
+  request: { id: string; version: number; user: { name: string; email: string } };
   onDone: (message: string) => void;
   onClose: () => void;
 }
@@ -19,7 +19,8 @@ export interface DismissDialogProps {
 /** Dismiss access request (ADR-0018), with an optional note the user will see. */
 export function DismissDialog({ request, onDone, onClose }: DismissDialogProps) {
   const [note, setNote] = useState('');
-  const action = useAdminDialogAction();
+  // A version conflict (the user changed the message) closes it with Reload (ADR-0016).
+  const action = useAdminDialogAction(onClose);
   const { name } = request.user;
 
   const confirm = () => {
@@ -27,7 +28,7 @@ export function DismissDialog({ request, onDone, onClose }: DismissDialogProps) 
     return action.run(
       () =>
         api.POST('/admin/access-requests/{id}/dismiss', {
-          params: { path: { id: request.id } },
+          params: { path: { id: request.id }, header: { 'If-Match': etagFor(request.version) } },
           body: trimmed ? { note: trimmed } : {},
         }),
       () => {

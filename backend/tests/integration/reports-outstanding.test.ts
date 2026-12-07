@@ -154,6 +154,22 @@ describe('[FR-RPT-01] the outstanding orders report', () => {
     expect(await page(h, admin, { vendorId: randomUUID() })).toMatchObject({ items: [], total: 0 });
   });
 
+  it('[FR-RPT-01] OVER_30 filters to every order older than 30 days: what Home counts', async () => {
+    const h = await reportsHarness();
+    const admin = await adminOf(h);
+    const byAge = new Map<number, string>();
+    for (const days of [30, 31, 61, 91]) {
+      const order = await h.approvedOn(h.vendorId);
+      await h.approvedDaysAgo(order.id, days);
+      byAge.set(days, order.id);
+    }
+    const over = await page(h, admin, { ageBucket: 'OVER_30' });
+    // Oldest approval first; an order exactly 30 days old is not over 30.
+    expect(ids(over)).toEqual([byAge.get(91), byAge.get(61), byAge.get(31)]);
+    expect(over.total).toBe(3);
+    expect(ids(await page(h, admin, { ageBucket: 'OVER_30', vendorId: randomUUID() }))).toEqual([]);
+  });
+
   it('[FR-RPT-01] pages oldest approval first, each order once, with the true total', async () => {
     const h = await reportsHarness();
     const admin = await adminOf(h);

@@ -137,6 +137,29 @@ describe('[FR-RPT-01] the outstanding report, Orders view', () => {
     expect(screen.getByLabelText('Age')).toHaveValue('OVER_90');
   });
 
+  it('[FR-RPT-01] Over 30 days, as Home links to it, is an Age choice and reaches the API', async () => {
+    const seen = reportApi();
+    const app = renderApp('/reports/outstanding?ageBucket=OVER_30');
+    await heading();
+    await waitFor(() => {
+      expect(reportCalls(seen).at(-1)).toMatchObject({ ageBucket: 'OVER_30' });
+    });
+    const age = screen.getByLabelText('Age');
+    expect(age).toHaveValue('OVER_30');
+    expect(screen.getByRole('option', { name: 'Over 30 days', selected: true })).toBeVisible();
+    // Listed after All ages, before the bands.
+    expect(
+      screen
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+        .slice(0, 3),
+    ).toEqual(['All ages', 'Over 30 days', '0–30 days']);
+    await app.user.selectOptions(age, '31–60 days');
+    await waitFor(() => {
+      expect(app.router.state.location.search).toBe('?ageBucket=DAYS_31_60');
+    });
+  });
+
   it('[FR-RPT-01] a link with a filter that is not valid asks nothing of the API', async () => {
     const seen = reportApi();
     renderApp('/reports/outstanding?ageBucket=SOON');

@@ -69,11 +69,24 @@ export function Shell() {
     };
   }, [menuOpen]);
 
+  // One logout at a time; the button says so while it runs.
+  const [loggingOut, setLoggingOut] = useState(false);
   async function logOut() {
+    setLoggingOut(true);
     // Whatever the API answers, this browser is logged out: its cookies are cleared or dead.
     await api.POST('/auth/logout').catch(() => undefined);
     await logOutHere();
   }
+
+  // A new page (not a filter or a list page: the path alone) starts with focus on main,
+  // where a screen reader reads on from; ScrollRestoration puts it at the top (ADR-0018).
+  const main = useRef<HTMLElement>(null);
+  const shownPath = useRef(location.pathname);
+  useEffect(() => {
+    if (shownPath.current === location.pathname) return;
+    shownPath.current = location.pathname;
+    main.current?.focus({ preventScroll: true });
+  }, [location.pathname]);
 
   return (
     <>
@@ -124,15 +137,16 @@ export function Shell() {
               <button
                 type="button"
                 className={`${controls.button} ${controls.small}`}
+                disabled={loggingOut}
                 onClick={() => void logOut()}
               >
-                Log out
+                {loggingOut ? 'Logging out…' : 'Log out'}
               </button>
             </div>
           )}
         </div>
       </header>
-      <main id="main" tabIndex={-1} className={styles.main}>
+      <main ref={main} id="main" tabIndex={-1} className={styles.main}>
         <NavigationMemoryProvider>
           <Outlet />
         </NavigationMemoryProvider>

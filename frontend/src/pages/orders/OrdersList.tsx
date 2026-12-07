@@ -25,6 +25,7 @@ import { ORDER_STATUS_LABELS, ORDER_STATUS_TONES } from './status';
 import css from './orders.module.css';
 import tableFrameCss from '../../styles/table.module.css';
 import { StatusBadge } from '../../components/StatusBadge';
+import { formatCount } from '../../format/number';
 
 const styles = classes(
   css,
@@ -218,7 +219,9 @@ export function OrdersList() {
               <div className={`${tableFrame.frame} ${tableFrame.cards}`}>
                 <table className={styles.lines}>
                   <caption className={styles.hint}>
-                    {states.data.total === 1 ? '1 order' : `${String(states.data.total)} orders`}
+                    {states.data.total === 1
+                      ? '1 order'
+                      : `${formatCount(states.data.total)} orders`}
                   </caption>
                   <thead>
                     <tr>

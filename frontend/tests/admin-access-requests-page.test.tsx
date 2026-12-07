@@ -1,6 +1,7 @@
 import { API_PATH_PREFIX } from '@po/contracts';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { errorMessages } from '../src/errors/messages';
 import { axeViolations } from './support/axe';
 import { expectDialog } from './support/dialogs';
 import { fakeApi, json, ME, problem, type Handler } from './support/fake-api';
@@ -27,6 +28,7 @@ const request = (extra: Record<string, unknown> = {}) => ({
   message: '<b>Please</b> add me as a buyer',
   updatedAt: '2026-11-02T06:30:00.000Z',
   adminNote: null,
+  version: 3,
   user: {
     id: NIA_ID,
     name: 'Nia New',
@@ -130,6 +132,8 @@ describe('[NFR-FE-08] admin Access requests tab', () => {
     ).toBeInTheDocument();
     const post = seen.find((r) => r.method === 'POST');
     expect(await post?.json()).toEqual({ note: 'Not yet' });
+    // The version the list showed, so a message changed since then is not dismissed unseen.
+    expect(post?.headers.get('If-Match')).toBe('"3"');
     expect(await screen.findByRole('heading', { name: 'No access requests' })).toBeInTheDocument();
   });
 
@@ -170,6 +174,28 @@ describe('[NFR-FE-08] admin Access requests tab', () => {
     await waitFor(() => {
       expect(lists).toBeGreaterThan(before);
     });
+  });
+
+  it('[FR-ADM-06] a request the user changed meanwhile closes the dialog and offers Reload', async () => {
+    let reads = 0;
+    adminApi({
+      'GET /admin/access-requests': () => {
+        reads += 1;
+        return json(200, page([request(reads > 1 ? { message: 'Changed', version: 4 } : {})]));
+      },
+      [`POST /admin/access-requests/${request().id}/dismiss`]: () =>
+        problem(409, 'VERSION_CONFLICT'),
+    });
+    const { user } = renderApp('/admin/users/access-requests');
+    await user.click(await screen.findByRole('button', { name: 'Dismiss request from Nia New' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Dismiss request' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      errorMessages.VERSION_CONFLICT.message,
+    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(await screen.findByText('Changed')).toBeInTheDocument();
   });
 
   it('[FR-ADM-06] assign role opens the role dialog for the requester', async () => {

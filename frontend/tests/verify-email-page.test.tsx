@@ -97,6 +97,8 @@ describe('[NFR-FE-08] choose-your-password page', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true'),
     );
+    // Focus goes to the refused field.
+    expect(screen.getByLabelText('Name')).toHaveFocus();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

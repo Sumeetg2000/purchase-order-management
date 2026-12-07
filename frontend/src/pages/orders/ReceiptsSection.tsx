@@ -9,6 +9,7 @@ import controlsCss from '../../styles/controls.module.css';
 import tableCss from '../../styles/table.module.css';
 import { useOrderReceipt, useOrderReceipts, type Order } from './queries';
 import css from './orders.module.css';
+import { formatCount } from '../../format/number';
 
 const controls = classes(controlsCss, 'button', 'small');
 const table = classes(tableCss, 'frame', 'stack', 'number');
@@ -110,7 +111,7 @@ function ReceiptLines({ orderId, receiptId }: { orderId: string; receiptId: stri
               <td data-cell="title">Line {lineNumber(line.position)}</td>
               <td data-label="Description">{line.description}</td>
               <td className={table.number} data-label="Quantity">
-                {quantity}
+                {formatCount(quantity)}
               </td>
             </tr>
           ))}

@@ -57,6 +57,7 @@ import {
 type OrderBody = CreateOrderBody | EditOrderBody;
 import css from './orders.module.css';
 import { useFailureToast, useToast } from '../../components/Toasts';
+import { SubmitButton } from '../../components/SubmitButton';
 
 const styles = classes(
   css,
@@ -330,6 +331,8 @@ interface OrderFormProps {
   back: Back;
   heading: string;
   submitLabel: string;
+  /** What the submit button says while the request runs. */
+  pendingLabel: string;
   start: OrderFormStart;
   /** An edit: Save stays disabled until the vendor or a line differs from the loaded ones. */
   editing?: boolean;
@@ -352,6 +355,7 @@ function OrderForm({
   back,
   heading,
   submitLabel,
+  pendingLabel,
   start,
   editing = false,
   cancelTo,
@@ -565,13 +569,13 @@ function OrderForm({
           </div>
         )}
         <div className={styles.actions}>
-          <button
-            type="submit"
-            className={controls.primary}
-            disabled={!valid || form.pending || (editing && !changed)}
+          <SubmitButton
+            pending={form.pending}
+            pendingLabel={pendingLabel}
+            disabled={!valid || (editing && !changed)}
           >
             {submitLabel}
-          </button>
+          </SubmitButton>
           <Link to={cancelTo} className={controls.button}>
             Cancel
           </Link>
@@ -595,6 +599,7 @@ export function NewOrder() {
       back={back}
       heading="New order"
       submitLabel="Create order"
+      pendingLabel="Creating…"
       start={{ lines: [] }}
       cancelTo="/"
       savedMessage={(order) => `${order.poNumber} created as a draft`}
@@ -652,6 +657,7 @@ export function EditOrder() {
       back={{ to: `/orders/${id}`, label: current.poNumber }}
       heading={`Edit ${current.poNumber}`}
       submitLabel="Save changes"
+      pendingLabel="Saving…"
       start={startOf(current)}
       editing
       cancelTo={`/orders/${id}`}
