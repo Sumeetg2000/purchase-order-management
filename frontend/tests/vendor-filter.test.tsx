@@ -1,5 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SEARCH_DEBOUNCE_MS } from '../src/components/SearchField';
 import { axeViolations } from './support/axe';
 import { fakeApi, json, ME, type Handler } from './support/fake-api';
 import { queueItem } from './support/orders';
@@ -118,5 +119,37 @@ describe('[NFR-FE-04] the vendor filter', () => {
     const { user } = renderApp('/orders');
     await user.type(await screen.findByRole('combobox', { name: 'Vendor' }), 'zz');
     expect(await screen.findByText('No vendor matches.')).toBeVisible();
+  });
+
+  it('[NFR-FE-04] a press that spans the search for the typed text still picks the vendor', async () => {
+    // The pattern of the order editor's picker (nightly 2026-12-04): the options shown stay
+    // while the next search loads, and a late answer changes neither the pick nor the box.
+    let release: (() => void) | undefined;
+    api(['BUYER'], {
+      'GET /vendors': (request) =>
+        new URL(request.url).searchParams.has('q')
+          ? new Promise((resolve) => {
+              release = () => {
+                resolve(json(200, page([])));
+              };
+            })
+          : json(200, page([office, hub])),
+    });
+    const { user, router } = renderApp('/orders?status=DRAFT');
+    const box = await screen.findByRole('combobox', { name: 'Vendor' });
+    await user.type(box, 'Office');
+    const option = await screen.findByRole('option', { name: 'Office Hub (inactive)' });
+    await user.pointer({ keys: '[MouseLeft>]', target: option });
+    await act(() => new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 50)));
+    expect(release).toBeDefined();
+    await user.pointer({ keys: '[/MouseLeft]', target: option });
+    await act(async () => {
+      release?.();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(router.state.location.search).toBe(`?status=DRAFT&vendorId=${HUB_ID}`);
+    });
+    expect(box).toHaveValue('Office Hub');
   });
 });
