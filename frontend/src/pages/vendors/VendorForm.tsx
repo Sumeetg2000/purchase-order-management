@@ -26,6 +26,7 @@ import { failureMessage, fieldFailure, type ApiFailure } from '../../api/submit'
 import { messageFor } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
 import { useQueryStates } from '../../hooks/useQueryStates';
+import { hasChanged } from '../../forms/changed';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
@@ -100,10 +101,6 @@ function draftOf(vendor: Vendor): Draft {
   };
 }
 
-function sameDraft(a: Draft, b: Draft): boolean {
-  return (Object.keys(a) as (keyof Draft)[]).every((key) => a[key] === b[key]);
-}
-
 /** Whole numbers are sent as numbers; anything else as typed, for the API to name. */
 function numberOrText(text: string): number | string | undefined {
   const trimmed = text.trim();
@@ -168,6 +165,8 @@ interface VendorEditorProps {
   heading: string;
   submitLabel: string;
   initial: Draft;
+  /** An edit: Save stays disabled until a value differs from the loaded one. */
+  editing?: boolean;
   /** Where Cancel goes. */
   cancelTo: string;
   send: (body: VendorBody) => Promise<{ data?: Vendor; error?: unknown; response: Response }>;
@@ -187,6 +186,7 @@ function VendorEditor({
   heading,
   submitLabel,
   initial,
+  editing = false,
   cancelTo,
   send,
   savedMessage,
@@ -199,7 +199,8 @@ function VendorEditor({
   const [draft, setDraft] = useState<Draft>(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [existing, setExisting] = useState<{ id: string; name: string }>();
-  const guard = useUnsavedChangesGuard(!sameDraft(draft, initial));
+  const changed = hasChanged(draft, initial);
+  const guard = useUnsavedChangesGuard(changed);
   useFailureToast(form.failure, (shown) => {
     const message = formLevelMessage(shown);
     if (message === undefined) return undefined;
@@ -306,7 +307,11 @@ function VendorEditor({
           text('advancePercent', 'Advance percent', { inputMode: 'numeric' })}
         {draft.type !== 'ADVANCE' && text('netDays', 'Net days', { inputMode: 'numeric' })}
         <div className={styles.actions}>
-          <button type="submit" className={controls.primary} disabled={form.pending}>
+          <button
+            type="submit"
+            className={controls.primary}
+            disabled={form.pending || (editing && !changed)}
+          >
             {submitLabel}
           </button>
           <Link to={cancelTo} className={controls.button}>
@@ -374,6 +379,7 @@ export function EditVendor() {
       heading="Edit vendor"
       submitLabel="Save changes"
       initial={draftOf(current)}
+      editing
       cancelTo={`/vendors/${id}`}
       savedMessage={(vendor) => `${vendor.name} saved`}
       send={(body) =>

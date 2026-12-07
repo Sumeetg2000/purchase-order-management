@@ -14,7 +14,8 @@
   SESSION_EXPIRED from any call ends it) · amended 2026-11-24 (the cancel dialog's received
   summary counts complete and partly received lines; owner decision; slice 6) · amended
   2026-12-07 (**owner decision**: end-to-end tests run on Chromium only, in CI and nightly;
-  the Firefox and WebKit runs are dropped)
+  the Firefox and WebKit runs are dropped) · amended 2026-12-07 (**owner decision**: toasts
+  top right below the header, newest on top; an edit form's Save waits for a change)
 - **Brief:** stack (React frontend), §6
 - **Principles:** XIII, VI, VII, IX
 
@@ -95,6 +96,11 @@
     Verify and Reset done).
   - Errors from an action confirmed in a dialog stay in the dialog (below), except a
     version conflict.
+  - **Placement** *(amended 2026-12-07, owner decision)*: top right, just below the app
+    header (the shell publishes its height as `--app-header-height`), so a toast never
+    covers the navigation, the menu or the user button; on the account pages, which have
+    no header, at the top. Newest on top. At 640px wide or less, full width across the
+    top. Timing, roles, hover pause and dismiss are unchanged.
 - **Money**: a branded `DecimalString` type, with lint banning arithmetic or `Number()` on
   it. Formatted with `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR',
   minimumFractionDigits: 2, maximumFractionDigits: 4 })`.
@@ -202,6 +208,10 @@ Everyone:
 - **Leaving a page with unsaved edits** (draft order form, profile, vendor form) ["Discard
   your unsaved changes?"]. It uses the router's navigation blocker for in-app navigation,
   and `beforeunload` for reloads and tab closes. The browser shows its own text there.
+  *Amended 2026-12-07 (owner decision):* on an edit form (vendor, draft order, profile
+  name; the admin role dialog already works so) Save stays disabled until a value differs
+  from what was loaded, compared trimmed; undoing the edit disables it again. The guard
+  and the button use the one check (`forms/changed.ts`). Create forms are unchanged.
 
 *Amended 2026-12-03, owner decision: one layout and shorter wording.* Where this and the
 lists above differ, this wins.

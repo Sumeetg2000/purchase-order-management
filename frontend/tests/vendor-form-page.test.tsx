@@ -261,6 +261,20 @@ describe('[FR-VEN-01] edit vendor form', () => {
     });
   });
 
+  it('[NFR-FE-09] Save changes is disabled until a value differs, and again once the edit is undone', async () => {
+    editApi();
+    const { user } = renderApp(EDIT_PATH);
+    const contact = await screen.findByLabelText('Contact name');
+    const save = screen.getByRole('button', { name: 'Save changes' });
+    expect(save).toBeDisabled();
+    await user.type(contact, ' Jr');
+    expect(save).toBeEnabled();
+    await user.clear(contact);
+    await user.type(contact, 'Ravi Shah ');
+    // Spaces alone are no change.
+    expect(save).toBeDisabled();
+  });
+
   it('[NFR-FE-09] leaving with unsaved edits asks first; a reload or tab close is guarded', async () => {
     editApi();
     const { user, router } = renderApp(EDIT_PATH);
@@ -306,6 +320,8 @@ describe('[FR-VEN-01] edit vendor form', () => {
     expect(screen.getByLabelText('Vendor name')).toHaveValue('Acme Supplies');
     expect(screen.queryByRole('alert')).toBeNull();
 
+    // Save stays disabled until the reloaded vendor is edited again.
+    await user.type(screen.getByLabelText('Vendor name'), ' Ltd');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => {
       expect(put(seen)).toHaveLength(2);

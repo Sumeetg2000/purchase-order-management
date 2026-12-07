@@ -97,6 +97,19 @@ describe('[FR-PO-06] edit a draft in the web app', () => {
     expect(body.lines.map((line) => line.unitPrice)).toEqual(['0.1000', '2.5']);
   });
 
+  it('[NFR-FE-09] Save changes is disabled until a value differs, and again once the edit is undone', async () => {
+    editApi();
+    const { user } = renderApp(EDIT_PATH);
+    const description = await screen.findByLabelText('Description, line 1');
+    const save = screen.getByRole('button', { name: 'Save changes' });
+    expect(save).toBeDisabled();
+    await user.type(description, ' M8');
+    expect(save).toBeEnabled();
+    await user.type(description, '{Backspace}{Backspace}{Backspace}');
+    expect(description).toHaveValue('Washers');
+    expect(save).toBeDisabled();
+  });
+
   it('[NFR-FE-09] asks before leaving with unsaved edits, in the app and on unload', async () => {
     editApi();
     const { user, router } = renderApp(EDIT_PATH);

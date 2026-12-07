@@ -1,5 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -9,6 +11,7 @@ import {
   useFailureToast,
   useToast,
 } from '../src/components/Toasts';
+import { HEADER_HEIGHT_PROPERTY } from '../src/app/header-height';
 import { axeViolations } from './support/axe';
 import { fakeApi, json, ME } from './support/fake-api';
 import { renderApp } from './support/render-app';
@@ -171,11 +174,11 @@ describe('[NFR-FE-05] toasts', () => {
     for (let i = 0; i < MAX_TOASTS; i += 1) {
       await user.click(screen.getByRole('button', { name: 'Fail' }));
     }
-    // The success made room for the third error.
+    // The success made room for the third error. The newest is on top.
     expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
-      'Failure 1',
-      'Failure 2',
       'Failure 3',
+      'Failure 2',
+      'Failure 1',
     ]);
     expect(notifications()).toBeEmptyDOMElement();
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -184,10 +187,38 @@ describe('[NFR-FE-05] toasts', () => {
     // A fourth error drops the oldest.
     await user.click(screen.getByRole('button', { name: 'Fail' }));
     expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
-      'Failure 2',
-      'Failure 3',
       'Failure 4',
+      'Failure 3',
+      'Failure 2',
     ]);
+  });
+
+  it('[NFR-FE-05] the newest toast is on top, a success included', async () => {
+    const user = userEvent.setup();
+    renderHarness();
+    const card = () => notifications().parentElement;
+    await user.click(screen.getByRole('button', { name: 'Fail' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    // The success is the newest: shown above the error, though it stays last in the page.
+    expect(card()).toHaveStyle({ order: '-1' });
+    await user.click(screen.getByRole('button', { name: 'Fail' }));
+    expect(card()).not.toHaveStyle({ order: '-1' });
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
+      'Failure 2',
+      'Failure 1',
+    ]);
+  });
+
+  it('[NFR-FE-05] the stack sits below the app header, whose height the shell publishes', async () => {
+    fakeApi({ 'GET /me': () => json(200, ME) });
+    renderApp('/profile');
+    await screen.findByRole('banner');
+    expect(document.documentElement.style.getPropertyValue(HEADER_HEIGHT_PROPERTY)).toMatch(
+      /^\d+(\.\d+)?px$/,
+    );
+    // The stylesheet reads the same property the shell sets.
+    const sheet = readFileSync(resolve(__dirname, '../src/components/Toasts.module.css'), 'utf8');
+    expect(sheet).toContain(`var(${HEADER_HEIGHT_PROPERTY}`);
   });
 
   it('[NFR-FE-05] Dismiss closes it from the keyboard and moves focus to the page', async () => {

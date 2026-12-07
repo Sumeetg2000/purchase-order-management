@@ -127,6 +127,19 @@ test.describe('[FR-VEN-01] vendors end to end', () => {
     await expect(buyerB.getByLabel('Contact name')).toHaveValue('Meera Iyer');
   });
 
+  test('[NFR-FE-09] Save changes is disabled until a value differs, and again once undone', async () => {
+    const path = await addVendor(buyerA, `Quiet Edit ${run}`);
+    await buyerA.goto(`${path}/edit`);
+    const contact = buyerA.getByLabel('Contact name');
+    const save = buyerA.getByRole('button', { name: 'Save changes' });
+    await expect(contact).toHaveValue('Ravi Shah');
+    await expect(save).toBeDisabled();
+    await contact.fill('Ravi Shah Jr');
+    await expect(save).toBeEnabled();
+    await contact.fill(' Ravi Shah ');
+    await expect(save).toBeDisabled();
+  });
+
   test('[NFR-FE-09] deactivate through the dialog; reactivate with none', async () => {
     const name = vendorName('Deactivated');
     const path = await addVendor(buyerA, name);

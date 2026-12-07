@@ -66,7 +66,7 @@ function capped(list: Toast[]): Toast[] {
 /**
  * The app's toasts (ADR-0018), above the routes so they survive navigation. Successes go
  * through one polite live region that is always in the page; errors and warnings are
- * alerts, stacked above it.
+ * alerts. The newest is on top.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [list, setList] = useState<Toast[]>([]);
@@ -133,7 +133,11 @@ function ToastRegion({ list, onDismiss }: { list: Toast[]; onDismiss: (id: numbe
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const success = list.find((toast) => toast.tone === 'success');
-  const problems = list.filter((toast) => toast.tone !== 'success');
+  // Newest first, in the page as on screen.
+  const problems = list.filter((toast) => toast.tone !== 'success').reverse();
+  // The success live region stays last in the page, so it is never moved; when it holds
+  // the newest message it is shown first.
+  const successOnTop = success !== undefined && problems.every((toast) => toast.id < success.id);
 
   const dismiss = useCallback(
     (id: number) => {
@@ -213,7 +217,12 @@ function ToastRegion({ list, onDismiss }: { list: Toast[]; onDismiss: (id: numbe
         </div>
       ))}
       {/* Always in the page, so what is put in it is announced. */}
-      <div className={styles.toast} data-tone="success" data-open={success ? '' : undefined}>
+      <div
+        className={styles.toast}
+        data-tone="success"
+        data-open={success ? '' : undefined}
+        style={successOnTop ? { order: -1 } : undefined}
+      >
         {success && <ToneIcon tone="success" />}
         <div role="status" aria-label="Notifications" className={styles.body}>
           {success && <p key={success.id}>{success.message}</p>}

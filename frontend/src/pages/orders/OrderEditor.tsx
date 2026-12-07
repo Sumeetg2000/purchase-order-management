@@ -27,6 +27,7 @@ import { SEARCH_DEBOUNCE_MS } from '../../components/SearchField';
 import { fieldMessageFor } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
 import { useQueryStates } from '../../hooks/useQueryStates';
+import { hasChanged } from '../../forms/changed';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
@@ -322,12 +323,16 @@ interface OrderFormStart {
   lines: readonly Omit<LineDraft, 'key'>[];
 }
 
+const LINE_KEY = ['key'] as const;
+
 interface OrderFormProps {
   /** The back link above the heading; it goes through the unsaved-changes guard. */
   back: Back;
   heading: string;
   submitLabel: string;
   start: OrderFormStart;
+  /** An edit: Save stays disabled until the vendor or a line differs from the loaded ones. */
+  editing?: boolean;
   /** Where Cancel goes. */
   cancelTo: string;
   send: (body: OrderBody) => Promise<{ data?: Order; error?: unknown; response: Response }>;
@@ -335,28 +340,6 @@ interface OrderFormProps {
   savedMessage: (order: Order) => string;
   /** Starts again from the stored order after a version conflict; edit only. */
   reload?: () => void;
-}
-
-/** Whether two lines hold the same values a save would send. */
-function sameLine(a: LineDraft, b: LineDraft): boolean {
-  return (
-    a.id === b.id &&
-    a.description === b.description &&
-    a.quantity === b.quantity &&
-    a.unitPrice === b.unitPrice
-  );
-}
-
-/**
- * Whether the lines differ from those the form started with. An edit replaces only the
- * line it changes, so an untouched line is the same object and costs one comparison.
- */
-function linesChanged(lines: readonly LineDraft[], from: readonly LineDraft[]): boolean {
-  if (lines.length !== from.length) return true;
-  return lines.some((line, i) => {
-    const before = from[i];
-    return line !== before && (before === undefined || !sameLine(line, before));
-  });
 }
 
 /**
@@ -370,6 +353,7 @@ function OrderForm({
   heading,
   submitLabel,
   start,
+  editing = false,
   cancelTo,
   send,
   savedMessage,
@@ -395,9 +379,12 @@ function OrderForm({
   const scroller = useRef<HTMLDivElement>(null);
 
   const [startedFrom] = useState(() => ({ vendorId: start.vendor?.id, lines }));
-  const guard = useUnsavedChangesGuard(
-    vendor?.id !== startedFrom.vendorId || linesChanged(lines, startedFrom.lines),
-  );
+  // An edit replaces only the line it changes, so an untouched line is the same object
+  // and costs one comparison; the row's React key is not a value.
+  const changed =
+    vendor?.id !== startedFrom.vendorId ||
+    hasChanged(lines, startedFrom.lines, { ignore: LINE_KEY });
+  const guard = useUnsavedChangesGuard(changed);
 
   // TanStack Virtual (ADR-0018) returns functions React Compiler can't memoize, so this
   // component isn't compiled; it re-renders on edits anyway.
@@ -578,7 +565,11 @@ function OrderForm({
           </div>
         )}
         <div className={styles.actions}>
-          <button type="submit" className={controls.primary} disabled={!valid || form.pending}>
+          <button
+            type="submit"
+            className={controls.primary}
+            disabled={!valid || form.pending || (editing && !changed)}
+          >
             {submitLabel}
           </button>
           <Link to={cancelTo} className={controls.button}>
@@ -662,6 +653,7 @@ export function EditOrder() {
       heading={`Edit ${current.poNumber}`}
       submitLabel="Save changes"
       start={startOf(current)}
+      editing
       cancelTo={`/orders/${id}`}
       savedMessage={(order) => `${order.poNumber} saved`}
       send={(body) => editOrder(id, current.version, body)}
