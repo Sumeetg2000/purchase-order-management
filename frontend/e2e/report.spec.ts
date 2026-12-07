@@ -91,7 +91,7 @@ test.describe('[FR-RPT-01] the outstanding report end to end', () => {
 
   test('[FR-RPT-01] the Admin finds it by age band and vendor, and opens its lines', async () => {
     await admin.goto('/reports/outstanding');
-    await admin.getByLabel('Age').selectOption({ label: '0–30 days' });
+    await admin.getByRole('combobox', { name: 'Age' }).selectOption({ label: '0–30 days' });
     await expect(reportRow(admin)).toContainText('0–30 days');
     await reportRow(admin).getByRole('link', { name: 'Acme Supplies' }).click();
     await expect(admin.getByRole('combobox', { name: 'Vendor' })).toHaveValue('Acme Supplies');
