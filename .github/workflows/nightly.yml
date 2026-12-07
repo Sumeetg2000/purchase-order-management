@@ -19,14 +19,14 @@ concurrency:
 
 jobs:
   e2e:
-    name: e2e (all engines)
+    name: e2e
     uses: ./.github/workflows/e2e.yml
     with:
-      browsers: chromium,firefox,webkit
+      # Chromium only, as on main (ADR-0018, amended 2026-12-07).
+      browsers: chromium
       report-name: reports-nightly
       if-no-files-found: warn
-      # Three browsers: the same budget as main's (ci.yml).
-      timeout-minutes: 35
+      timeout-minutes: 20
 
   plans:
     name: plans

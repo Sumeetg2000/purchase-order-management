@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { defineConfig, devices } from '@playwright/test';
 
-// End-to-end tests against the running compose stack (research R19). Chromium on every
-// pull request; E2E_BROWSERS=chromium,firefox,webkit on main and nightly (research R22).
+// End-to-end tests against the running compose stack (research R19). Chromium in CI and
+// nightly (ADR-0018, amended 2026-12-07); E2E_BROWSERS can name firefox or webkit locally.
 // The stack is reached over HTTPS through its e2e-only TLS edge (deploy/e2e), whose
 // certificate is a throwaway self-signed one, so certificate errors are ignored here.
 const ENGINES = {
