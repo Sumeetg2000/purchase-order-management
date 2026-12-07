@@ -109,7 +109,7 @@ export function Users() {
           </select>
         </label>
         <SearchField
-          label="Name or email starts with"
+          label="Name or email"
           className={styles.filter}
           value={filters.q}
           maxLength={USER_SEARCH_MAX_LENGTH}

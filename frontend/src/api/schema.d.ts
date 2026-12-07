@@ -234,7 +234,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Users, filtered by role, status and a name or email prefix, by name then id. */
+        /** Users, filtered by role, status and text anywhere in the name or email (case-insensitive), by name then id. */
         get: operations["listUsers"];
         put?: never;
         post?: never;
@@ -388,7 +388,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Vendors, active by default, filtered by status and a name prefix, by name. */
+        /** Vendors, active by default, filtered by status and text anywhere in the name (ignoring case and spacing), by name. */
         get: operations["listVendors"];
         put?: never;
         /** Add a vendor; a name another vendor has, ignoring case and spacing, is refused. */
@@ -475,7 +475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Orders the caller may read, newest first (by PO number with a PO-number prefix), filtered by status, vendor, PO-number prefix and created date. */
+        /** Orders the caller may read, newest first (by PO number with a PO-number search), filtered by status, vendor, text anywhere in the PO number and created date. */
         get: operations["listOrders"];
         put?: never;
         /** Raise a draft order against an active vendor; the PO number, line totals and total are derived. */
@@ -580,7 +580,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Pending orders the caller may approve (never their own), oldest submission first; its total is the pending-approvals count. */
+        /** Pending orders the caller may approve (never their own), oldest submission first (by PO number, newest first, with a search for text anywhere in the PO number); its total is the pending-approvals count. */
         get: operations["listApprovalQueue"];
         put?: never;
         post?: never;

@@ -129,11 +129,19 @@ describe('[FR-ACC-07] users: login bookkeeping and admin-list indexes (0007)', (
     }
   });
 
-  it('[FR-ADM-01] has the admin-list indexes, including the case-insensitive prefix ones', async () => {
+  it('[FR-ADM-01] has the admin-list indexes, including the case-insensitive contains ones', async () => {
     const client = await admin();
+    // Migration 0018 replaced the prefix indexes with trigram ones (ADR-0016, amended
+    // 2026-12-03).
     expect(await indexes(client, 'users')).toEqual([
-      ['users_lower_email_prefix_idx', '(lower(email) text_pattern_ops)'],
-      ['users_lower_name_prefix_idx', '(lower(name) text_pattern_ops)'],
+      [
+        'users_lower_email_trgm_idx',
+        'CREATE INDEX users_lower_email_trgm_idx ON public.users USING gin (lower(email) trgm.gin_trgm_ops)',
+      ],
+      [
+        'users_lower_name_trgm_idx',
+        'CREATE INDEX users_lower_name_trgm_idx ON public.users USING gin (lower(name) trgm.gin_trgm_ops)',
+      ],
       ['users_name_id_idx', '(name, id)'],
       ['users_status_name_id_idx', '(status, name, id)'],
     ]);

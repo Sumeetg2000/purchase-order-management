@@ -19,7 +19,9 @@ import {
 } from 'react-aria-components';
 import { Link, useNavigate, useParams } from 'react-router';
 import { isFieldCode } from '@po/contracts';
+import { useSectionBack, type Back } from '../../app/navigation-memory';
 import { newIdempotencyKey } from '../../api/idempotency-key';
+import { BackLink } from '../../components/BackLink';
 import { failureMessage, type ApiFailure } from '../../api/submit';
 import { SEARCH_DEBOUNCE_MS } from '../../components/SearchField';
 import { fieldMessageFor } from '../../errors/messages';
@@ -321,6 +323,8 @@ interface OrderFormStart {
 }
 
 interface OrderFormProps {
+  /** The back link above the heading; it goes through the unsaved-changes guard. */
+  back: Back;
   heading: string;
   submitLabel: string;
   start: OrderFormStart;
@@ -362,6 +366,7 @@ function linesChanged(lines: readonly LineDraft[], from: readonly LineDraft[]): 
  * conflict's Reload order. Saves with no dialog: a save is reversible.
  */
 function OrderForm({
+  back,
   heading,
   submitLabel,
   start,
@@ -502,6 +507,7 @@ function OrderForm({
   return (
     <>
       <title>{`${heading} · Purchase Orders`}</title>
+      <BackLink {...back} />
       <h1>{heading}</h1>
       <form className={styles.editor} onSubmit={(event) => void save(event)}>
         <VendorPicker
@@ -592,8 +598,10 @@ function OrderForm({
  */
 export function NewOrder() {
   const attempt = useRef<{ key: string; body: string }>(undefined);
+  const back = useSectionBack('orders');
   return (
     <OrderForm
+      back={back}
       heading="New order"
       submitLabel="Create order"
       start={{ lines: [] }}
@@ -638,6 +646,7 @@ export function EditOrder() {
     return (
       <>
         <title>Edit order · Purchase Orders</title>
+        <BackLink to={`/orders/${id}`} label="Order" />
         <h1>Edit order</h1>
         {states.view}
       </>
@@ -649,6 +658,7 @@ export function EditOrder() {
   return (
     <OrderForm
       key={current.version}
+      back={{ to: `/orders/${id}`, label: current.poNumber }}
       heading={`Edit ${current.poNumber}`}
       submitLabel="Save changes"
       start={startOf(current)}

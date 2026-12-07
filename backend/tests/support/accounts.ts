@@ -83,10 +83,16 @@ export async function accountsHarness(start?: Date) {
 
   /** A user seeded as the superuser (no audit); password null leaves none set. */
   async function seedUser(
-    options: { roles?: string; status?: string; password?: string | null; name?: string } = {},
+    options: {
+      roles?: string;
+      status?: string;
+      password?: string | null;
+      name?: string;
+      email?: string;
+    } = {},
   ): Promise<SeededUser> {
     const id = randomUUID();
-    const email = `${id.slice(0, 8)}@example.local`;
+    const email = options.email ?? `${id.slice(0, 8)}@example.local`;
     const password = options.password === undefined ? PASSWORD : options.password;
     const name = options.name ?? 'Asha Rao';
     const status = options.status ?? 'ACTIVE';

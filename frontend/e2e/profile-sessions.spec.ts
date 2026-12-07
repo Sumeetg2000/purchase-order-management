@@ -65,9 +65,10 @@ test.describe('[FR-ACC-06] profile and sessions', () => {
     await page.getByLabel('Current password').fill(E2E_PASSWORD);
     await page.getByLabel('New password').fill(NEW_PASSWORD);
     await page.getByLabel('Confirm password').fill(NEW_PASSWORD);
+    // No confirmation dialog: the hint under the form says what changing it does.
+    await expect(page.getByText('Changing it logs out your other sessions.')).toBeVisible();
     await page.getByRole('button', { name: 'Change password' }).click();
-    const dialog = page.getByRole('alertdialog', { name: 'Change your password?' });
-    await dialog.getByRole('button', { name: 'Change password' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(successToast(page)).toHaveText(
       'Password changed. Your other sessions were logged out',
     );

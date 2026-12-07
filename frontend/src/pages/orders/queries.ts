@@ -89,7 +89,7 @@ export function useApprovalPolicy() {
   });
 }
 
-/** Active vendors whose name starts with `q`, for the order's vendor picker. */
+/** Active vendors whose name contains `q`, for the order's vendor picker. */
 export function useActiveVendors(q: string | undefined) {
   const query = definedParams({ status: 'ACTIVE' as const, q });
   return useQuery({

@@ -13,10 +13,14 @@ export const USER_COUNT = 10_000;
 export const OPEN_REQUESTS = 1_500;
 export const CLOSED_REQUESTS = 4_000;
 /**
- * The prefix the search plans look for: names start with one of 26 syllables, so about 1
- * user in 26 matches, and it sorts late, so a walk of the name order that filters shows.
+ * The searches, matched anywhere in the name or email (ADR-0016, amended 2026-12-03):
+ * names start with one of 26 syllables, so about 1 user in 26 holds this one, and it sorts
+ * late, so a walk of the name order that filters shows; the email domain every user
+ * holds; and a two-character search no user holds, which no trigram index can serve.
  */
-export const USER_QUERY_PREFIX = 'wil';
+export const USER_SEARCH = 'wil';
+export const USER_SEARCH_COMMON = '@example';
+export const USER_SEARCH_SHORT = 'zq';
 /** A deep page, offset (DEEP_PAGE - 1) × page size: measured with no target (ADR-0012). */
 export const DEEP_PAGE = 100;
 
@@ -119,23 +123,31 @@ export function userPlanQueries(): PlanQuery[] {
     ['role-none', 'NONE', undefined, undefined],
     ['status-active', undefined, 'ACTIVE', undefined],
     ['status-deactivated', undefined, 'DEACTIVATED', undefined],
-    ['q', undefined, undefined, USER_QUERY_PREFIX],
+    ['q', undefined, undefined, USER_SEARCH],
+    ['q-common', undefined, undefined, USER_SEARCH_COMMON],
+    ['q-short', undefined, undefined, USER_SEARCH_SHORT],
   ];
   for (const [name, role, status, q] of userFilters) {
+    // A search may read every user (10,000): through the trigram indexes and a sort of the
+    // matches, or along the name order, filtering (ADR-0016 and ADR-0012, amended
+    // 2026-12-03).
+    const wide = q !== undefined;
+    const trigram = q === USER_SEARCH_SHORT ? { trigram: false } : {};
     for (const page of [1, DEEP_PAGE]) {
       const offset = (page - 1) * limit;
       queries.push({
         name: `users-${name}-page-${String(page)}`,
         sql: captured((db) => listUsers(db, { role, status, q, offset, limit })).page,
         page: true,
-        rowsBound: offset + limit,
+        rowsBound: wide ? USER_COUNT : offset + limit,
+        ...trigram,
       });
     }
     queries.push({
       name: `users-${name}-count`,
       sql: captured((db) => listUsers(db, { role, status, q, offset: 0, limit })).count,
       page: false,
-      rowsBound: 0,
+      rowsBound: wide ? USER_COUNT : 0,
     });
   }
   for (const [name, status] of [
@@ -171,10 +183,6 @@ export function userPlanQueries(): PlanQuery[] {
 export const PLAN_EXCEPTIONS: Readonly<Record<string, string>> = {
   'users-role-none-page-1': 'no-role users filtered out of name order (no index on roles)',
   'users-role-none-page-100': 'no-role users filtered out of name order (no index on roles)',
-  'users-q-page-1':
-    'name-or-email prefix filtered out of name order (OR defeats both prefix indexes)',
-  'users-q-page-100':
-    'name-or-email prefix filtered out of name order (OR defeats both prefix indexes)',
   'users-role-buyer-count':
     'role is an array element: counted by reading users (no index on roles)',
   'users-role-none-count': 'no-role users counted by reading users (no index on roles)',

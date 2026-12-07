@@ -20,7 +20,14 @@ import { createReportsService, type ReportsService } from '../../src/reports/ser
 import { testClock } from '../support/clock.js';
 import { createTestDatabase, type TestDatabase } from '../support/db.js';
 import { testLogger } from '../support/log-capture.js';
-import { ORDER_COUNT, orderPlanIds, seedOrderPlanData } from './orders-fixture.js';
+import {
+  ORDER_COUNT,
+  PO_SEARCH,
+  PO_SEARCH_COMMON,
+  PO_SEARCH_SHORT,
+  orderPlanIds,
+  seedOrderPlanData,
+} from './orders-fixture.js';
 
 // The order and approval services' timings on the plan fixture (FR-022, SC-005, SC-006,
 // ADR-0012): raising, replacing and submitting a 500-line order within 500 ms; the busiest
@@ -195,6 +202,33 @@ describe('[NFR-PERF-01] order service timings on the plan fixture', () => {
     }
     results.busiestBuyerPageP95 = Math.round(p95(samples));
     expect(results.busiestBuyerPageP95).toBeLessThanOrEqual(LIST_P95_MS);
+  });
+
+  it('[NFR-PERF-01] PO-number searches, first page: p95 within 150 ms, the worst short search included', async () => {
+    // Selective, common, and a one-character search no order holds (it walks the whole
+    // scope): the busiest Buyer's list, the Approver's list (95,000 non-draft orders) and
+    // the queue (ADR-0012, amended 2026-12-03).
+    const over: string[] = [];
+    for (const poNumber of [PO_SEARCH, PO_SEARCH_COMMON, PO_SEARCH_SHORT]) {
+      const listQuery = orderListQuery.parse({ poNumber });
+      const queueQuery = approvalQueueQuery.parse({ poNumber });
+      const lists: [string, () => Promise<unknown>][] = [
+        ['buyer', () => orders.listOrders(buyer, listQuery)],
+        ['approver', () => orders.listOrders(approver, listQuery)],
+        ['queue', () => approvals.listApprovalQueue(approver, queueQuery)],
+      ];
+      for (const [name, run] of lists) {
+        const samples: number[] = [];
+        const ignored: number[] = [];
+        for (let i = 0; i < WARM_UP_RUNS + TIMED_RUNS; i += 1) {
+          await timed(i < WARM_UP_RUNS ? ignored : samples, run);
+        }
+        const key = `poSearch-${name}-${poNumber}P95`;
+        results[key] = Math.round(p95(samples));
+        if ((results[key] ?? 0) > LIST_P95_MS) over.push(key);
+      }
+    }
+    expect(over).toEqual([]);
   });
 
   it('[NFR-PERF-01] submitting a 500-line order within 500 ms, approving and cancelling it within 150 ms each, p95', async () => {

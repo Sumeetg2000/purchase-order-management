@@ -60,7 +60,7 @@ export const approvalRound = z
 export const approvalQueueQuery = z.strictObject({
   ...pageQueryShape,
   vendorId: z.uuid().optional(),
-  /** With a prefix the queue is sorted by PO number, newest first (as order lists). */
+  /** Text anywhere in the PO number; the queue is then sorted by PO number, newest first. */
   poNumber: poNumberPrefix.optional(),
 });
 

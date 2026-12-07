@@ -144,6 +144,32 @@
   padding: var(--space-2) var(--space-3);
 }
 
+/*
+ * On a narrow screen each line is a card (table.module.css): its name, "Outstanding: N",
+ * then the quantity input full width under its label. The name wraps.
+ */
+@media (max-width: 40rem) {
+  .lines tbody td[data-cell='title'] {
+    white-space: normal;
+  }
+
+  .lines tbody td.quantity {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .lines tbody td.quantity::before {
+    content: attr(data-label);
+  }
+
+  .lines tbody td.quantity input {
+    width: 100%;
+  }
+}
+
 /* Numbers and money: right-aligned, digits lined up. */
 .number {
   text-align: right;
@@ -353,4 +379,10 @@
   flex-direction: column;
   gap: var(--space-1);
   max-width: 24rem;
+}
+
+/* The forms' field gap between Receipt date (or its error) and Note; a class, since the
+   date picker puts a hidden element of its own between them. */
+.noteField {
+  margin-top: var(--space-4);
 }

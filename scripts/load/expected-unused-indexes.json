@@ -61,11 +61,11 @@
   },
   {
     "index": "purchase_orders_nondraft_po_number_idx",
-    "reason": "PO-number prefix search for Approvers: used by its committed plans at 100,000 orders; at 10,000 the planner chooses another path."
+    "reason": "PO-number order for an Approver's PO-number search: used by its committed plans at 100,000 orders; at 10,000 the planner chooses another path."
   },
   {
     "index": "purchase_orders_owner_po_number_idx",
-    "reason": "A Buyer's PO-number prefix search: used by its committed plans at 100,000 orders; at 10,000 the planner chooses another path."
+    "reason": "A Buyer's PO-number search in PO-number order: used by its committed plans at 100,000 orders; at 10,000 the planner chooses another path."
   },
   {
     "index": "purchase_orders_owner_vendor_created_idx",
@@ -73,7 +73,7 @@
   },
   {
     "index": "purchase_orders_pending_po_number_idx",
-    "reason": "Approval queue by PO-number prefix: used by its committed plans at 100,000 orders; this run's queue is empty when read."
+    "reason": "Approval queue searched by PO number, in PO-number order: used by its committed plans at 100,000 orders; this run's queue is empty when read."
   },
   {
     "index": "purchase_orders_pending_submitted_idx",
@@ -82,6 +82,10 @@
   {
     "index": "purchase_orders_pending_vendor_submitted_idx",
     "reason": "Approval queue by vendor: used by its committed plans at 100,000 orders; this run's queue is empty when read."
+  },
+  {
+    "index": "purchase_orders_po_number_trgm_idx",
+    "reason": "PO number search (contains, migration 0018): used by its committed plans at 100,000 orders, where the plan tests require it outside a Buyer's own list; at this run's 10,000 orders the planner walks the PO-number order instead."
   },
   {
     "index": "purchase_orders_status_created_idx",
@@ -110,6 +114,14 @@
   {
     "index": "sessions_ended_idx",
     "reason": "The 90-day session purge (maintenance service, purge.ts), which does not run during a load test."
+  },
+  {
+    "index": "users_lower_email_trgm_idx",
+    "reason": "Admin user search by email text (contains, migration 0018): used by its committed plans at 10,000 users; this run has 23 users, which the planner reads directly."
+  },
+  {
+    "index": "users_lower_name_trgm_idx",
+    "reason": "Admin user search by name text (contains, migration 0018): used by its committed plans at 10,000 users; this run has 23 users, which the planner reads directly."
   },
   {
     "index": "users_name_id_idx",

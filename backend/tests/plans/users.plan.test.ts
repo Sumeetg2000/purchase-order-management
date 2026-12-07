@@ -9,7 +9,7 @@ import {
   seedUserPlanData,
   userPlanQueries,
 } from './users-fixture.js';
-import { literals, type PlanQuery } from './vendors-fixture.js';
+import { literals, searchProblems, type PlanQuery } from './vendors-fixture.js';
 
 // The Admin's user list and access-request list at ADR-0012's 10,000 users (slice 7,
 // closing ADR-0021): every filter's page reads through an index and stops at the page,
@@ -111,7 +111,8 @@ describe('[NFR-PERF-01] admin list plans at 10,000 users', () => {
   it('[NFR-PERF-01] page queries with bound values: through an index, nothing past the page', async () => {
     const problems: Record<string, string[]> = {};
     for (const query of queries.filter((q) => q.page)) {
-      const found = pageProblems(await explain(query.sql.text, query.sql.values), query.rowsBound);
+      const plan = await explain(query.sql.text, query.sql.values);
+      const found = [...pageProblems(plan, query.rowsBound), ...searchProblems(plan, query)];
       if (found.length > 0) problems[query.name] = found;
     }
     expect(unaccepted(problems)).toEqual({});
@@ -124,14 +125,12 @@ describe('[NFR-PERF-01] admin list plans at 10,000 users', () => {
       for (const query of queries.filter((q) => q.page)) {
         await app.query(`PREPARE plan_check AS ${query.sql.text}`);
         try {
-          const found = pageProblems(
-            await explain(
-              query.sql.values.length === 0
-                ? 'EXECUTE plan_check'
-                : `EXECUTE plan_check(${literals(app, query.sql)})`,
-            ),
-            query.rowsBound,
+          const plan = await explain(
+            query.sql.values.length === 0
+              ? 'EXECUTE plan_check'
+              : `EXECUTE plan_check(${literals(app, query.sql)})`,
           );
+          const found = [...pageProblems(plan, query.rowsBound), ...searchProblems(plan, query)];
           if (found.length > 0) problems[query.name] = found;
         } finally {
           await app.query('DEALLOCATE plan_check');
@@ -150,7 +149,7 @@ describe('[NFR-PERF-01] admin list plans at 10,000 users', () => {
       const found = nodes(plan).flatMap((n) => {
         const table = n['Relation Name'];
         const removed = (n['Rows Removed by Filter'] ?? 0) * (n['Actual Loops'] ?? 1);
-        return table !== undefined && TABLES.has(table) && removed > 0
+        return table !== undefined && TABLES.has(table) && removed > query.rowsBound
           ? [`${n['Node Type']} on ${table} reads ${String(removed)} rows it doesn't count`]
           : [];
       });

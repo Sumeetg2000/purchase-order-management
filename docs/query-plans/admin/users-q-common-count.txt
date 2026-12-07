@@ -1,0 +1,6 @@
+-- SELECT count(*) AS total FROM users WHERE (lower(name) LIKE '%' || lower($1) || '%' OR lower(email) LIKE '%' || lower($2) || '%')
+-- values: ["@example","@example"]
+
+Aggregate
+  ->  Seq Scan on users
+        Filter: ((lower(name) ~~ '%@example%'::text) OR (lower(email) ~~ '%@example%'::text))

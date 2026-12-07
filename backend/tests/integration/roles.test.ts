@@ -287,6 +287,25 @@ describe('[NFR-AUD-02] roles and privileges snapshot', () => {
     expect(database.map((g) => g.grant)).toEqual(['po_app CONNECT', 'po_maintenance CONNECT']);
   });
 
+  it('[NFR-AUD-02] pg_trgm lives in its own schema, which only po_owner may use', async () => {
+    const { admin } = await freshDb();
+    const extension = await rows<{ schema: string; owner: string }>(
+      admin,
+      `SELECT n.nspname AS schema, pg_get_userbyid(n.nspowner) AS owner
+         FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
+        WHERE e.extname = 'pg_trgm'`,
+    );
+    expect(extension).toEqual([{ schema: 'trgm', owner: 'po_owner' }]);
+    const grants = await rows<{ grant: string }>(
+      admin,
+      `SELECT CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END || ' ' || a.privilege_type AS grant
+         FROM pg_namespace n
+         CROSS JOIN LATERAL aclexplode(coalesce(n.nspacl, acldefault('n', n.nspowner))) a
+        WHERE n.nspname = 'trgm' AND a.grantee <> n.nspowner ORDER BY 1`,
+    );
+    expect(grants).toEqual([]);
+  });
+
   it('[NFR-AUD-02] no default privileges are configured', async () => {
     const { admin } = await freshDb();
     const defaults = await rows<{ role: string; objtype: string }>(

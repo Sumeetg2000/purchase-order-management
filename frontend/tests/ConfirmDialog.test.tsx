@@ -6,6 +6,7 @@ import { ProblemError } from '../src/api/client';
 import { ConfirmDialog, type ConfirmDialogProps } from '../src/components/ConfirmDialog';
 import { errorMessages } from '../src/errors/messages';
 import { axeViolations } from './support/axe';
+import { summaryOf, warningOf } from './support/dialogs';
 
 type Overrides = Partial<ConfirmDialogProps>;
 
@@ -67,7 +68,7 @@ describe('[NFR-FE-09] ConfirmDialog', () => {
 
   it('[NFR-FE-09] starts with focus on the safe button', async () => {
     await openDialog();
-    expect(screen.getByRole('button', { name: 'Go back' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
   });
 
   it('[NFR-FE-09] Escape, an outside click and the safe button close it, and focus returns to the trigger', async () => {
@@ -87,7 +88,7 @@ describe('[NFR-FE-09] ConfirmDialog', () => {
     });
 
     await user.click(screen.getByRole('button', { name: 'Cancel order…' }));
-    await user.click(await screen.findByRole('button', { name: 'Go back' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Cancel order…' })).toHaveFocus();
@@ -102,7 +103,7 @@ describe('[NFR-FE-09] ConfirmDialog', () => {
     expect(screen.getByRole('button', { name: /Cancel order/ })).toBeDisabled();
     await user.keyboard('{Escape}');
     await user.click(document.body);
-    expect(screen.getByRole('button', { name: 'Go back' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     pending.resolve();
@@ -195,6 +196,35 @@ describe('[NFR-FE-09] ConfirmDialog', () => {
       reason: { label: 'Reason for cancelling', minLength: 5, maxLength: 200 },
       error: { problem: { code: 'INTERNAL_ERROR', correlationId: 'req-dialog-0002' } },
     });
+    expect(await axeViolations(dialog)).toEqual([]);
+  });
+
+  it('[NFR-FE-09] the safe button says Cancel unless the caller names it', async () => {
+    const { dialog } = await openDialog();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
+  it('[NFR-FE-09] shows the summary block with bold values, then the consequence, then a warning box', async () => {
+    const { dialog } = await openDialog({
+      summary: [
+        { label: 'Order', value: 'PO-2026-27-000123' },
+        { label: 'Vendor', value: 'Acme Supplies' },
+        { label: 'Total', value: '₹1,50,000.00' },
+      ],
+      warning: 'Asha is the only Approver.',
+    });
+    expect(summaryOf(dialog)).toEqual([
+      'Order: PO-2026-27-000123',
+      'Vendor: Acme Supplies',
+      'Total: ₹1,50,000.00',
+    ]);
+    const value = within(dialog).getByText('Acme Supplies');
+    expect(value.tagName).toBe('DD');
+    expect(getComputedStyle(value).fontWeight).toMatch(/600|700|bold/);
+    expect(warningOf(dialog)).toHaveTextContent('Asha is the only Approver.');
+    expect(dialog).toHaveAccessibleDescription(
+      "Order PO-2026-27-000123 Vendor Acme Supplies Total ₹1,50,000.00 The supplier will be told the order is cancelled. This can't be undone. Asha is the only Approver.",
+    );
     expect(await axeViolations(dialog)).toEqual([]);
   });
 });

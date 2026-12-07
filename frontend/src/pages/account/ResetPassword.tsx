@@ -6,6 +6,8 @@ import { api } from '../../api/app-client';
 import { failureMessage } from '../../api/submit';
 import { messageForProblem, sentenceFor } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
+import { LOGIN_PATH } from '../../auth/return-to';
+import { BackLink } from '../../components/BackLink';
 import { AccountLayout } from '../../components/AccountLayout';
 import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordFields';
 import { useFailureToast } from '../../components/Toasts';
@@ -69,6 +71,7 @@ export function ResetPassword() {
   return (
     <AccountLayout>
       <title>Set a new password · Purchase Orders</title>
+      <BackLink to={LOGIN_PATH} label="Back to log in" />
       <h1>Set a new password</h1>
       {done ? (
         <p role="status" className={styles.notice}>

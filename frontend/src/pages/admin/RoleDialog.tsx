@@ -17,9 +17,10 @@ import { classes } from '../../styles/classes';
 import css from './admin.module.css';
 import { useAdminDialogAction } from './dialog-action';
 import { OpenOrdersNote } from './OpenOrdersNote';
+import { userSummary } from './user-summary';
 import { useActiveApproverCount, useUserDetail } from './queries';
 
-const styles = classes(css, 'radios', 'warning');
+const styles = classes(css, 'radios');
 
 const keyOf = (set: readonly string[]) => set.join('+');
 
@@ -30,9 +31,10 @@ export interface RoleDialogProps {
 }
 
 /**
- * Change role (ADR-0018): old → new, the user's open orders, and that their sessions end;
- * assigning a first role says it resolves the access request, and making the only
- * Approver a Buyer too warns that their own orders above the threshold can't be approved.
+ * Change role (ADR-0018): the user, old → new, the user's open orders, and, once the role
+ * changes, that their sessions end; assigning a first role says it resolves the access
+ * request, and making the only Approver a Buyer too warns, in a warning box, that their
+ * own orders above the threshold can't be approved.
  */
 export function RoleDialog({ user, onDone, onClose }: RoleDialogProps) {
   const detail = useUserDetail(user.id);
@@ -68,10 +70,19 @@ export function RoleDialog({ user, onDone, onClose }: RoleDialogProps) {
     <ConfirmDialog
       title={`Change role for ${user.name}?`}
       confirmLabel="Change role"
+      summary={current ? userSummary(current) : []}
       confirmDisabled={!changed}
       onConfirm={confirm}
       onClose={onClose}
       error={action.error ?? (detail.isError ? failureFrom(detail.error) : undefined)}
+      warning={
+        onlyApproverWarning ? (
+          <p>
+            {user.name} is the only Approver, so their own orders above the approval threshold
+            can&apos;t be approved.
+          </p>
+        ) : undefined
+      }
     >
       {detail.isError ? null : !current ? (
         <Loading label="Loading the user" />
@@ -97,14 +108,8 @@ export function RoleDialog({ user, onDone, onClose }: RoleDialogProps) {
             </p>
           )}
           <OpenOrdersNote counts={current.openOrders} />
-          <p>Their sessions will end and they&apos;ll need to log in again.</p>
+          {changed && <p>Their sessions will end and they&apos;ll need to log in again.</p>}
           {current.roles.length === 0 && <p>This also resolves their access request.</p>}
-          {onlyApproverWarning && (
-            <p className={styles.warning}>
-              {user.name} is the only Approver, so their own orders above the approval threshold
-              can&apos;t be approved.
-            </p>
-          )}
         </>
       )}
     </ConfirmDialog>

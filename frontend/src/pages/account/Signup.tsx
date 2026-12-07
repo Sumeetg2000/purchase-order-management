@@ -4,6 +4,8 @@ import { api } from '../../api/app-client';
 import { failureMessage } from '../../api/submit';
 import { messageForProblem } from '../../errors/messages';
 import { useApiForm } from '../../hooks/useApiForm';
+import { LOGIN_PATH } from '../../auth/return-to';
+import { BackLink } from '../../components/BackLink';
 import { AccountLayout } from '../../components/AccountLayout';
 import { FormField } from '../../components/FormField';
 import { useFailureToast } from '../../components/Toasts';
@@ -43,6 +45,7 @@ export function Signup() {
   return (
     <AccountLayout>
       <title>Sign up · Purchase Orders</title>
+      <BackLink to={LOGIN_PATH} label="Back to log in" />
       <h1>Sign up</h1>
       {sentTo ? (
         <p role="status" className={styles.notice}>

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
+import { expectDialog } from './support/dialogs';
 import { fakeApi, json, ME, problem, type Handler } from './support/fake-api';
 import { order, ORDER_ID, pendingOrder, pendingRound, policy } from './support/orders';
 import { renderApp } from './support/render-app';
@@ -39,46 +40,50 @@ async function openDialog() {
 const notifications = () => screen.getByRole('status', { name: 'Notifications' });
 
 describe('[FR-APR-01] the Submit order dialog', () => {
-  it('[FR-APR-01] if the policy cannot be read, says the expected outcome is unavailable', async () => {
+  it('[FR-APR-01] if the policy cannot be read, says approval is decided on submit', async () => {
     submitApi(order({ total: '150000.0000' }), {
       'GET /approval-policy': () => problem(500, 'INTERNAL_ERROR'),
     });
     const { dialog } = await openDialog();
     expect(
-      await within(dialog).findByText(
-        "The expected outcome isn't available right now; submitting still routes the order.",
-        { exact: false },
-      ),
+      await within(dialog).findByText('Approval is decided when you submit.'),
     ).toBeInTheDocument();
     expect(dialog).not.toHaveTextContent('Checking the approval policy');
+    expect(dialog).not.toHaveTextContent('expected');
   });
 
-  it('[NFR-FE-09] names the order and total, the expected approval, and what submitting means', async () => {
+  it('[NFR-FE-09] the title names the order, the summary its vendor and total; it goes to approval, and Submit order', async () => {
     submitApi(order({ total: '150000.0000' }));
     const { dialog } = await openDialog();
-    expect(dialog).toHaveAccessibleName('Submit PO-2026-27-000123?');
-    expect(dialog).toHaveTextContent('₹1,50,000.00');
-    expect(dialog).toHaveTextContent('Will go to the Approver for approval');
-    expect(dialog).toHaveTextContent(
-      "You can't edit it after submitting; you can withdraw it while it's pending.",
-    );
-    expect(dialog).toHaveTextContent('expected');
-    expect(within(dialog).getByRole('button', { name: 'Keep editing' })).toHaveFocus();
+    expect(
+      await within(dialog).findByText("Goes to approval. You can withdraw it while it's pending."),
+    ).toBeInTheDocument();
+    expectDialog(dialog, {
+      title: 'Submit PO-2026-27-000123?',
+      summary: ['Vendor: Acme Supplies', 'Total: ₹1,50,000.00'],
+      confirm: 'Submit order',
+      cancel: 'Cancel',
+      danger: false,
+    });
+    expect(dialog).not.toHaveTextContent('expected');
+    expect(dialog).not.toHaveTextContent('approval limit');
+    expect(dialog).not.toHaveTextContent("can't edit");
     expect(await axeViolations(document.body)).toEqual([]);
   });
 
-  it('[FR-APR-01] at or below the lowest tier it expects an auto-approval', async () => {
+  it('[FR-APR-01] at or below the lowest tier it says it is approved automatically, with the threshold', async () => {
     submitApi(order({ total: '100000.0000' }));
     const { dialog } = await openDialog();
-    expect(dialog).toHaveTextContent(
-      'Within your approval limit, so it will be approved automatically.',
-    );
+    expect(
+      await within(dialog).findByText('Approved automatically: at or below ₹1,00,000.00.'),
+    ).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent('approval limit');
   });
 
   it('[FR-APR-01] submits with If-Match and no body, then shows the actual outcome', async () => {
     const seen = submitApi(order({ total: '150000.0000' }));
     const { user, dialog } = await openDialog();
-    await user.click(within(dialog).getByRole('button', { name: 'Submit' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Submit order' }));
     expect(
       await within(notifications()).findByText(
         'PO-2026-27-000123 submitted. It is waiting for approval',
@@ -105,7 +110,7 @@ describe('[FR-APR-01] the Submit order dialog', () => {
         ),
     });
     const { user, dialog } = await openDialog();
-    await user.click(within(dialog).getByRole('button', { name: 'Submit' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Submit order' }));
     expect(
       await within(notifications()).findByText(
         'PO-2026-27-000123 submitted and approved automatically',
@@ -118,7 +123,7 @@ describe('[FR-APR-01] the Submit order dialog', () => {
       [SUBMIT]: () => problem(409, 'INVALID_STATE_TRANSITION'),
     });
     const { user, dialog } = await openDialog();
-    await user.click(within(dialog).getByRole('button', { name: 'Submit' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Submit order' }));
     await waitFor(() => {
       expect(within(dialog).getByRole('button', { name: 'Reload order' })).toBeInTheDocument();
     });
@@ -130,7 +135,7 @@ describe('[FR-APR-01] the Submit order dialog', () => {
       [SUBMIT]: () => problem(409, 'VERSION_CONFLICT'),
     });
     const { user, dialog } = await openDialog();
-    await user.click(within(dialog).getByRole('button', { name: 'Submit' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Submit order' }));
     await waitFor(() => {
       expect(screen.queryByRole('alertdialog')).toBeNull();
     });
@@ -143,7 +148,7 @@ describe('[FR-APR-01] the Submit order dialog', () => {
   it('[FR-VEN-03] an inactive vendor is said inside the dialog', async () => {
     submitApi(order(), { [SUBMIT]: () => problem(409, 'VENDOR_INACTIVE') });
     const { user, dialog } = await openDialog();
-    await user.click(within(dialog).getByRole('button', { name: 'Submit' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Submit order' }));
     expect(await within(dialog).findByText(/This vendor is deactivated/)).toBeInTheDocument();
   });
 });

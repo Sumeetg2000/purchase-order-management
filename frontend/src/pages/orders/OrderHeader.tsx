@@ -8,6 +8,8 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useCan } from '../../auth/can';
 import { useCurrentUser } from '../../auth/current-user';
+import { useOrderBack } from '../../app/navigation-memory';
+import { BackLink } from '../../components/BackLink';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/Toasts';
@@ -58,6 +60,7 @@ interface OrderHeaderProps {
  */
 export function OrderHeader({ order, onReload, onRecord, recording = false }: OrderHeaderProps) {
   const toast = useToast();
+  const back = useOrderBack();
   const [deleting, setDeleting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -209,6 +212,7 @@ export function OrderHeader({ order, onReload, onRecord, recording = false }: Or
   return (
     <>
       <PageHeader
+        back={<BackLink {...back} />}
         title={order.poNumber}
         status={
           <>

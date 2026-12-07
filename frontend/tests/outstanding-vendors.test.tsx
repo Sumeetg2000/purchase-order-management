@@ -1,9 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
 import { fakeApi, json, ME, type Handler } from './support/fake-api';
 import { renderApp } from './support/render-app';
-import { ACME_ID } from './support/vendors';
+import { ACME_ID, vendor } from './support/vendors';
 
 // The outstanding report's By vendor view (specs/008-outstanding-report/contracts/ui.md):
 // per vendor, the orders, the count per age band and the oldest approval; each vendor
@@ -28,6 +28,7 @@ function vendorsApi(handlers: Record<string, Handler> = {}) {
       json(200, { items: [vendorRow()], page: 1, pageSize: 20, total: 1, asOf: '2026-11-26' }),
     'GET /reports/outstanding': () =>
       json(200, { items: [], page: 1, pageSize: 20, total: 0, asOf: '2026-11-26' }),
+    [`GET /vendors/${ACME_ID}`]: () => json(200, vendor()),
     ...handlers,
   });
 }
@@ -99,7 +100,9 @@ describe('[FR-RPT-01] the outstanding report, By vendor view', () => {
     const seen = vendorsApi();
     const app = renderApp('/reports/outstanding/vendors');
     await app.user.click(await screen.findByRole('link', { name: 'Acme Supplies' }));
-    await screen.findByText(/One vendor/);
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Vendor' })).toHaveValue('Acme Supplies');
+    });
     const calls = seen
       .filter((r) => new URL(r.url).pathname.endsWith('/reports/outstanding'))
       .map((r) => new URL(r.url).searchParams.get('vendorId'));

@@ -8,6 +8,7 @@ import {
 import { Link } from 'react-router';
 import { Pager } from '../../components/Pager';
 import { SearchField } from '../../components/SearchField';
+import { VendorFilter } from '../../components/VendorFilter';
 import { formatAge, formatShortDateTime } from '../../format/date';
 import { TEXT, useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
@@ -22,7 +23,7 @@ const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLin
 
 /**
  * Orders waiting for the caller's approval (specs/005-submit-approve/contracts/ui.md):
- * oldest submission first, never their own; vendor and PO-number prefix filters and the
+ * oldest submission first, never their own; vendor and PO-number filters and the
  * page in the URL; the marker on an order whose owner can no longer act.
  */
 export function ApprovalQueue() {
@@ -56,7 +57,7 @@ export function ApprovalQueue() {
         }}
       >
         <SearchField
-          label="PO number starts with"
+          label="PO number"
           className={styles.filter}
           value={params.poNumber}
           maxLength={PO_NUMBER_PREFIX_MAX}
@@ -64,19 +65,18 @@ export function ApprovalQueue() {
             show({ poNumber }, { replace: true });
           }}
         />
-        {params.vendorId && (
-          <p className={styles.hint}>
-            One vendor&apos;s orders.{' '}
-            <button
-              type="button"
-              onClick={() => {
-                show({ vendorId: undefined });
-              }}
-            >
-              Show every vendor
-            </button>
-          </p>
-        )}
+        <VendorFilter
+          className={styles.filter}
+          vendorId={
+            params.vendorId !== undefined &&
+            approvalQueueQuery.shape.vendorId.safeParse(params.vendorId).success
+              ? params.vendorId
+              : undefined
+          }
+          onChange={(vendorId) => {
+            show({ vendorId });
+          }}
+        />
       </form>
       {badLink && (
         <div role="alert" className={styles.alert}>

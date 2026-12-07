@@ -149,14 +149,14 @@ export function SessionsSection() {
           title="Revoke this session?"
           confirmLabel="Revoke session"
           tone="danger"
+          summary={[
+            { label: 'Device', value: describeDevice(dialog.session.userAgent) },
+            { label: 'Last used', value: formatDateTime(dialog.session.lastUsedAt) },
+          ]}
           onConfirm={() => revoke(dialog.session)}
           onClose={close}
           error={action.error}
         >
-          <p>
-            {describeDevice(dialog.session.userAgent)}, last used{' '}
-            {formatDateTime(dialog.session.lastUsedAt)}.
-          </p>
           {dialog.session.current && (
             <p>This is the session you&apos;re using: revoking it logs you out here.</p>
           )}

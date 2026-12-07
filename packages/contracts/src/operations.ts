@@ -339,7 +339,8 @@ export const OPERATIONS = {
     method: 'get',
     path: '/admin/users',
     operationId: 'listUsers',
-    summary: 'Users, filtered by role, status and a name or email prefix, by name then id.',
+    summary:
+      'Users, filtered by role, status and text anywhere in the name or email (case-insensitive), by name then id.',
     access: 'admin',
     request: { query: userListQuery },
     responses: { 200: pageOf(adminUserItem) },
@@ -459,7 +460,8 @@ export const OPERATIONS = {
     method: 'get',
     path: '/vendors',
     operationId: 'listVendors',
-    summary: 'Vendors, active by default, filtered by status and a name prefix, by name.',
+    summary:
+      'Vendors, active by default, filtered by status and text anywhere in the name (ignoring case and spacing), by name.',
     access: 'role',
     roles: [ROLE.BUYER, ROLE.APPROVER, ROLE.ADMIN],
     request: { query: vendorListQuery },
@@ -548,7 +550,7 @@ export const OPERATIONS = {
     path: '/orders',
     operationId: 'listOrders',
     summary:
-      'Orders the caller may read, newest first (by PO number with a PO-number prefix), filtered by status, vendor, PO-number prefix and created date.',
+      'Orders the caller may read, newest first (by PO number with a PO-number search), filtered by status, vendor, text anywhere in the PO number and created date.',
     access: 'role',
     roles: [ROLE.BUYER, ROLE.APPROVER, ROLE.ADMIN],
     request: { query: orderListQuery },
@@ -705,7 +707,7 @@ export const OPERATIONS = {
     path: '/approvals',
     operationId: 'listApprovalQueue',
     summary:
-      'Pending orders the caller may approve (never their own), oldest submission first; its total is the pending-approvals count.',
+      'Pending orders the caller may approve (never their own), oldest submission first (by PO number, newest first, with a search for text anywhere in the PO number); its total is the pending-approvals count.',
     access: 'role',
     roles: [ROLE.APPROVER],
     request: { query: approvalQueueQuery },

@@ -2,6 +2,7 @@ import { DECISION_REASON_MAX } from '@po/contracts';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { REASON_REQUIRED_MESSAGE } from '../../errors/messages';
 import { reloadOrderAction, useDialogAction } from '../../hooks/useDialogAction';
+import { orderSummary } from './order-summary';
 import { withdrawOrder, type Order } from './queries';
 
 export interface WithdrawDialogProps {
@@ -13,7 +14,7 @@ export interface WithdrawDialogProps {
 
 /**
  * Withdraw pending order (ADR-0018 dialogs): a required reason; the order returns to Draft
- * and approval starts again on resubmit. Focus starts on "Keep it pending".
+ * and approval starts again on resubmit. Focus starts on Cancel.
  */
 export function WithdrawDialog({ order, onClose, onReload, onWithdrawn }: WithdrawDialogProps) {
   const action = useDialogAction({
@@ -22,8 +23,8 @@ export function WithdrawDialog({ order, onClose, onReload, onWithdrawn }: Withdr
   return (
     <ConfirmDialog
       title={`Withdraw ${order.poNumber}?`}
-      confirmLabel="Withdraw"
-      cancelLabel="Keep it pending"
+      summary={orderSummary(order)}
+      confirmLabel="Withdraw order"
       reason={{
         label: 'Reason',
         minLength: 1,

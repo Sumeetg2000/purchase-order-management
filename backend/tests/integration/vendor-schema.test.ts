@@ -373,6 +373,8 @@ describe('[FR-VEN-01] vendor list and history indexes (0011, 0012)', () => {
     const admin = await (await database()).client('postgres');
     expect(await indexDef(admin, 'vendors_name_key_key')).toBe('UNIQUE (name_key)');
     expect(await indexDef(admin, 'vendors_status_name_key_idx')).toBe('(status, name_key)');
+    // The contains search has no trigram index (ADR-0005, owner decision 2026-12-04).
+    expect(await indexDef(admin, 'vendors_name_key_trgm_idx')).toBeUndefined();
     expect(await indexDef(admin, 'audit_entries_entity_idx')).toBe(
       '(entity_type, entity_id, occurred_at DESC, id DESC)',
     );

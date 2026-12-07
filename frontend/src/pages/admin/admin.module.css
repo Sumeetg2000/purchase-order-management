@@ -67,11 +67,6 @@
   outline-offset: 2px;
 }
 
-.warning {
-  color: var(--color-danger);
-  font-weight: 600;
-}
-
 .note {
   display: flex;
   flex-direction: column;

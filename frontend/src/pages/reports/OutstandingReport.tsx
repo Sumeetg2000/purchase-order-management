@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useCurrentUser } from '../../auth/current-user';
 import { Pager } from '../../components/Pager';
+import { VendorFilter } from '../../components/VendorFilter';
 import { formatShortDateTime } from '../../format/date';
 import { pickOne, TEXT, useListParams } from '../../hooks/useListParams';
 import { useQueryStates } from '../../hooks/useQueryStates';
@@ -110,19 +111,18 @@ export function OutstandingReport() {
             ))}
           </select>
         </label>
-        {params.vendorId && !badLink && (
-          <p className={styles.hint}>
-            One vendor&apos;s orders.{' '}
-            <button
-              type="button"
-              onClick={() => {
-                show({ vendorId: undefined });
-              }}
-            >
-              Show every vendor
-            </button>
-          </p>
-        )}
+        <VendorFilter
+          className={styles.filter}
+          vendorId={
+            params.vendorId !== undefined &&
+            outstandingReportQuery.shape.vendorId.safeParse(params.vendorId).success
+              ? params.vendorId
+              : undefined
+          }
+          onChange={(vendorId) => {
+            show({ vendorId });
+          }}
+        />
       </form>
       {badLink && (
         <div role="alert" className={styles.alert}>
