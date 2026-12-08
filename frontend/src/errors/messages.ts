@@ -109,8 +109,11 @@ export const errorMessages = {
     message: 'Someone else changed this.',
     action: 'Reload to see the latest version.',
   },
-  SELF_MODIFICATION: { message: "You can't change your own account here." },
-  ADMIN_NOT_MODIFIABLE: { message: 'Admin accounts are managed by the operator.' },
+  SELF_MODIFICATION: {
+    message: "You can't change your own role or status.",
+    action: 'Edit your name and password in Profile.',
+  },
+  ADMIN_NOT_MODIFIABLE: { message: "Admin accounts can't be changed from this page." },
   USER_UNVERIFIED: {
     message: "This user hasn't verified their email.",
     action: 'Send them a password reset instead.',

@@ -114,6 +114,8 @@ describe('[FR-VEN-01] add vendor form', () => {
       fieldMessages.OUT_OF_RANGE,
     );
     expect(screen.getByLabelText('Vendor name')).not.toHaveAccessibleDescription();
+    // Focus goes to the first refused field, in the form's order.
+    expect(screen.getByLabelText('Contact email')).toHaveFocus();
   });
 
   it('[NFR-FE-01] an error on a path with no field of its own is said at form level too', async () => {

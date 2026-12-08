@@ -12,11 +12,10 @@ import { useApiForm } from '../../hooks/useApiForm';
 import { hasChanged } from '../../forms/changed';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { classes } from '../../styles/classes';
-import controlsCss from '../../styles/controls.module.css';
 import css from './profile.module.css';
+import { SubmitButton } from '../../components/SubmitButton';
 
 const styles = classes(css, 'section', 'form', 'field', 'fieldError', 'details', 'term');
-const controls = classes(controlsCss, 'primary');
 
 const NAME_PATH = 'body.name';
 
@@ -68,9 +67,9 @@ function DetailsForm({ user }: { user: CurrentUser }) {
           <FieldError className={styles.fieldError}>{fieldError}</FieldError>
         </TextField>
         <div>
-          <button type="submit" className={controls.primary} disabled={form.pending || !changed}>
+          <SubmitButton pending={form.pending} pendingLabel="Saving…" disabled={!changed}>
             Save name
-          </button>
+          </SubmitButton>
         </div>
       </form>
       <ul aria-label="Account" className={styles.details}>

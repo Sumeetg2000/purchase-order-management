@@ -15,11 +15,10 @@ import { useApiForm } from '../hooks/useApiForm';
 import { FormField } from '../components/FormField';
 import { useFailureToast } from '../components/Toasts';
 import { classes } from '../styles/classes';
-import controlsCss from '../styles/controls.module.css';
 import css from '../components/FormField.module.css';
+import { SubmitButton } from '../components/SubmitButton';
 
 const styles = classes(css, 'form', 'notice', 'narrow');
-const controls = classes(controlsCss, 'primary');
 
 const ACCESS_REQUEST_KEY = ['own-access-request'] as const;
 
@@ -64,7 +63,7 @@ export function AccessPending() {
       ) : refused ? (
         <Loading label="Loading your account" />
       ) : request.isError ? (
-        <ErrorState {...failureFrom(request.error)} />
+        <ErrorState {...failureFrom(request.error)} onRetry={() => void request.refetch()} />
       ) : (
         <>
           <RequestStatus request={request.data} />
@@ -117,9 +116,9 @@ function MessageForm() {
         maxLength={ACCESS_REQUEST_MESSAGE_MAX_LENGTH}
         isRequired
       />
-      <button type="submit" className={controls.primary} disabled={form.pending}>
+      <SubmitButton pending={form.pending} pendingLabel="Sending…">
         Send
-      </button>
+      </SubmitButton>
     </form>
   );
 }

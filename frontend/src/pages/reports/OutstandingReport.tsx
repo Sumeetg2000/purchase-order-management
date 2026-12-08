@@ -1,5 +1,5 @@
 import {
-  AGE_BUCKETS,
+  AGE_FILTERS,
   lineNumber,
   outstandingReportQuery,
   ROLE,
@@ -19,6 +19,8 @@ import css from '../orders/orders.module.css';
 import { useOutstandingReport } from './queries';
 import {
   AGE_BUCKET_LABELS,
+  AGE_FILTER_LABELS,
+  AGE_FILTER_OPTIONS,
   NO_MATCHING_ORDERS,
   NOTHING_OUTSTANDING,
   ageText,
@@ -26,6 +28,7 @@ import {
   openLinesText,
 } from './report-words';
 import tableFrameCss from '../../styles/table.module.css';
+import { formatCount } from '../../format/number';
 
 const styles = classes(
   css,
@@ -57,7 +60,7 @@ export function OutstandingReport() {
       params[field] !== undefined &&
       !outstandingReportQuery.shape[field].safeParse(params[field]).success,
   );
-  const ageBucket = badLink ? undefined : pickOne(params.ageBucket ?? null, AGE_BUCKETS);
+  const ageBucket = badLink ? undefined : pickOne(params.ageBucket ?? null, AGE_FILTERS);
   const filtered = params.vendorId !== undefined || params.ageBucket !== undefined;
   // Only a caller who is just a Buyer reads their own orders; said once the user is known.
   const user = useCurrentUser().data;
@@ -100,13 +103,13 @@ export function OutstandingReport() {
           <select
             value={ageBucket ?? ''}
             onChange={(event) => {
-              show({ ageBucket: pickOne(event.target.value, AGE_BUCKETS) });
+              show({ ageBucket: pickOne(event.target.value, AGE_FILTERS) });
             }}
           >
             <option value="">All ages</option>
-            {AGE_BUCKETS.map((bucket) => (
-              <option key={bucket} value={bucket}>
-                {AGE_BUCKET_LABELS[bucket]}
+            {AGE_FILTER_OPTIONS.map((filter) => (
+              <option key={filter} value={filter}>
+                {AGE_FILTER_LABELS[filter]}
               </option>
             ))}
           </select>
@@ -147,7 +150,7 @@ export function OutstandingReport() {
                 <caption className={styles.hint}>
                   {states.data.total === 1
                     ? '1 outstanding order'
-                    : `${String(states.data.total)} outstanding orders`}
+                    : `${formatCount(states.data.total)} outstanding orders`}
                 </caption>
                 <thead>
                   <tr>
@@ -229,7 +232,7 @@ function ReportRow({ order, vendorHref }: ReportRowProps) {
         <td data-label="Age">{ageText(order.ageDays)}</td>
         <td data-label="Age band">{AGE_BUCKET_LABELS[order.ageBucket]}</td>
         <td className={styles.number} data-label="Open lines">{openLinesText(order.openLineCount, order.lineCount)}</td>
-        <td className={styles.number} data-label="Outstanding">{order.outstandingQuantity}</td>
+        <td className={styles.number} data-label="Outstanding">{formatCount(order.outstandingQuantity)}</td>
         <td data-label="Lines">
           <button
             type="button"
@@ -291,9 +294,9 @@ Outstanding
           <tr key={line.id}>
             <td className={styles.number} data-label="Line">{lineNumber(position)}</td>
             <td data-label="Description">{line.description}</td>
-            <td className={styles.number} data-label="Ordered">{line.quantity}</td>
-            <td className={styles.number} data-label="Received">{line.receivedQuantity}</td>
-            <td className={styles.number} data-label="Outstanding">{line.outstandingQuantity}</td>
+            <td className={styles.number} data-label="Ordered">{formatCount(line.quantity)}</td>
+            <td className={styles.number} data-label="Received">{formatCount(line.receivedQuantity)}</td>
+            <td className={styles.number} data-label="Outstanding">{formatCount(line.outstandingQuantity)}</td>
           </tr>
         ))}
       </tbody>

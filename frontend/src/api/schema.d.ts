@@ -772,7 +772,7 @@ export interface components {
             }[];
         };
         /** @enum {string} */
-        AgeBucket: "DAYS_0_30" | "DAYS_31_60" | "DAYS_61_90" | "OVER_90";
+        AgeFilter: "DAYS_0_30" | "DAYS_31_60" | "DAYS_61_90" | "OVER_90" | "OVER_30";
         Problem: {
             type: string;
             title: string;
@@ -884,6 +884,7 @@ export interface components {
             adminNote: string | null;
             /** Format: uuid */
             id: string;
+            version: number;
             user: {
                 /** Format: uuid */
                 id: string;
@@ -1233,6 +1234,8 @@ export interface components {
             openLineCount: number;
             outstandingQuantity: number;
         };
+        /** @enum {string} */
+        AgeBucket: "DAYS_0_30" | "DAYS_31_60" | "DAYS_61_90" | "OVER_90";
         OutstandingVendorsPage: {
             items: components["schemas"]["OutstandingVendor"][];
             page: number;
@@ -3058,7 +3061,10 @@ export interface operations {
     dismissAccessRequest: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The ETag from the last read; a missing or stale one is refused. */
+                "If-Match": string;
+            };
             path: {
                 id: string;
             };
@@ -3076,6 +3082,8 @@ export interface operations {
             200: {
                 headers: {
                     "X-Request-Id": components["headers"]["XRequestId"];
+                    /** @description The resource's version; send it back in If-Match to update it. */
+                    ETag: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3122,7 +3130,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem document with code ACCESS_REQUEST_NOT_OPEN. */
+            /** @description Problem document with code ACCESS_REQUEST_NOT_OPEN or VERSION_CONFLICT. */
             409: {
                 headers: {
                     "X-Request-Id": components["headers"]["XRequestId"];
@@ -5805,7 +5813,7 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
                 vendorId?: string;
-                ageBucket?: components["schemas"]["AgeBucket"];
+                ageBucket?: components["schemas"]["AgeFilter"];
             };
             header?: never;
             path?: never;

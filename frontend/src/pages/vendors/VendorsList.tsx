@@ -18,6 +18,7 @@ import { VENDOR_FILTER_LABELS, VENDOR_STATUS_LABELS, VENDOR_STATUS_TONES } from 
 import css from './vendors.module.css';
 import tableFrameCss from '../../styles/table.module.css';
 import { StatusBadge } from '../../components/StatusBadge';
+import { formatCount } from '../../format/number';
 
 const styles = classes(css, 'header', 'filters', 'filter', 'table', 'muted', 'stack');
 const tableFrame = classes(tableFrameCss, 'frame', 'cards', 'number', 'subtleLink');
@@ -112,7 +113,7 @@ export function VendorsList() {
           <div className={`${tableFrame.frame} ${tableFrame.cards}`}>
             <table className={styles.table}>
               <caption className={styles.muted}>
-                {states.data.total === 1 ? '1 vendor' : `${String(states.data.total)} vendors`}
+                {states.data.total === 1 ? '1 vendor' : `${formatCount(states.data.total)} vendors`}
               </caption>
               <thead>
                 <tr>

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from './support/axe';
 import { fakeApi, problem } from './support/fake-api';
@@ -33,7 +33,25 @@ describe('[NFR-FE-08] signup page', () => {
     expect(await screen.findByRole('status', { name: '' })).toHaveTextContent(
       'Check your email. We sent a verification link to ravi@example.local. Open it to choose your password.',
     );
-    expect(await seen[0]?.json()).toEqual({ name: 'Ravi Kumar', email: 'ravi@example.local' });
+    expect(await seen.find((r) => r.method === 'POST')?.json()).toEqual({
+      name: 'Ravi Kumar',
+      email: 'ravi@example.local',
+    });
+  });
+
+  it('[NFR-FE-08] a field the API refuses is marked and focused', async () => {
+    fakeApi({
+      'POST /auth/signup': () =>
+        problem(400, 'VALIDATION_FAILED', {
+          details: [{ path: 'body.email', code: 'INVALID_FORMAT' }],
+        }),
+    });
+    const { user } = renderApp('/signup');
+    await fill(user);
+    await waitFor(() => {
+      expect(screen.getByLabelText('Work email')).toHaveAttribute('aria-invalid', 'true');
+    });
+    expect(screen.getByLabelText('Work email')).toHaveFocus();
   });
 
   it.each([

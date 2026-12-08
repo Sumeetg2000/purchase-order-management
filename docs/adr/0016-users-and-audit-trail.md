@@ -13,7 +13,9 @@
   snapshot; slice 4 plan) · amended 2026-11-20 (`PO_CANCELLED` details named; slice 5 plan) · amended
   2026-11-24 (`GOODS_RECEIPT_RECORDED` carries both receipt dates; owner decision; slice 6) ·
   amended 2026-11-24 (the receipt payload and the Admin's open-order counts; slice 6 plan, **owner sign-off** 2026-11-24) · amended 2026-11-25 (`GOODS_RECEIPT_RECORDED` per receipt line, `receivedOn`; ADR-0011) ·
-  amended 2026-12-03 (contains search on name or email, **owner decision**)
+  amended 2026-12-03 (contains search on name or email, **owner decision**) · amended
+  2026-12-07 (an unchanged access-request send is a no-op; dismissal needs If-Match,
+  **owner decision**)
 - **Brief:** §2, §6 ("every action tied to a real, authenticated user"; "structured trace")
 - **Principles:** III, IV, IX, X
 
@@ -110,10 +112,10 @@ email: notifications stay deferred (ADR-0019).
 
 | Endpoint | Behaviour |
 |---|---|
-| `POST /api/me/access-request { message }` | No-role users only (others → `403`). `message`: plain text, 1–500 characters. Creates an `OPEN` request, or updates the message of the user's open request. At most one `OPEN` request per user (partial unique index). After a request is resolved or dismissed, a new one can be opened. Rate limit: 3 per day per user → `429`. |
+| `POST /api/me/access-request { message }` | No-role users only (others → `403`). `message`: plain text, 1–500 characters. Creates an `OPEN` request, or updates the message of the user's open request. At most one `OPEN` request per user (partial unique index). After a request is resolved or dismissed, a new one can be opened. Rate limit: 3 per day per user → `429`. *Amended 2026-12-07 (owner decision):* the open request's own message again (trimmed) is a no-op: `200` with the request as it is, no update, no `ACCESS_REQUESTED` entry, and checked before the rate limit, so it uses none of the day's sends. |
 | `GET /api/me/access-request` | The user's latest request: status (`OPEN` / `RESOLVED` / `DISMISSED`), createdAt, updatedAt, decidedAt, and the admin note if any. `404` if the user has never sent one. |
 | `GET /api/admin/access-requests` | Admin. Paginated (ADR-0007), filter `status`, sorted by `updatedAt` descending, then `id`. Each item includes the user's name, email and signup date. Index `(status, updated_at, id)`, with committed `EXPLAIN`. |
-| `POST /api/admin/access-requests/:id/dismiss { note? }` | Admin. `note`: plain text, 0–500 characters, shown to the user. Only an `OPEN` request → otherwise `409 ACCESS_REQUEST_NOT_OPEN`. |
+| `POST /api/admin/access-requests/:id/dismiss { note? }` | Admin. `note`: plain text, 0–500 characters, shown to the user. Only an `OPEN` request → otherwise `409 ACCESS_REQUEST_NOT_OPEN`. *Amended 2026-12-07 (owner decision):* `If-Match` is required, as on the other admin writes: the request's `version` (migration 0019, shown in the admin list and moved by every change: a send that changes the message, a dismissal, a resolution). A missing one → `400 VERSION_REQUIRED`; a stale one (the user changed the message since the list was read) → `409 VERSION_CONFLICT`, checked after `ACCESS_REQUEST_NOT_OPEN`. The response carries the new `ETag`. |
 
 - **Resolution**: assigning a role to a user from the Users screen resolves their open
   request in the same transaction (`ACCESS_REQUEST_RESOLVED`).

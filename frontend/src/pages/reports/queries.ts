@@ -1,4 +1,4 @@
-import type { AgeBucket } from '@po/contracts';
+import type { AgeFilter } from '@po/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../../api/app-client';
 import { dataOrThrow } from '../../api/client';
@@ -13,7 +13,7 @@ export const OUTSTANDING_KEY = [...ORDERS_KEY, 'list', 'outstanding'] as const;
 
 export interface OutstandingParams {
   vendorId?: string | undefined;
-  ageBucket?: AgeBucket | undefined;
+  ageBucket?: AgeFilter | undefined;
   page?: number | undefined;
   pageSize?: number | undefined;
 }

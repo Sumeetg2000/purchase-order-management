@@ -12,12 +12,11 @@ import { AccountLayout } from '../../components/AccountLayout';
 import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordFields';
 import { useFailureToast } from '../../components/Toasts';
 import { classes } from '../../styles/classes';
-import controlsCss from '../../styles/controls.module.css';
 import css from '../../components/FormField.module.css';
 import { FORGOT_PASSWORD_PATH } from './forgot-password-link';
+import { SubmitButton } from '../../components/SubmitButton';
 
 const styles = classes(css, 'form', 'notice', 'alert');
-const controls = classes(controlsCss, 'primary');
 
 const PASSWORD_PATH = 'body.newPassword';
 
@@ -84,9 +83,9 @@ export function ResetPassword() {
       ) : (
         <form className={styles.form} onSubmit={(event) => void setNewPassword(event)}>
           <NewPasswordFields state={newPassword} label="New password" error={fieldError} />
-          <button type="submit" className={controls.primary} disabled={form.pending}>
+          <SubmitButton pending={form.pending} pendingLabel="Setting password…">
             Set password
-          </button>
+          </SubmitButton>
         </form>
       )}
     </AccountLayout>

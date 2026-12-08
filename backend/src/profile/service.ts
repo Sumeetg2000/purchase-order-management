@@ -1,4 +1,5 @@
 import {
+  ACCESS_REQUEST_STATUS,
   AppError,
   SELF_ACTING_ROLE,
   USER_STATUS,
@@ -83,6 +84,12 @@ export function createProfileService(deps: {
     },
 
     sendAccessRequest: async (user, message, ctx) => {
+      // The open request's own message again is a no-op (ADR-0016, amended 2026-12-07): no
+      // update, no entry, and none of the day's sends used, so it is checked first.
+      const latest = await withDatabase(() => findLatestAccessRequest(deps.prisma, user.userId));
+      if (latest?.status === ACCESS_REQUEST_STATUS.OPEN && latest.message === message) {
+        return toOwnAccessRequest(latest);
+      }
       await deps.rateLimiter.hit('access-request-user', user.userId);
       const request = await runAs(deps.transactions, user, SELF_ACTING_ROLE, ctx, async (tx) => {
         // One send at a time per user, so two can't both open a request; and the user is

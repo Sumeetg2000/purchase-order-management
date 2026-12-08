@@ -11,6 +11,7 @@ import { ReportTabs } from './OutstandingReport';
 import { useOutstandingVendors } from './queries';
 import { AGE_BUCKET_LABELS, NOTHING_OUTSTANDING, asOfLine } from './report-words';
 import tableFrameCss from '../../styles/table.module.css';
+import { formatCount } from '../../format/number';
 
 const styles = classes(css, 'header', 'lines', 'number', 'hint');
 const tableFrame = classes(tableFrameCss, 'frame', 'stack', 'number', 'subtleLink');
@@ -50,7 +51,7 @@ export function OutstandingVendors() {
             <caption className={styles.hint}>
               {states.data.total === 1
                 ? '1 vendor with outstanding orders'
-                : `${String(states.data.total)} vendors with outstanding orders`}
+                : `${formatCount(states.data.total)} vendors with outstanding orders`}
             </caption>
             <thead>
               <tr>
@@ -78,10 +79,10 @@ className={tableFrame.subtleLink}
                     </Link>
                     {row.vendor.status === 'INACTIVE' && ' (inactive)'}
                   </td>
-                  <td className={styles.number} data-label="Orders">{row.orderCount}</td>
+                  <td className={styles.number} data-label="Orders">{formatCount(row.orderCount)}</td>
                   {AGE_BUCKETS.map((bucket) => (
                     <td key={bucket} className={styles.number} data-label={AGE_BUCKET_LABELS[bucket]}>
-                      {row.byBucket[bucket]}
+                      {formatCount(row.byBucket[bucket])}
                     </td>
                   ))}
                   <td data-label="Oldest approval">

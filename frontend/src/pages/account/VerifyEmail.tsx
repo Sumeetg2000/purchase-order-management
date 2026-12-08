@@ -1,3 +1,4 @@
+import { EMAIL_MAX_LENGTH, USER_NAME_MAX_LENGTH } from '@po/contracts';
 import type { VerificationDetails } from '@po/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type SyntheticEvent } from 'react';
@@ -18,11 +19,11 @@ import { useFailureToast, useToast } from '../../components/Toasts';
 import { Loading } from '../../components/Loading';
 import { failureFrom } from '../../errors/problem';
 import { classes } from '../../styles/classes';
-import controlsCss from '../../styles/controls.module.css';
 import css from '../../components/FormField.module.css';
+import { SubmitButton } from '../../components/SubmitButton';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 
 const styles = classes(css, 'form', 'notice', 'alert');
-const controls = classes(controlsCss, 'primary');
 
 const PASSWORD_PATH = 'body.newPassword';
 const NAME_PATH = 'body.name';
@@ -103,6 +104,7 @@ function ChooseForm({ token, details }: { token: string; details: VerificationDe
   const newPassword = useNewPassword();
   const [done, setDone] = useState(false);
   const form = useApiForm();
+  const { ref: refusedForm, focusFirstError } = useFocusFirstError();
   const finishLogin = useFinishLogin();
   const fieldError = form.fieldError(PASSWORD_PATH);
   const nameError = form.fieldError(NAME_PATH);
@@ -121,7 +123,11 @@ function ChooseForm({ token, details }: { token: string; details: VerificationDe
     const outcome = await form.send(() =>
       api.POST('/auth/verify-email', { body: { token, name, newPassword: password } }),
     );
-    if (!outcome?.ok) return;
+    if (!outcome) return;
+    if (!outcome.ok) {
+      focusFirstError();
+      return;
+    }
     // Logged in as after the login page; a no-role account goes on to Access pending.
     const login = await api
       .POST('/auth/login', { body: { email: outcome.data.email, password } })
@@ -143,7 +149,7 @@ function ChooseForm({ token, details }: { token: string; details: VerificationDe
   // A link refused at submit (used in another tab meanwhile, say) is said as on arrival.
   if (failure && linkRefused) return <LinkFailure failure={failure} />;
   return (
-    <form className={styles.form} onSubmit={(event) => void choose(event)}>
+    <form ref={refusedForm} className={styles.form} onSubmit={(event) => void choose(event)}>
       <p>
         Confirm your name and choose a password to finish signing up as{' '}
         <strong>{details.email}</strong>.
@@ -151,6 +157,7 @@ function ChooseForm({ token, details }: { token: string; details: VerificationDe
       <FormField
         label="Name"
         autoComplete="name"
+        maxLength={USER_NAME_MAX_LENGTH}
         value={name}
         onChange={(value) => {
           setName(value);
@@ -169,9 +176,9 @@ function ChooseForm({ token, details }: { token: string; details: VerificationDe
           if (fieldError !== undefined) form.clearFailure();
         }}
       />
-      <button type="submit" className={controls.primary} disabled={form.pending}>
+      <SubmitButton pending={form.pending} pendingLabel="Setting password…">
         Set password
-      </button>
+      </SubmitButton>
     </form>
   );
 }
@@ -201,13 +208,14 @@ function ResendForm() {
         label="Work email"
         type="email"
         autoComplete="email"
+        maxLength={EMAIL_MAX_LENGTH}
         value={email}
         onChange={setEmail}
         isRequired
       />
-      <button type="submit" className={controls.primary} disabled={form.pending}>
+      <SubmitButton pending={form.pending} pendingLabel="Sending…">
         Send a new link
-      </button>
+      </SubmitButton>
     </form>
   );
 }

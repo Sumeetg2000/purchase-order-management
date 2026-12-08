@@ -7,11 +7,11 @@ import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordF
 import { useFailureToast, useToast } from '../../components/Toasts';
 import { useApiForm } from '../../hooks/useApiForm';
 import { classes } from '../../styles/classes';
-import controlsCss from '../../styles/controls.module.css';
 import css from './profile.module.css';
+import { SubmitButton } from '../../components/SubmitButton';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 
 const styles = classes(css, 'section', 'form', 'field', 'fieldError', 'hint');
-const controls = classes(controlsCss, 'primary');
 
 const FIELDS = { current: 'body.currentPassword', next: 'body.newPassword' } as const;
 
@@ -24,6 +24,7 @@ export function PasswordSection() {
   const [current, setCurrent] = useState('');
   const next = useNewPassword();
   const form = useApiForm();
+  const { ref: refusedForm, focusFirstError } = useFocusFirstError();
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<keyof typeof FIELDS, string | undefined>>
   >({});
@@ -54,6 +55,7 @@ export function PasswordSection() {
       if (errors.current || errors.next) {
         // A field's own error belongs on the form, next to the field.
         setFieldErrors(errors);
+        focusFirstError();
       }
       return;
     }
@@ -66,7 +68,7 @@ export function PasswordSection() {
   return (
     <section className={styles.section} aria-labelledby="profile-password">
       <h2 id="profile-password">Change password</h2>
-      <form className={styles.form} onSubmit={(event) => void change(event)}>
+      <form ref={refusedForm} className={styles.form} onSubmit={(event) => void change(event)}>
         <TextField
           className={styles.field}
           type="password"
@@ -92,13 +94,13 @@ export function PasswordSection() {
           }}
         />
         <div>
-          <button
-            type="submit"
-            className={controls.primary}
+          <SubmitButton
+            pending={form.pending}
+            pendingLabel="Changing…"
             aria-describedby="profile-password-hint"
           >
             Change password
-          </button>
+          </SubmitButton>
         </div>
         <p id="profile-password-hint" className={styles.hint}>
           Changing it logs out your other sessions.

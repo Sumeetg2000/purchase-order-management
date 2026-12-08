@@ -2,7 +2,8 @@
 
 - **Status:** Accepted · 2026-10-16 · amended 2026-11-26 (slice 7 plan, **owner sign-off**:
   a third index, India calendar-day ages with an as-of date, summary numbers per row with
-  line detail from the order read, the summary's group sort)
+  line detail from the order read, the summary's group sort) · amended 2026-12-07 (an
+  `OVER_30` filter, every bucket past the first, **owner decision**)
 - **Brief:** §3.7, §6, §7.3, §8
 - **Principles:** I, VII
 
@@ -28,6 +29,10 @@ receipts. That is only true if "outstanding" can be decided from the order row a
   *Amended 2026-11-26*: age is whole calendar days in India time (the as-of India date
   minus the approval's India date), so bucket bounds are India midnights and an order
   exactly 30 days old is in 0–30. Every response states its as-of India date.
+  *Amended 2026-12-07 (owner decision):* the age filter also takes `OVER_30`, every
+  bucket past the first (`approved_at` before the India midnight of as-of − 30), so Home's
+  "Outstanding over 30 days" card links to the list it counts. Rows still name their own
+  bucket; `OVER_30` is a filter only. Its plans are committed with the others.
 - **Indexes** (*amended 2026-11-26*: three, each ending in `id` for a stable order):
   - `(approved_at, id) WHERE status = 'APPROVED' AND open_line_count > 0`, for the
     Approver's and Admin's report unfiltered or by bucket (oldest approval first across

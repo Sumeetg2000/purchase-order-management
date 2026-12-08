@@ -6,6 +6,7 @@ import { reloadOrderAction, useDialogAction } from '../../hooks/useDialogAction'
 import { orderSummary } from './order-summary';
 import { cancelOrder, type Order } from './queries';
 import { receivedLinesOf, receivedSummary } from './receipt-progress';
+import { formatCount } from '../../format/number';
 
 export interface CancelDialogProps {
   order: Order;
@@ -53,8 +54,8 @@ export function CancelDialog({ order, onClose, onReload, onCancelled }: CancelDi
           <ul>
             {order.lines.map((line, position) => (
               <li key={line.id}>
-                Line {lineNumber(position)}, {line.description}: ordered {line.quantity}, received{' '}
-                {line.receivedQuantity}
+                Line {lineNumber(position)}, {line.description}: ordered{' '}
+                {formatCount(line.quantity)}, received {formatCount(line.receivedQuantity)}
               </li>
             ))}
           </ul>

@@ -19,6 +19,7 @@ import { cancelledSummary, receivedLinesOf, receivedSummary } from './receipt-pr
 import { useOrder, useReceiptRecorded, type Order } from './queries';
 import css from './orders.module.css';
 import { useToast } from '../../components/Toasts';
+import { formatCount } from '../../format/number';
 
 const table = classes(tableCss, 'frame', 'stack', 'number');
 const styles = classes(css, 'snapshot', 'summary', 'amount', 'columns');
@@ -158,7 +159,7 @@ export function OrderDetail() {
               <tr key={line.id}>
                 <td data-cell="title">{line.description}</td>
                 <td className={table.number} data-label="Quantity">
-                  {line.quantity}
+                  {formatCount(line.quantity)}
                 </td>
                 <td className={table.number} data-label="Unit price">
                   {formatInr(toMoney(line.unitPrice))}
@@ -169,10 +170,10 @@ export function OrderDetail() {
                 {receivable && (
                   <>
                     <td className={table.number} data-label="Received">
-                      {line.receivedQuantity}
+                      {formatCount(line.receivedQuantity)}
                     </td>
                     <td className={table.number} data-label="Outstanding">
-                      {line.outstandingQuantity}
+                      {formatCount(line.outstandingQuantity)}
                     </td>
                   </>
                 )}

@@ -1,5 +1,6 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { RequireRole } from '../auth/RequireRole';
+import { RedirectSignedIn } from '../auth/RedirectSignedIn';
 import { RequireUser } from '../auth/RequireUser';
 import { SessionBoundary } from '../auth/SessionBoundary';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
@@ -193,33 +194,40 @@ export function buildRoutes({ includeDemo }: { includeDemo: boolean }): RouteObj
       errorElement: <RouteErrorBoundary />,
       children: [
         // Account pages: no login needed, no app navigation.
+        // A logged-in user is sent on from these (ADR-0018); not from a verification link,
+        // which may be for another account.
         {
-          path: 'login',
-          lazy: lazyPage(() => import('../pages/account/Login').then((m) => m.Login)),
-          errorElement: <RouteErrorBoundary />,
-        },
-        {
-          path: 'signup',
-          lazy: lazyPage(() => import('../pages/account/Signup').then((m) => m.Signup)),
-          errorElement: <RouteErrorBoundary />,
+          element: <RedirectSignedIn />,
+          children: [
+            {
+              path: 'login',
+              lazy: lazyPage(() => import('../pages/account/Login').then((m) => m.Login)),
+              errorElement: <RouteErrorBoundary />,
+            },
+            {
+              path: 'signup',
+              lazy: lazyPage(() => import('../pages/account/Signup').then((m) => m.Signup)),
+              errorElement: <RouteErrorBoundary />,
+            },
+            {
+              path: 'forgot-password',
+              lazy: lazyPage(() =>
+                import('../pages/account/ForgotPassword').then((m) => m.ForgotPassword),
+              ),
+              errorElement: <RouteErrorBoundary />,
+            },
+            {
+              path: 'reset-password',
+              lazy: lazyPage(() =>
+                import('../pages/account/ResetPassword').then((m) => m.ResetPassword),
+              ),
+              errorElement: <RouteErrorBoundary />,
+            },
+          ],
         },
         {
           path: 'verify-email',
           lazy: lazyPage(() => import('../pages/account/VerifyEmail').then((m) => m.VerifyEmail)),
-          errorElement: <RouteErrorBoundary />,
-        },
-        {
-          path: 'forgot-password',
-          lazy: lazyPage(() =>
-            import('../pages/account/ForgotPassword').then((m) => m.ForgotPassword),
-          ),
-          errorElement: <RouteErrorBoundary />,
-        },
-        {
-          path: 'reset-password',
-          lazy: lazyPage(() =>
-            import('../pages/account/ResetPassword').then((m) => m.ResetPassword),
-          ),
           errorElement: <RouteErrorBoundary />,
         },
         {

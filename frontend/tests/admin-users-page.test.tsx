@@ -92,10 +92,15 @@ describe('[NFR-FE-08] admin Users list', () => {
     ).toBeInTheDocument();
     const own = await rowOf('Ada Admin');
     expect(within(own).queryAllByRole('button')).toEqual([]);
-    expect(within(own).getByText('You')).toBeInTheDocument();
+    expect(within(own).getByRole('link', { name: 'Edit in Profile' })).toHaveAttribute(
+      'href',
+      '/profile',
+    );
     const other = await rowOf('Other Admin');
     expect(within(other).getByRole('cell', { name: 'Procurement Admin' })).toBeInTheDocument();
     expect(within(other).queryAllByRole('button')).toEqual([]);
+    expect(within(other).getByText('No actions')).toBeInTheDocument();
+    expect(screen.queryByText(/operator/i)).not.toBeInTheDocument();
   });
 
   it('[FR-ADM-01] filters live in the URL and are sent to the API', async () => {

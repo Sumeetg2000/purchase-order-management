@@ -24,6 +24,8 @@ export const ownAccessRequest = z
 export const adminAccessRequest = ownAccessRequest
   .extend({
     id: z.uuid(),
+    /** Named in If-Match by a dismissal; moves with every change to the request. */
+    version: z.int().min(1),
     user: z.strictObject({
       id: z.uuid(),
       name: z.string(),

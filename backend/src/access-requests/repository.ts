@@ -21,6 +21,7 @@ export interface AccessRequest {
   createdAt: Date;
   updatedAt: Date;
   decidedAt: Date | null;
+  version: number;
 }
 
 const COLUMNS = {
@@ -31,6 +32,7 @@ const COLUMNS = {
   createdAt: true,
   updatedAt: true,
   decidedAt: true,
+  version: true,
 } as const;
 
 /** A stored status, parsed: the CHECK allows only ACCESS_REQUEST_STATUSES. */
@@ -72,7 +74,7 @@ export async function openOrUpdateAccessRequest(
   const row = open
     ? await tx.accessRequest.update({
         where: { id: open.id },
-        data: { message: request.message },
+        data: { message: request.message, version: { increment: 1 } },
         select: COLUMNS,
       })
     : await tx.accessRequest.create({
@@ -107,7 +109,7 @@ export async function closeOpenAccessRequest(
   const [closed] = await tx.$queryRaw<{ id: string }[]>`
     UPDATE access_requests
        SET status = ${close.status}, decided_by = ${close.decidedBy}::uuid,
-           decided_at = ${close.now}, admin_note = ${close.note}
+           decided_at = ${close.now}, admin_note = ${close.note}, version = version + 1
      WHERE user_id = ${close.userId}::uuid AND status = ${ACCESS_REQUEST_STATUS.OPEN}
     RETURNING id`;
   return closed?.id ?? null;
@@ -152,7 +154,7 @@ export function accessRequestListSql(
   const where =
     filter.status === undefined ? Prisma.sql`true` : Prisma.sql`r.status = ${filter.status}`;
   const page = Prisma.sql`SELECT r.id, r.status, r.message, r.admin_note, r.created_at,
-           r.updated_at, r.decided_at, r.user_id
+           r.updated_at, r.decided_at, r.version, r.user_id
       FROM access_requests r WHERE ${where}
      ORDER BY r.updated_at DESC, r.id DESC
      LIMIT ${pageNumber(limit)} OFFSET ${pageNumber(offset)}`;
@@ -163,7 +165,7 @@ export function accessRequestListSql(
                      'id', p.id::text, 'status', p.status, 'message', p.message,
                      'adminNote', p.admin_note, 'createdAt', ${iso('p.created_at')},
                      'updatedAt', ${iso('p.updated_at')},
-                     'decidedAt', ${iso('p.decided_at')},
+                     'decidedAt', ${iso('p.decided_at')}, 'version', p.version,
                      'user', json_build_object('id', u.id::text, 'name', u.name,
                                                'email', u.email,
                                                'createdAt', ${iso('u.created_at')}))
@@ -180,6 +182,7 @@ interface ListedRequest {
   createdAt: string;
   updatedAt: string;
   decidedAt: string | null;
+  version: number;
   user: { id: string; name: string; email: string; createdAt: string };
 }
 
@@ -212,14 +215,14 @@ export async function findAccessRequestUserId(
   return row?.userId ?? null;
 }
 
-/** Locks a request's row and returns its status, or null if there is no such request. */
+/** Locks a request's row and returns its status and version, or null if there is none. */
 export async function lockAccessRequest(
   tx: AuditedTransaction,
   id: string,
-): Promise<AccessRequestStatus | null> {
-  const [row] = await tx.$queryRaw<{ id: string; status: string }[]>`
-    SELECT id, status FROM access_requests WHERE id = ${id}::uuid FOR UPDATE`;
-  return row ? statusOf(row) : null;
+): Promise<{ status: AccessRequestStatus; version: number } | null> {
+  const [row] = await tx.$queryRaw<{ id: string; status: string; version: number }[]>`
+    SELECT id, status, version FROM access_requests WHERE id = ${id}::uuid FOR UPDATE`;
+  return row ? { status: statusOf(row), version: row.version } : null;
 }
 
 /** Dismisses a request the caller has locked and found open. */
@@ -234,6 +237,7 @@ export async function dismissAccessRequest(
       decidedBy: dismissal.decidedBy,
       decidedAt: dismissal.now,
       adminNote: dismissal.note,
+      version: { increment: 1 },
     },
     select: ADMIN_COLUMNS,
   });

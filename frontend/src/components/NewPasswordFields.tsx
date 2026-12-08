@@ -1,3 +1,4 @@
+import { PASSWORD_MAX_LENGTH } from '@po/contracts';
 import { useState, type ReactNode } from 'react';
 import { PASSWORD_RULE, PASSWORDS_DONT_MATCH } from '../errors/messages';
 import { classes } from '../styles/classes';
@@ -62,6 +63,7 @@ export function NewPasswordFields({
         error={error}
         type={type}
         autoComplete="new-password"
+        maxLength={PASSWORD_MAX_LENGTH}
         value={state.password}
         onChange={(value) => {
           state.setPassword(value);
@@ -75,6 +77,7 @@ export function NewPasswordFields({
         error={state.mismatch ? PASSWORDS_DONT_MATCH : undefined}
         type={type}
         autoComplete="new-password"
+        maxLength={PASSWORD_MAX_LENGTH}
         value={state.confirm}
         onChange={state.setConfirm}
         isInvalid={state.mismatch}

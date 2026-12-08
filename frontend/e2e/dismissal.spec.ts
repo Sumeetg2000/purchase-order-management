@@ -1,5 +1,5 @@
 import { expect, test } from './support/test';
-import { adminPage, askForAccess, logInAs, signUpAndVerify } from './support/signup';
+import { adminPage, askForAccess, signUpAndVerify } from './support/signup';
 import { successToast } from './support/toasts';
 
 // An admin dismisses an access request with a note, and the user reads it (FR-036).
@@ -9,7 +9,9 @@ test('[FR-ADM-06] a dismissed request shows the admin note to the user, who can 
   browser,
 }) => {
   const user = await signUpAndVerify(page, `Waiting User ${String(Date.now())}`);
-  await logInAs(page, user.email, 'Access pending');
+  // Choosing the password logged them in; with no role they wait on Access pending.
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { level: 1, name: 'Access pending' })).toBeVisible();
   await askForAccess(page, 'I joined the buying team.');
 
   const admin = await adminPage(browser);

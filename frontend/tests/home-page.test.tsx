@@ -16,7 +16,7 @@ const totalPage = (total: number) => ({ items: [], page: 1, pageSize: 1, total }
 /** Answers each list with a total chosen by its filter. */
 function countsApi(roles: string[]) {
   const orders: Record<string, number> = { DRAFT: 2, PENDING_APPROVAL: 3 };
-  const bands: Record<string, number> = { DAYS_31_60: 4, DAYS_61_90: 1, OVER_90: 2 };
+  const bands: Record<string, number> = { OVER_30: 7 };
   return fakeApi({
     'GET /me': () => json(200, { ...ME, roles }),
     'GET /orders': (request) => {
@@ -54,7 +54,7 @@ describe('[NFR-FE-08] home counts', () => {
       ['2My drafts', '/orders?status=DRAFT'],
       ['3My orders pending approval', '/orders?status=PENDING_APPROVAL'],
       ['9Awaiting delivery', '/reports/outstanding'],
-      ['7Outstanding over 30 days', '/reports/outstanding'],
+      ['7Outstanding over 30 days', '/reports/outstanding?ageBucket=OVER_30'],
     ]);
     expect(await axeViolations(document.body)).toEqual([]);
   });
@@ -66,9 +66,14 @@ describe('[NFR-FE-08] home counts', () => {
     expect(await cards()).toEqual([
       ['5Waiting for your approval', '/approvals'],
       ['9Awaiting delivery', '/reports/outstanding'],
-      ['7Outstanding over 30 days', '/reports/outstanding'],
+      ['7Outstanding over 30 days', '/reports/outstanding?ageBucket=OVER_30'],
     ]);
     expect(seen.some((r) => new URL(r.url).pathname.endsWith('/orders'))).toBe(false);
+    // Over 30 days is one read of the report's own OVER_30 filter, the list the card opens.
+    const bandsRead = seen
+      .map((r) => new URL(r.url).searchParams.get('ageBucket'))
+      .filter((band) => band !== null);
+    expect(bandsRead).toEqual(['OVER_30']);
   });
 
   it('[NFR-FE-08] an Admin sees every pending order', async () => {
@@ -78,7 +83,7 @@ describe('[NFR-FE-08] home counts', () => {
     expect(await cards()).toEqual([
       ['3Pending approval', '/orders?status=PENDING_APPROVAL'],
       ['9Awaiting delivery', '/reports/outstanding'],
-      ['7Outstanding over 30 days', '/reports/outstanding'],
+      ['7Outstanding over 30 days', '/reports/outstanding?ageBucket=OVER_30'],
     ]);
   });
 });
