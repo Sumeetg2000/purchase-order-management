@@ -108,9 +108,11 @@
   - A new path starts at the top (React Router's `ScrollRestoration`; back and forward
     restore the position) with focus on `<main>`. A change of the query alone (a filter,
     a list's page) moves neither.
-  - Login, signup, forgot and reset password send a logged-in user on, to the safe page
-    to return to or Home; not right after a logout. Verify-email is left alone: the link
-    may be for another account.
+  - Login, signup and forgot password send a logged-in user on, to the safe page to
+    return to or Home; not right after a logout. The emailed links, verify-email and
+    reset-password, are left alone: the link may be for another account, and a
+    logged-in user who forgot the password Profile asks for (or is on a shared browser)
+    must still be able to reset it (amended 2026-12-08).
   - A form's primary button (`SubmitButton`) is disabled while its request runs and says
     so: "Saving…", "Creating…", "Changing…", "Logging in…"; Log out says "Logging out…".
   - A failed read the user can retry (offline, `503`) offers Retry: the account behind

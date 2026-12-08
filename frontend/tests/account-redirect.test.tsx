@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, json, ME, problem } from './support/fake-api';
 import { renderApp } from './support/render-app';
 
-// The logged-out pages (login, signup, forgot and reset password) send a user who is
-// already logged in on: to the page they were returning to, or Home (ADR-0018).
+// The logged-out pages (login, signup, forgot password) send a user who is already logged
+// in on: to the page they were returning to, or Home (ADR-0018). An emailed reset link
+// still opens for them: they may have forgotten the password Profile asks for.
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -23,15 +24,24 @@ function loggedInApi() {
 }
 
 describe('[NFR-FE-08] the logged-out pages with a user logged in', () => {
-  it.each(['/login', '/signup', '/forgot-password', '/reset-password'])(
-    '[NFR-FE-08] %s goes Home',
-    async (path) => {
-      loggedInApi();
-      const { router } = renderApp(path);
-      expect(await screen.findByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
-      expect(router.state.location.pathname).toBe('/');
-    },
-  );
+  it.each(['/login', '/signup', '/forgot-password'])('[NFR-FE-08] %s goes Home', async (path) => {
+    loggedInApi();
+    const { router } = renderApp(path);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('[NFR-FE-08] an emailed reset link still opens its form', async () => {
+    loggedInApi();
+    const { router } = renderApp('/reset-password#token=reset-token');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Set a new password' }),
+    ).toBeVisible();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Welcome' }, { timeout: 300 }),
+    ).rejects.toThrow();
+    expect(router.state.location.pathname).toBe('/reset-password');
+  });
 
   it('[NFR-FE-08] login goes to the safe page to return to', async () => {
     loggedInApi();
