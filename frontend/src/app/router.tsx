@@ -194,8 +194,8 @@ export function buildRoutes({ includeDemo }: { includeDemo: boolean }): RouteObj
       errorElement: <RouteErrorBoundary />,
       children: [
         // Account pages: no login needed, no app navigation.
-        // A logged-in user is sent on from these (ADR-0018); not from a verification link,
-        // which may be for another account.
+        // A logged-in user is sent on from these (ADR-0018); not from an emailed link
+        // (verify-email, reset-password, below).
         {
           element: <RedirectSignedIn />,
           children: [
@@ -216,14 +216,16 @@ export function buildRoutes({ includeDemo }: { includeDemo: boolean }): RouteObj
               ),
               errorElement: <RouteErrorBoundary />,
             },
-            {
-              path: 'reset-password',
-              lazy: lazyPage(() =>
-                import('../pages/account/ResetPassword').then((m) => m.ResetPassword),
-              ),
-              errorElement: <RouteErrorBoundary />,
-            },
           ],
+        },
+        // Emailed links open whoever is logged in: a reset link works for someone who
+        // forgot the password Profile asks for, or on a shared browser.
+        {
+          path: 'reset-password',
+          lazy: lazyPage(() =>
+            import('../pages/account/ResetPassword').then((m) => m.ResetPassword),
+          ),
+          errorElement: <RouteErrorBoundary />,
         },
         {
           path: 'verify-email',
