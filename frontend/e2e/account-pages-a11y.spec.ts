@@ -5,6 +5,7 @@ import { linkEmailedTo } from './support/mailpit';
 import { expect, test } from './support/shared-admin';
 import { test as anonymousTest } from './support/test';
 import { choosePassword } from './support/signup';
+import { settled } from './support/axe';
 
 // Axe and CSP on the logged-in pages added by slice 1, with the worker's shared admin
 // (support/shared-admin.ts): looking at a page doesn't change the session.
@@ -18,6 +19,7 @@ test.describe('[NFR-FE-05] slice 1 pages: accessibility and content security', (
       await expect(
         admin.getByRole('table').or(admin.getByRole('heading', { level: 2 })),
       ).toBeVisible();
+      await settled(admin);
       const results = await new AxeBuilder({ page: admin })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();
@@ -30,6 +32,7 @@ test.describe('[NFR-FE-05] slice 1 pages: accessibility and content security', (
     const violations = await recordCspViolations(page);
     await page.goto('/profile');
     await expect(page.getByRole('table', { name: 'Sessions' })).toBeVisible();
+    await settled(page);
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
@@ -69,6 +72,7 @@ anonymousTest.describe(
 );
 
 async function axe(page: Page): Promise<string[]> {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

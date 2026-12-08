@@ -4,6 +4,7 @@ import { expect, test } from './support/test';
 import { loggedInAdmin } from './support/accounts';
 import { assignRole, logInAs, signUpAndVerify } from './support/signup';
 import { successToast } from './support/toasts';
+import { settled } from './support/axe';
 
 // Goods receipt end to end (specs/007-goods-receipt, contracts/ui.md): the owner records a
 // partial receipt (no fully-received warning), then one that completes the line (the
@@ -52,6 +53,7 @@ test.afterAll(async () => {
 });
 
 async function axe(page: Page): Promise<string[]> {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -196,6 +198,7 @@ test.describe('[NFR-FE-07] goods receipt end to end', () => {
       expect(Math.round(widths.input)).toBe(Math.round(widths.card));
       // The form only: the order's lines table below it scrolls sideways at this width,
       // which axe flags on the page (scrollable-region-focusable; not this change).
+      await settled(buyer);
       const formAxe = await new AxeBuilder({ page: buyer })
         .include('form[aria-label="Record receipt"]')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

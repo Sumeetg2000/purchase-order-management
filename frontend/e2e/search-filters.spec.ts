@@ -3,6 +3,7 @@ import type { Browser, Page, TestInfo } from '@playwright/test';
 import { loggedInAdmin } from './support/accounts';
 import { assignRole, chooseRadio, logInAs, signUpAndVerify } from './support/signup';
 import { expect, test } from './support/test';
+import { settled } from './support/axe';
 
 // Search and filters end to end: the vendor picker and the PO-number search match any part
 // of the text; the vendor filter sets vendorId; the dates read dd/mm/yyyy and the URL keeps
@@ -26,6 +27,7 @@ async function newPage(browser: Browser, testInfo: TestInfo): Promise<Page> {
 }
 
 async function axe(page: Page): Promise<string[]> {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
