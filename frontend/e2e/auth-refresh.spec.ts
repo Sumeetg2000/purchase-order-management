@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './support/test';
 import { createAdmin, logIn, loggedInAdmin, setPassword } from './support/accounts';
 import { recordCspViolations } from './support/csp';
+import { settled } from './support/axe';
 
 // Spec US1's independent test: set a password from the link, log in, survive access-token
 // expiry with a silent refresh (ADR-0017, ADR-0018).
@@ -103,6 +104,7 @@ test.describe('[NFR-FE-05] account pages accessibility and content security', ()
       const violations = await recordCspViolations(page);
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await settled(page);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();

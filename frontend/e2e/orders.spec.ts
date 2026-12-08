@@ -3,6 +3,7 @@ import type { Browser, Page, TestInfo } from '@playwright/test';
 import { expect, test } from './support/test';
 import { loggedInAdmin } from './support/accounts';
 import { assignRole, logInAs, signUpAndVerify } from './support/signup';
+import { settled } from './support/axe';
 
 // Draft orders end to end (spec FR-025, ui.md): a Buyer raises a multi-line order and sees
 // its exact total; an Admin reads it and can't change it; another Buyer can't find it; the
@@ -48,15 +49,7 @@ test.afterAll(async () => {
 });
 
 async function axe(page: Page): Promise<string[]> {
-  // Colours are checked as they settle: a toast caught mid fade-in reads as low contrast.
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
-  );
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

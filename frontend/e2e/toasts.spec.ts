@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { createAdmin, setPassword } from './support/accounts';
 import { expect, test } from './support/test';
 import { alertToast } from './support/toasts';
+import { settled } from './support/axe';
 
 // Toasts in the production build (ADR-0018): an error toast is an alert that stays until
 // dismissed, past the time a success would close itself; at 360px it leaves the page's
@@ -25,6 +26,7 @@ test.describe('[NFR-FE-05] toasts', () => {
     const toast = alertToast(page, 'Incorrect password.');
     await expect(toast).toBeVisible();
     await expect(page.getByRole('button', { name: 'Forgot your password?' })).toBeVisible();
+    await settled(page);
     expect(
       (
         await new AxeBuilder({ page })
