@@ -32,8 +32,32 @@ test.describe('[FR-ACC-06] profile and sessions', () => {
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(successToast(page)).toHaveText(/^Name saved as /);
     await expect(page.getByRole('banner')).toContainText('Renamed E2E Admin');
+    // Top right, below the header: it never covers the menu or the user button.
+    const banner = await page.getByRole('banner').boundingBox();
+    const toast = await successToast(page).boundingBox();
+    expect(banner && toast).toBeTruthy();
+    if (banner && toast) {
+      expect(toast.y).toBeGreaterThanOrEqual(banner.y + banner.height);
+      expect(toast.x + toast.width).toBeGreaterThan((page.viewportSize()?.width ?? 0) / 2);
+    }
     await page.reload();
     await expect(page.getByLabel('Name')).toHaveValue('Renamed E2E Admin');
+  });
+
+  test('[NFR-FE-09] Save name is disabled until the name differs, and again once undone', async ({
+    page,
+  }) => {
+    await loggedInAdmin(page);
+    await page.goto('/profile');
+    const name = page.getByLabel('Name');
+    const save = page.getByRole('button', { name: 'Save name' });
+    await expect(name).not.toHaveValue('');
+    const loaded = await name.inputValue();
+    await expect(save).toBeDisabled();
+    await name.fill(`${loaded} Jr`);
+    await expect(save).toBeEnabled();
+    await name.fill(loaded);
+    await expect(save).toBeDisabled();
   });
 
   test('[FR-ACC-06] a revoked session is sent to login: "You\'ve been logged out."', async ({

@@ -5,13 +5,18 @@
   `409` names the existing vendor) · amended 2026-11-11 (name key folds case with
   PostgreSQL's builtin collation; the upgrade step below, **owner decision**) · amended
   2026-11-12 (the upgrade step rewrites only stale keys, **owner decision**) · amended
-  2026-12-03 (contains search on the name, **owner decision**)
+  2026-12-03 (contains search on the name, **owner decision**) · amended 2026-12-07 (a
+  save that changes nothing is a no-op, **owner decision**)
 - **Brief:** §3.1, §3.5 · Q3c, private-orders decision
 - **Principles:** III, IV, VII
 
 ## Decision
 - One shared vendor list. Every Buyer maintains all vendors. Create, edit, deactivate and
   reactivate are audited with the actor.
+  - *Amended 2026-12-07 (owner decision):* an edit whose values all equal the stored ones
+    (after trimming) is a no-op: `200` with the current vendor, the same version and
+    `updated_at`, and no `VENDOR_UPDATED` entry, as order, profile and admin-user edits
+    already behave. The web app disables Save until a value differs.
 - Unique on a normalised name (case- and whitespace-insensitive) across active and inactive
   vendors → `409 DUPLICATE_VENDOR_NAME`, carrying `existingVendor: { id, name }`
   (ADR-0007) so the web app can link to it; a retried create gets the same answer.

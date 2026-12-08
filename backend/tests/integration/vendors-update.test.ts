@@ -74,16 +74,13 @@ describe('[FR-VEN-01] edit a vendor', () => {
     });
   });
 
-  it('[FR-VEN-01] a save with no change still writes one entry and moves the version', async () => {
+  it('[FR-VEN-01] a save with no change is a no-op: the same version and no entry (ADR-0005)', async () => {
     const h = await vendorsHarness();
     const id = await created(h);
     const res = await h.updateVendor(id, vendorBody(), 1);
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ version: 2 });
-    expect((await h.vendorAudit()).map((entry) => entry.action)).toEqual([
-      'VENDOR_CREATED',
-      'VENDOR_UPDATED',
-    ]);
+    expect(res.body).toMatchObject({ version: 1 });
+    expect((await h.vendorAudit()).map((entry) => entry.action)).toEqual(['VENDOR_CREATED']);
   });
 
   it('[FR-VEN-01] a missing If-Match is 400 VERSION_REQUIRED; a stale one 409 with nothing changed', async () => {
@@ -95,7 +92,10 @@ describe('[FR-VEN-01] edit a vendor', () => {
       code: 'VALIDATION_FAILED',
       details: [{ path: 'header.if-match', code: 'VERSION_REQUIRED' }],
     });
-    expect((await h.updateVendor(id, vendorBody(), 1)).status).toBe(200);
+    // A real change moves the version to 2, so 1 is stale.
+    expect((await h.updateVendor(id, vendorBody({ contactName: 'Ravi S. Shah' }), 1)).status).toBe(
+      200,
+    );
 
     const stale = await h.updateVendor(id, vendorBody({ name: 'Renamed' }), 1);
     expect(stale.status).toBe(409);

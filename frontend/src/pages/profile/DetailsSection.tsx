@@ -9,6 +9,7 @@ import { useFailureToast, useToast } from '../../components/Toasts';
 import { formatDate } from '../../format/date';
 import { roleSetLabel } from '../../format/roles';
 import { useApiForm } from '../../hooks/useApiForm';
+import { hasChanged } from '../../forms/changed';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { classes } from '../../styles/classes';
 import controlsCss from '../../styles/controls.module.css';
@@ -36,7 +37,8 @@ function DetailsForm({ user }: { user: CurrentUser }) {
   useFailureToast(fieldError ? undefined : form.failure, (shown) => ({
     message: failureMessage(shown),
   }));
-  const guard = useUnsavedChangesGuard(name.trim() !== user.name);
+  const changed = hasChanged(name, user.name);
+  const guard = useUnsavedChangesGuard(changed);
 
   async function save(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,7 +68,7 @@ function DetailsForm({ user }: { user: CurrentUser }) {
           <FieldError className={styles.fieldError}>{fieldError}</FieldError>
         </TextField>
         <div>
-          <button type="submit" className={controls.primary} disabled={form.pending}>
+          <button type="submit" className={controls.primary} disabled={form.pending || !changed}>
             Save name
           </button>
         </div>

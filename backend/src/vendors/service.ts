@@ -39,6 +39,7 @@ import {
   toOrderSnapshot,
   toSnapshot,
   toVendor,
+  unchangedBy,
   type VendorOrderSnapshot,
   type VendorRow,
 } from './snapshot.js';
@@ -276,7 +277,11 @@ export function createVendorsService(deps: VendorsServiceDependencies): VendorsS
           if (holder && holder.id !== current.id) {
             throw new AppError('DUPLICATE_VENDOR_NAME', { existingVendor: holder });
           }
-          const updated = await updateVendor(tx, id, fieldsOf(body));
+          const fields = fieldsOf(body);
+          // A save that changes nothing is a no-op: no write, no new version, no entry
+          // (ADR-0005, amended 2026-12-07).
+          if (unchangedBy(current, fields)) return current;
+          const updated = await updateVendor(tx, id, fields);
           await writeAudit(tx, {
             action: 'VENDOR_UPDATED',
             entityType: 'vendor',

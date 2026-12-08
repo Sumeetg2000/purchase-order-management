@@ -82,6 +82,18 @@ describe('[NFR-FE-08] profile details', () => {
     expect(within(screen.getByRole('banner')).getByText('Asha R. Rao')).toBeInTheDocument();
   });
 
+  it('[NFR-FE-09] Save name is disabled until the name differs, and again once the edit is undone', async () => {
+    profileApi();
+    const { user } = renderApp('/profile');
+    const name = await screen.findByLabelText('Name');
+    const save = screen.getByRole('button', { name: 'Save name' });
+    expect(save).toBeDisabled();
+    await user.type(name, ' Jr');
+    expect(save).toBeEnabled();
+    await user.type(name, '{Backspace}{Backspace}{Backspace}');
+    expect(save).toBeDisabled();
+  });
+
   it('[NFR-FE-09] leaving with an unsaved name asks to discard it', async () => {
     profileApi();
     const { user } = renderApp('/profile');

@@ -78,6 +78,11 @@ export function fieldsOf(body: VendorBody): VendorFields {
   };
 }
 
+/** Whether storing `fields` would leave the row as it is: every column already holds it. */
+export function unchangedBy(row: VendorRow, fields: VendorFields): boolean {
+  return (Object.keys(fields) as (keyof VendorFields)[]).every((key) => row[key] === fields[key]);
+}
+
 export function statusOf(row: VendorRow): VendorStatus {
   const status = VENDOR_STATUSES.find((known) => known === row.status);
   if (!status) throw unmappable(row, `status ${row.status}`);

@@ -9,6 +9,7 @@ import { useApprovalCount } from '../pages/approvals/queries';
 import { classes } from '../styles/classes';
 import controlsCss from '../styles/controls.module.css';
 import css from './Shell.module.css';
+import { usePublishedHeaderHeight } from './header-height';
 import { NavigationMemoryProvider } from './navigation-memory';
 
 const styles = classes(
@@ -53,6 +54,8 @@ export function Shell() {
   const menuOpen = openAt === location.key;
   const navId = useId();
   const menuButton = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  usePublishedHeaderHeight(header);
   useEffect(() => {
     if (!menuOpen) return undefined;
     const onKey = (event: KeyboardEvent) => {
@@ -77,7 +80,7 @@ export function Shell() {
       <a className={styles.skip} href="#main">
         Skip to main content
       </a>
-      <header className={styles.header}>
+      <header ref={header} className={styles.header}>
         <div className={styles.bar}>
           <span className={styles.brand}>
             <span className={styles.mark} aria-hidden="true" />

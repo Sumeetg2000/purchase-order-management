@@ -1,12 +1,13 @@
 /*
- * Toasts (ADR-0018): stacked bottom right, above the page; on narrow screens, across the
- * bottom. Each tone has its colour and its icon.
+ * Toasts (ADR-0018): stacked top right, newest on top, just below the app header (whose
+ * height the shell publishes as --app-header-height), so they never cover the menu or the
+ * user button; on narrow screens, across the top. Each tone has its colour and its icon.
  */
 .region {
   position: fixed;
   z-index: 50;
+  top: calc(var(--app-header-height, 0px) + var(--space-3));
   right: var(--space-5);
-  bottom: var(--space-5);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -108,7 +109,7 @@
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(0.5rem);
+    transform: translateY(-0.5rem);
   }
 }
 
@@ -120,9 +121,9 @@
 
 @media (max-width: 40rem) {
   .region {
-    right: var(--space-3);
-    bottom: var(--space-3);
-    left: var(--space-3);
+    top: calc(var(--app-header-height, 0px) + var(--space-2));
+    right: var(--space-2);
+    left: var(--space-2);
     width: auto;
     align-items: stretch;
   }
